@@ -388,6 +388,17 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 .g2note a{color:#A8462F;text-decoration:none;font-weight:600}
 @media (prefers-color-scheme:dark){.g2note a{color:#DA8E6E}}
 .g2signed{margin:0;font-size:13px;line-height:18px;color:var(--label2);text-align:center;word-break:break-all}
+.wrow{flex-wrap:wrap;gap:4px 8px}
+.wrow>.rl{flex:1 1 100%}
+.wrow>.rl>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wacts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-inline-start:auto}
+.wacts .g,.wacts .b{min-height:34px;padding:0 12px;font-size:14px;border-radius:10px}
+.wacts input{width:96px;min-height:34px;margin:0}
+.supRow .wacts .b{background:var(--fill);color:var(--ac)}
+.supRow .wacts{margin:0;justify-content:flex-start}
+.filein{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.filepick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.filepick .mu{flex:1;min-width:0;text-align:start}
 </style>
 </head>
 <body>
@@ -440,7 +451,7 @@ const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pay
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -472,7 +483,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges][view]();
+ $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -638,7 +649,7 @@ function vst(){
  <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="commitCashSetting('misc',this.value)"></div>
  <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="commitCashSetting('cash0',this.value)"></div></div>
  <p class="mu">الغاز والنثريات والوجبات المدعومة بتتوزع بالتساوي على كل الضباط. التأمين بيتسوّى مع كل ضابط لما يمشي.</p></div>
- <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input type="file" accept=".json,application/json" onchange="bkRead(this)"></div>
+ <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input id="bkfile" class="filein" type="file" accept=".json,application/json" onchange="bkRead(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bkfile').click()">اختار ملف نسخة</button><span id="bkfilelbl" class="mu">مفيش ملف مختار</span></div></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
  ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}<button class="g" onclick="go(23)">افتح سجل التعديلات</button></div>`;
@@ -699,7 +710,8 @@ async function bkLoad(){
  catch(e){msg('النص مش نسخة صحيحة')}
 }
 async function bkFile(){try{const p=await bkPayload(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([p.text],{type:'application/json'}));a.download='sofra-backup-'+todayStr()+(p.enc?'.enc':'')+'.json';a.click();markBk();msg(p.enc?'اتنزّلت نسخة مشفّرة ✓':'')}catch(e){msg(e.message||'تعذّر عمل النسخة')}}
-function bkRead(el){const r=new FileReader();r.onload=()=>{$('bk').value=r.result;bkLoad()};if(el.files[0])r.readAsText(el.files[0])}
+function bkRead(el){const lb=$('bkfilelbl');if(lb)lb.textContent=el.files[0]?el.files[0].name:'مفيش ملف مختار';const r=new FileReader();r.onload=()=>{$('bk').value=r.result;bkLoad()};if(el.files[0])r.readAsText(el.files[0])}
+function bphLbl(inp){const n=(inp.files||[]).length,l=$('bphlbl');if(l)l.textContent=n?(n==1?'صورة واحدة مختارة':n+' صور مختارة'):'مفيش صور مختارة'}
 function setDep(i){S.officers[i].dep=num($('dp'+i).value);S.officers[i].ph=$('ph'+i).value.trim();logIt('تعديل بيانات/تأمين '+S.officers[i].name+' ('+S.officers[i].dep+')');save();draw()}
 function saveFee(){const v=num($('fee').value);if(!v){$('fm').textContent='اكتب مبلغ صحيح';return}S.officers.forEach(o=>{if(o.dep===undefined)o.dep=S.fee});S.fee=v;logIt('تغيير أساسي الميس إلى '+v);save();$('fm').textContent='تم الحفظ ✓ ('+f(v)+' جنيه لكل ضابط)'}
 function addLeave(){const o=$('lo').value,a=$('lf').value,b=$('lt').value;if(!o||!a||!b||b<a){$('lm').textContent='اختار الضابط وتاريخ البداية والنهاية (النهاية بعد البداية)';return}S.leaves.push({id:uid(),o,from:a,to:b,note:$('ln').value.trim()});logIt('إجازة '+nm(o)+' من '+a+' إلى '+b);save();draw()}
@@ -726,7 +738,7 @@ function bmChg(){const m=$('bm');if(!m)return;const v=m.value,cr=v!='c';$('bpw')
 if(cr){const s=$('bsup'),w=$('bw').value.trim();if(w&&[...s.options].some(o=>o.value==w))s.value=w;else if(w){s.value='__new';$('bww').style.display=''}}}
 function supPick(){const v=$('bsup').value;if(v=='__new'){$('bww').style.display='';$('bw').value='';$('bw').focus()}else{$('bw').value=v;$('bww').style.display='none'}}
 function vb(){
- const FB=window.FLASHB||'';window.FLASHB='';const today=todayStr(),D=debts(),ks=Object.keys(D).filter(k=>D[k]>0.005);window.DK=ks;setTimeout(()=>{if($('bm'))bmChg()},0);
+ const FB=window.FLASHB||'';window.FLASHB='';const today=todayStr(),D=debts(),tot=Object.keys(D).reduce((a,k)=>a+(D[k]>0.005?D[k]:0),0),held=custHeld(),DAY=(()=>{const m=new Map();S.buys.slice().reverse().forEach(b=>{const k=b.d||'';if(!m.has(k))m.set(k,[]);m.get(k).push(b)});return [...m.entries()].sort((a,b)=>String(b[0]).localeCompare(String(a[0])))})();setTimeout(()=>{if($('bm'))bmChg()},0);
  const P=prices(),ws=[...new Set(S.buys.map(b=>b.who).filter(Boolean).concat(S.officers.map(o=>o.name),Object.keys(S.sup||{})))];
  return `${FB?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${FB}</span></div></div></section>`:''}
  <section class="sec"><div class="grp" style="padding:12px 16px">
@@ -752,24 +764,22 @@ function vb(){
   <div id="bsw" style="display:none"><div class="lr" style="padding:0;background:none"><select id="bsup" onchange="supPick()"><option value="">اختار المورد</option>${supList().map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('')}<option value="__new">+ مورد جديد (اكتب اسمه)</option></select></div></div>
   <div id="bpw" class="row"><div><label class="f">المبلغ المدفوع (لو دفعت جزء)</label><input id="bp" type="number" oninput="bc()"></div></div>
   <div id="bcw" class="row"><div><label class="f">تُدفع من</label><select id="bcu"><option value="">الخزنة</option>${custList().map(w=>`<option value="${esc(w)}">عهدة ${esc(w)}</option>`).join('')}</select></div></div>
-  <div class="lr" style="padding:0;background:none"><span class="rl">النوع</span>${infoButton('buy-debt','الباقي في «دفعت جزء» بيتسجل دين على المورد.')}<select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option>${gasCanWrite()?`<option value="gas">أنبوبة غاز</option>`:``}</select></div>
-  <div class="row"><div><label class="f">صورة الفاتورة (اختياري)</label><input id="bph" type="file" accept="image/*" multiple></div></div>
+  <div class="lr" style="padding:0;background:none;flex-wrap:wrap"><span class="rl" style="flex:1 1 100%;display:flex;align-items:center;gap:6px">النوع ${infoButton('buy-debt','الباقي في «دفعت جزء» بيتسجل دين على المورد.')}</span><select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option>${gasCanWrite()?`<option value="gas">أنبوبة غاز</option>`:``}</select></div>
+  <div class="row"><div><label class="f">صورة الفاتورة (اختياري)</label><input id="bph" class="filein" type="file" accept="image/*" multiple onchange="bphLbl(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bph').click()">اختار صور الفاتورة</button><span id="bphlbl" class="mu">مفيش صور مختارة</span></div></div></div>
   <div class="sb" id="bs"></div><div id="msg" class="pay"></div>
  </div></section>
 
  <div class="foot"><div class="sum2"><span>الإجمالي</span><b id="ftTot">0</b></div><button class="btn" onclick="addBuy()">${window.EB?'حفظ التعديل':'سجّل المشتريات'}</button></div>
 
- <section class="sec"><h2 class="gh">مستحقات (آجل)</h2><div class="grp" style="padding:12px 16px">
- ${ks.length?ks.map((k,i)=>`<div class="lr tall"><span class="rl"><b>${esc(k)}</b><small>له ${f(D[k])} جنيه · ${S.buys.filter(b=>b.who==k&&b.total>b.paid).map(b=>esc(b.item)+' '+f(b.total-b.paid)).join('، ')}</small></span><span style="display:flex;gap:6px;align-items:center"><input id="sp${i}" type="number" placeholder="المبلغ" style="width:90px;min-height:38px"><button class="g" onclick="paySup(${i})">سداد</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش مستحقات.</span></div>'}
- </div></section>
- ${custCard()}
- ${supCard()}
- <section class="sec"><h2 class="gh">سداد الموردين (${S.sp.length})</h2><div class="grp" style="padding:12px 16px">${S.sp.length?S.sp.slice().reverse().slice(0,20).map(s=>`<div class="lr"><span class="rl">${esc(s.who)} <span class="mu">${esc(s.d)}</span></span><span style="display:flex;gap:6px;align-items:center"><input id="se${s.id}" type="number" value="${s.a}" style="width:90px;min-height:38px"><button class="g" onclick="editSp('${s.id}')">حفظ</button><button class="g" onclick="delSp('${s.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش.</span></div>'}</div></section>
+ <section class="sec"><div class="grp"><div class="lr link" onclick="go(24)"><span class="tile o"><svg viewBox="0 0 24 24"><use href="#i-truck"/></svg></span><span class="rl">الموردين والعهد<small>${tot>0.005?('مستحق للموردين '+f(tot)+' جنيه'+(held>0.005?' · عهد '+f(held)+' جنيه':'')):(held>0.005?('مفيش مستحقات · عهد '+f(held)+' جنيه'):'مفيش مستحقات ولا عهد')}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
 
- <section class="sec"><h2 class="gh">سجل المشتريات (${S.buys.length})</h2><div class="grp" style="padding:12px 16px">
- ${S.buys.slice().reverse().map(b=>`<div class="lr tall"><span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${esc(b.d)} · ${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="g" onclick="togPh('${b.id}')">فاتورة ${(b.ph&&b.ph.length)?'('+b.ph.length+')':''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span></div>${window.PHV===b.id?phGallery(b):''}`).join('')}
+ <section class="sec"><h2 class="gh">سجل المشتريات (${S.buys.length})</h2><div class="grp">
+ ${DAY.length?(window.BALLD?DAY:DAY.slice(0,12)).map(([d,rows])=>{const t=rows.reduce((a,b)=>a+b.total,0),n=rows.length,nl=n==1?'فاتورة واحدة':n==2?'فاتورتين':(n>=3&&n<=10?n+' فواتير':n+' فاتورة');return `<details class="compactDetails"${window.BDAY===d?' open':''}><summary class="lr" onclick="window.BDAY=window.BDAY==='${d}'?null:'${d}'"><span class="rl"><b>${esc(d?fmtDay(d):'من غير تاريخ')}</b><small>${nl} · ${f(t)} جنيه</small></span>${compactChevron}</summary>
+ ${rows.map(b=>`<div class="lr tall wrow">${bRow(b)}</div>${window.PHV===b.id?phGallery(b):''}`).join('')}</details>`}).join(''):'<div class="lr"><span class="rl mu">مفيش مشتريات.</span></div>'}
+ ${DAY.length>12?`<div class="lr"><button class="g" style="margin:8px auto" onclick="window.BALLD=!window.BALLD;draw()">${window.BALLD?'اعرض الأحدث بس':'عرض كل الأيام ('+DAY.length+')'}</button></div>`:''}
  </div></section>`;
 }
+function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small></span><span class="wacts"><button class="g" onclick="togPh('${b.id}')">فاتورة ${(b.ph&&b.ph.length)?'('+b.ph.length+')':''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span>`}
 function editBuy(id){const b=S.buys.find(x=>x.id==id);if(b?.k==='gas')return toast('حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}window.EB=id;draw();window.scrollTo(0,0)}
 function cancelEB(){window.EB=null;draw()}
 function prefillBuy(){const b=S.buys.find(x=>x.id==window.EB);if(!b){window.EB=null;return}
@@ -796,13 +806,27 @@ function addBuy(){
  if(window.EB){const b0=S.buys.find(x=>x.id==window.EB);if(b0)Object.assign(b0,rec);rid=window.EB;logIt('تعديل مشتريات '+item+' '+f(t));window.EB=null}
  else{rid=uid();S.buys.push({id:rid,p:S.per,...rec});logIt('تسجيل مشتريات '+item+' '+f(t)+(p<t?' (آجل '+f(t-p)+' لـ '+who+')':'')+(cu?' من عهدة '+cu:''))}
  if(cylinder)gasStart(rid,gasCents(t),'b',rec.d);
- window.FLASHB='تم تسجيل المشتريات ✓'+(p<t?'، آجل '+f(t-p)+' جنيه لـ '+who:'');save();draw();
+ window.FLASHB='تم تسجيل المشتريات ✓'+(p<t?'، آجل '+f(t-p)+' جنيه لـ '+who:'');window.BDAY=rec.d;save();draw();
  if(fl.length)savePhotos(fl).then(ids=>{const b=S.buys.find(x=>x.id==rid);if(b){b.ph=(b.ph||[]).concat(ids);save();draw()}}).catch(()=>toast('تعذّر حفظ الصورة'));
 }
 function delBuy(id){const b=S.buys.find(x=>x.id==id);if(b?.k==='gas')return toast('حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}if(b)trashPush('buy','مشتريات '+b.item+' '+f(b.total),b);S.buys=S.buys.filter(x=>x.id!=id);logIt('حذف مشتريات '+(b?b.item+' '+f(b.total):''));save();draw()}
 function paySup(i){const k=window.DK[i],a=num($('sp'+i).value);if(!a)return;S.sp.push({id:uid(),who:k,a,p:S.per,d:todayStr()});logIt('سداد لـ '+k+' '+f(a));save();draw()}
 function editSp(id){const s=S.sp.find(x=>x.id==id),a=num($('se'+id).value);if(s&&isLk(s)){toast(LKMSG);return}if(s&&a){logIt('تعديل سداد '+s.who+' من '+f(s.a)+' إلى '+f(a));s.a=a;save();draw()}}
 function delSp(id){const s=S.sp.find(x=>x.id==id);if(s&&isLk(s)){toast(LKMSG);return}if(s)trashPush('sp','سداد '+s.who+' '+f(s.a),s);S.sp=S.sp.filter(x=>x.id!=id);logIt('حذف سداد '+(s?s.who+' '+f(s.a):''));save();draw()}
+/* ---------- الموردين والعهد ---------- */
+function vSup(){
+ const D=debts(),ks=Object.keys(D).filter(k=>D[k]>0.005);window.DK=ks;
+ const tot=ks.reduce((a,k)=>a+D[k],0),held=custHeld(),M=window.MVS=='cust'?'cust':'sup';
+ const sum=`<div class="card"><div class="sum"><div class="big"><span>${tot>0.005?'إجمالي المستحق للموردين':'مفيش مستحقات'}</span><b class="${tot>0.005?'pay':'ref'}">${f(tot)}</b></div><div><span>موردين عليهم فلوس</span><b>${ks.length}</b></div><div><span>عهد مع المسؤولين</span><b>${f(held)}</b></div></div></div>`;
+ const pick=`<section class="sec"><div class="grp" style="padding:10px 12px"><select id="mvs" onchange="window.MVS=this.value;draw()"><option value="sup"${M=='sup'?' selected':''}>الموردين</option><option value="cust"${M=='cust'?' selected':''}>العهد</option></select></div></section>`;
+ if(M=='cust')return `${sum}${pick}${custCard()}`;
+ return `${sum}${pick}
+ <section class="sec"><h2 class="gh">مستحقات (آجل)</h2><div class="grp" style="padding:12px 16px">
+ ${ks.length?ks.map((k,i)=>{const ub=S.buys.filter(b=>b.who==k&&b.total>b.paid),nw=ub.length,nl=nw==2?'فاتورتين':(nw>=3&&nw<=10?nw+' فواتير':nw+' فاتورة');return `<div class="lr tall wrow"><span class="rl"><b>${esc(k)}</b><small>له ${f(D[k])} جنيه${nw>1?' · '+nl:''}</small></span><span class="wacts"><input id="sp${i}" type="number" placeholder="المبلغ"><button class="g" onclick="paySup(${i})">سداد</button></span></div>`}).join(''):'<div class="lr"><span class="rl mu">مفيش مستحقات.</span></div>'}
+ </div></section>
+ ${supCard()}
+ <section class="sec"><h2 class="gh">سداد الموردين (${S.sp.length})</h2><div class="grp" style="padding:12px 16px">${S.sp.length?S.sp.slice().reverse().slice(0,20).map(s=>`<div class="lr wrow"><span class="rl">${esc(s.who)} <span class="mu">${esc(s.d)}</span></span><span class="wacts"><input id="se${s.id}" type="number" value="${s.a}" style="width:90px;min-height:38px"><button class="g" onclick="editSp('${s.id}')">حفظ</button><button class="g" onclick="delSp('${s.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش.</span></div>'}</div></section>`;
+}
 /* ---------- تسجيل وجبة ---------- */
 function v1(){
  const p=S.pre||{n:'',c:''};S.pre=null;const FL=window.FLASH||'';window.FLASH='';
@@ -1378,7 +1402,7 @@ async function savePhotos(files){const ids=[];for(const f0 of files){const b=awa
 function togPh(id){window.PHV=window.PHV===id?null:id;draw()}
 function phGallery(b){
  const ids=b.ph||[];
- return `<div class='li' style='flex-wrap:wrap;gap:10px'>${ids.map(id=>`<span style='text-align:center'><img data-ph='${id}' alt='فاتورة' style='max-width:130px;max-height:130px;border-radius:6px;cursor:pointer;background:var(--ac2)' onclick='openPh("${id}")'><br><button class='g' onclick='delPh("${b.id}","${id}")'>حذف</button></span>`).join('')}<span><label class='f'>إضافة صورة فاتورة</label><input type='file' accept='image/*' multiple onchange='addPhTo("${b.id}",this)'></span></div>`;
+ return `<div class='li' style='flex-wrap:wrap;gap:10px'>${ids.map(id=>`<span style='text-align:center'><img data-ph='${id}' alt='فاتورة' style='max-width:130px;max-height:130px;border-radius:6px;cursor:pointer;background:var(--ac2)' onclick='openPh("${id}")'><br><button class='g' onclick='delPh("${b.id}","${id}")'>حذف</button></span>`).join('')}<span class="filepick"><input id="phf-${b.id}" class="filein" type="file" accept="image/*" multiple onchange="addPhTo('${b.id}',this)"><button type="button" class="g" onclick="document.getElementById('phf-${b.id}').click()">إضافة صورة فاتورة</button></span></div>`;
 }
 async function loadThumbs(){const els=[...document.querySelectorAll('img[data-ph]')];for(const im of els){try{const b=await idbGet(im.getAttribute('data-ph'));if(b)im.src=URL.createObjectURL(b);else im.alt='الصورة مش موجودة'}catch(e){im.alt='تعذّر التحميل'}}}
 async function openPh(id){try{const b=await idbGet(id);if(!b)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px';const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='max-width:100%;max-height:100%;border-radius:8px';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)}catch(e){toast('تعذّر فتح الصورة')}}
@@ -1489,7 +1513,7 @@ function tourEnd(){S.tourDone=true;S.tourOn=false;save();draw()}
 function tourRestart(){S.tourOn=true;S.tourDone=false;window.TS=0;save();go(11)}
 const GUIDE=[
  {t:'البداية: الضباط والتأمين',b:`<p>من تبويب «الضباط» اكتب الأسماء كل اسم في سطر. مثال: <b>طاهر، 01012345678</b> (الرقم اختياري).</p><p>التأمين (٧٥٠ مثلاً) ثابت لكل ضابط وبيتسوّى لما يمشي، ومش بيدخل في الحساب الشهري. اللي ما دفعش علّم «لسه ما دفعوش التأمين» وسجّل اللي يدفعه بعد كده من جنب اسمه.</p>`},
- {t:'تسجيل مشتريات (كاش، آجل، جزء، عهدة)',b:`<p><b>كاش:</b> «اشتريت ٥ كيلو طماطم بـ ٢٥٠» ← الصنف طماطم، الوحدة كيلو، الكمية ٥، الإجمالي ٢٥٠، طريقة الدفع «مدفوع كله».</p><p><b>آجل:</b> «٣٠٠ فراخ من تاجر الفراخ ولسه ما اتدفعش» ← اختار «آجل» واكتب اسم المورد. بيظهر في «مستحقات (آجل)» وتسدده بزر «سداد».</p><p><b>جزء:</b> «دفعت ١٠٠ من ٣٠٠» ← «دفعت جزء» واكتب ١٠٠، والباقي بيتسجل دين.</p><p><b>من عهدة:</b> لو اللي اشترى معاه عهدة، اختار «تُدفع من عهدة فلان» وبتتخصم من رصيده.</p><p><b>نثريات:</b> الغاز والصابون والتوابل اختار لها النوع «نثريات» (مش بتدخل المخزون).</p><p><b>صورة الفاتورة:</b> من خانة «صورة الفاتورة» أو زر «فاتورة» جنب أي مشتريات.</p>`},
+ {t:'تسجيل مشتريات (كاش، آجل، جزء، عهدة)',b:`<p><b>كاش:</b> «اشتريت ٥ كيلو طماطم بـ ٢٥٠» ← الصنف طماطم، الوحدة كيلو، الكمية ٥، الإجمالي ٢٥٠، طريقة الدفع «مدفوع كله».</p><p><b>آجل:</b> «٣٠٠ فراخ من تاجر الفراخ ولسه ما اتدفعش» ← اختار «آجل» واكتب اسم المورد. بيظهر في «الموردين والعهد» ← «مستحقات (آجل)» وتسدده بزر «سداد».</p><p><b>جزء:</b> «دفعت ١٠٠ من ٣٠٠» ← «دفعت جزء» واكتب ١٠٠، والباقي بيتسجل دين.</p><p><b>من عهدة:</b> لو اللي اشترى معاه عهدة، اختار «تُدفع من عهدة فلان» وبتتخصم من رصيده.</p><p><b>نثريات:</b> الغاز والصابون والتوابل اختار لها النوع «نثريات» (مش بتدخل المخزون).</p><p><b>صورة الفاتورة:</b> من خانة «صورة الفاتورة» أو زر «فاتورة» جنب أي مشتريات.</p>`},
  {t:'الصرف (أكل من غير فلوس)',b:`<p>أي أكل بيجيلكم من غير ما تدفعوا (توريد مثلاً) سجّله في «الصرف»: الصنف والوحدة والكمية. مثال: <b>رز ٢٠ كيلو</b>.</p><p>بيدخل مخزون الصرف بسعر صفر، ولما تستخدمه في وجبة (مصدر «صرف») بيتخصم منه ومبيتحسبش على الضباط.</p>`},
  {t:'تسجيل وجبة',b:`<p>اختار التاريخ والنوع (فطار/غداء/عشاء) واسم الأكلة، وبعدين ضيف المكونات من القايمة. المصدر والسعر بيتحددوا لوحدهم وبيتقفلوا، وإنت بتكتب الكمية بس.</p><p><b>مثال:</b> فراخ ٦ قطع بـ ٦٢٫٥ (٣٧٥) + رز ١ كيلو صرف (من غير سعر) → التكلفة ٣٧٥ ÷ ٥ ضباط = <b>٧٥ للفرد</b>.</p><p>علّم مين أكل. الضابط اللي في إجازة بيتشال لوحده. وتقدر تضيف ضيوف: <b>على ضابط مضيف</b> أو <b>الضيف بيدفع كاش</b>.</p>`},
  {t:'الحضور المتوقع والجدول والمنيو الأسبوعي',b:`<p>في «الرئيسية» حدد مين هيأكل في وجبة معينة، وبعدين «سجّل الوجبة بالحضور ده».</p><p>في «الجدول» اكتب منيو الأسبوع مرة واحدة واملا الشهر منه بضغطة. الخانات المسجّلة بتظهر بالغامق مع التفاصيل.</p>`},
@@ -1506,7 +1530,7 @@ function vguide(){
  ${L.length?L.map(g=>`<details><summary>${g.t}</summary>${g.b}</details>`).join(''):'<div class="card"><p class="mu">مفيش نتائج.</p></div>'}`;
 }
 /* المزيد */
-const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات والعهدة والموردين',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام',23:'سجل التعديلات'};
+const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام',23:'سجل التعديلات',24:'الموردين والمستحقات والعهد'};
 function vmore(){
  const profile=typeof P==='undefined'?null:P;
  const profileName=typeof profile?.display_name==='string'?profile.display_name.trim():'';
@@ -1516,7 +1540,7 @@ function vmore(){
  const row=(i,icon,tint,extra)=>`<div class="lr link" onclick="go(${i})"><span class="tile ${tint}"><svg viewBox="0 0 24 24"><use href="#i-${icon}"/></svg></span><span class="rl">${TABS[i]}</span>${extra||''}<svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`;
  const grp=(title,rows)=>`<section class="sec">${title?`<h2 class="gh">${title}</h2>`:''}<div class="grp">${rows}</div></section>`;
  return `<section class="sec"><div class="grp"><div class="lr tall link" onclick="go(10)"><span class="av">${esc(initial)}</span><span class="rl"><b>${esc(title)}</b>${battalion?`<small>${esc(battalion)}</small>`:''}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
- ${grp('الفلوس',row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
+ ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
  ${grp('الضباط والتسليم',row(0,'person','b')+row(7,'truck','i')+row(15,'box','y'))}
@@ -1865,8 +1889,9 @@ function supCard(){
  const ks=supList(),sel=window.SUPV;
  return `<div class="card"><h2>دليل الموردين</h2>
  <div class="row"><div><label class="f">اسم المورد</label><input id="supn"></div><div><label class="f">تليفون</label><input id="supp" type="tel"></div></div><button class="b" onclick="addSup()">إضافة مورد</button>
- ${ks.map((k,i)=>{const d=supData(k);return `<div class="li" style="flex-wrap:wrap"><span><b>${esc(k)}</b><br><span class="mu">اشتريت ${f(d.tot)}، اتسدد ${f(d.pb+d.later)}، </span><span class="${d.rem>0.005?'pay':'ref'} mu">${d.rem>0.005?'باقي '+f(d.rem):'خالص'}</span></span>
- <span style="display:flex;gap:6px;flex-wrap:wrap"><input id="sup_${i}" type="tel" placeholder="تليفون" value="${esc(d.ph)}" style="width:120px"><button class="g" onclick="setSupPh(${i})">حفظ</button>${d.ph?`<a href="tel:${esc(d.ph)}" style="${aS}">اتصال</a><a href="https://wa.me/${waNum(d.ph)}?text=${encodeURIComponent(supText(k))}" target="_blank" rel="noopener" style="${aS}">واتساب</a>`:''}<button class="g" onclick="window.SUPV=window.SUPV===${i}?null:${i};draw()">كشف</button>${pdfBtns('S:'+i)}</span></div>${sel===i?`<div class="rpt">${supRepHtml(k)}</div>`:''}`}).join('')||'<p class="mu">لسه مفيش موردين. بيتضافوا لوحدهم لما تسجل مشتريات باسم مورد.</p>'}
+ ${ks.map((k,i)=>{const d=supData(k);return `<div class="li supRow" style="flex-wrap:wrap;gap:4px 8px"><span style="flex:1 1 100%"><b>${esc(k)}</b><span class="mu">اشتريت ${f(d.tot)} · اتسدد ${f(d.pb+d.later)} · <span class="${d.rem>0.005?'pay':'ref'}">${d.rem>0.005?'باقي '+f(d.rem):'خالص'}</span></span></span>
+ <span class="wacts" style="flex:1 1 100%"><input id="sup_${i}" type="tel" placeholder="تليفون" value="${esc(d.ph)}" style="width:110px"><button class="g" onclick="setSupPh(${i})">حفظ الرقم</button></span>
+ <span class="wacts" style="flex:1 1 100%"><button class="g" onclick="window.SUPV=window.SUPV===${i}?null:${i};draw()">كشف</button>${pdfBtns('S:'+i)}${d.ph?`<a href="tel:${esc(d.ph)}" style="${aS}">اتصال</a><a href="https://wa.me/${waNum(d.ph)}?text=${encodeURIComponent(supText(k))}" target="_blank" rel="noopener" style="${aS}">واتساب</a>`:''}</span></div>${sel===i?`<div class="rpt">${supRepHtml(k)}</div>`:''}`}).join('')||'<p class="mu">لسه مفيش موردين. بيتضافوا لوحدهم لما تسجل مشتريات باسم مورد.</p>'}
  <div class="mu" style="margin-top:6px">${esc(window.RM||'')}</div></div>`;
 }
 function offList(m){
