@@ -1709,15 +1709,15 @@ function calcCard(){
  <button class='g' onclick='calcReg()'>سجّل الوجبة دي</button><p class='mu'>المقادير تقديرية للفرد وبتتطابق مع أسماء الأصناف المعروفة في المخزون.</p></div>`;
 }
 /* تسجيل المشتريات بالجملة / الصوت */
-let _NW=null;const NW=()=>_NW||(_NW=(()=>{const m={'صفر':0,'واحد':1,'واحدة':1,'اتنين':2,'اثنين':2,'تنين':2,'اثنان':2,'تلاتة':3,'ثلاثة':3,'تلات':3,'ثلاث':3,'اربعة':4,'أربعة':4,'اربع':4,'أربع':4,'خمسة':5,'خمس':5,'ستة':6,'ست':6,'سبعة':7,'سبع':7,'تمانية':8,'ثمانية':8,'تمان':8,'ثمان':8,'تسعة':9,'تسع':9,'عشرة':10,'عشر':10,'حداشر':11,'احداشر':11,'اتناشر':12,'اثناشر':12,'تلتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19,'عشرين':20,'تلاتين':30,'ثلاثين':30,'اربعين':40,'أربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'ثمانين':80,'تسعين':90,'مية':100,'ميه':100,'مائة':100,'ميتين':200,'مئتين':200,'مائتين':200,'تلتمية':300,'ثلاثمائة':300,'ربعمية':400,'اربعمية':400,'خمسمية':500,'خمسمائة':500,'ستمية':600,'سبعمية':700,'تمنمية':800,'تسعمية':900,'ألف':1000,'الف':1000,'الفين':2000,'ألفين':2000,'نص':.5,'نصف':.5,'ربع':.25};const o={};Object.keys(m).forEach(k=>o[nz(k)]=m[k]);return o})());
+let _NW=null;const NW=()=>_NW||(_NW=(()=>{const m={'صفر':0,'واحد':1,'واحدة':1,'اتنين':2,'اثنين':2,'تنين':2,'اثنان':2,'تلاتة':3,'ثلاثة':3,'تلات':3,'ثلاث':3,'اربعة':4,'أربعة':4,'اربع':4,'أربع':4,'خمسة':5,'خمس':5,'ستة':6,'ست':6,'سبعة':7,'سبع':7,'تمانية':8,'ثمانية':8,'تمان':8,'ثمان':8,'تسعة':9,'تسع':9,'عشرة':10,'عشر':10,'حداشر':11,'احداشر':11,'اتناشر':12,'اثناشر':12,'تلتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19,'عشرين':20,'تلاتين':30,'ثلاثين':30,'اربعين':40,'أربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'ثمانين':80,'تسعين':90,'مية':100,'ميه':100,'مائة':100,'ميتين':200,'مئتين':200,'مائتين':200,'تلتمية':300,'ثلاثمائة':300,'ثلاثمية':300,'تلاتمية':300,'ربعمية':400,'اربعمية':400,'خمسمية':500,'خمسمائة':500,'ستمية':600,'سبعمية':700,'تمنمية':800,'تسعمية':900,'ألف':1000,'الف':1000,'الفين':2000,'ألفين':2000,'نص':.5,'نصف':.5,'ربع':.25};const o={};Object.keys(m).forEach(k=>o[nz(k)]=m[k]);return o})());
 let _BU=null;const BU=()=>_BU||(_BU=(()=>{const m={'كيلو':'كيلو','كجم':'كيلو','كيلوجرام':'كيلو','جرام':'جرام','جم':'جرام','لتر':'لتر','قطعة':'قطعة','قطع':'قطعة','حبة':'قطعة','دستة':'دستة','دزينة':'دستة','علبة':'علبة','كرتونة':'كرتونة','كيس':'كيس','شوال':'شوال'};const o={};Object.keys(m).forEach(k=>o[nz(k)]=m[k]);return o})());
 let _BS=null;const BS=()=>_BS||(_BS=new Set(['اشتريت','شتريت','جبت','اشترينا','سجل','عايز','عاوز','من','ب','بسعر','جنيه','جنيها','جنيهات','و','في','علي','الميس','دفعت','بمبلغ','مبلغ'].map(nz)));
 function numTok(w){if(/^\d+(\.\d+)?$/.test(w))return parseFloat(w);const v=NW()[nz(w)];return v===undefined?null:v}
 function parseBuy(text){
  const T=String(text).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.').replace(/[,،؟!]/g,' ').split(/\s+/).filter(Boolean),n=T.length;
- const K=T.map(w=>{const z=nz(w);let v=numTok(w);if(v!==null)return {t:'n',v,p:false,b:false};
-  if(z.length>1&&z[0]=='و'){v=numTok(w.slice(1));if(v!==null)return {t:'n',v,p:true,b:false}}
-  if(z.length>1&&z[0]=='ب'){v=numTok(w.slice(1));if(v!==null)return {t:'n',v,p:false,b:true}}
+ const K=T.map(w=>{const z=nz(w);let v=numTok(z);if(v!==null)return {t:'n',v,p:false,b:false};
+  if(z.length>1&&z[0]=='و'){v=numTok(z.slice(1));if(v!==null)return {t:'n',v,p:true,b:false}}
+  if(z.length>1&&z[0]=='ب'){v=numTok(z.slice(1));if(v!==null)return {t:'n',v,p:false,b:true}}
   if(BU()[z])return {t:'u',u:BU()[z]};
   if(z=='ب'||z=='بسعر'||z=='بمبلغ')return {t:'pm'};
   if(z=='اجل')return {t:'d'};
@@ -1727,15 +1727,13 @@ function parseBuy(text){
   if(last&&last.e==i-1&&K[i].p&&!K[i].b){last.v+=K[i].v;last.e=i}else G.push({s:i,e:i,v:K[i].v,b:K[i].b,pl:K[i].p})}
  const used=new Set();let qty=null,unit='',total=null;
  const ui=K.findIndex(k=>k.t=='u');if(ui>=0)unit=K[ui].u;
- let pg=G.find(g=>g.b)||G.find(g=>g.s>0&&K[g.s-1].t=='pm')||G.find(g=>K[g.e+1]&&K[g.e+1].t=='w'&&nz(K[g.e+1].w).startsWith('جنيه'));
- if(!pg&&G.length>1)pg=G[G.length-1];
+ let pg=G.find(g=>g.b)||G.find(g=>g.s>0&&K[g.s-1].t=='pm')||G.find(g=>K[g.e+1]&&K[g.e+1].t=='w'&&nz(K[g.e+1].w).startsWith('جنيه'))||null;
+ let qg=ui>=0?((G.find(g=>g!==pg&&g.e==ui-1))||(G.find(g=>g!==pg&&g.s==ui+1))||null):null;
+ if(!pg){const rest=G.filter(g=>g!==qg);if(rest.length)pg=rest[rest.length-1]}
+ if(!qg){const rest=G.filter(g=>g!==pg);if(rest.length)qg=rest[0]}
  if(pg){total=pg.v;for(let i=pg.s;i<=pg.e;i++)used.add(i)}
- if(ui>=0){used.add(ui);
-  const before=G.find(g=>g!==pg&&g.e==ui-1),after=G.find(g=>g!==pg&&g.s==ui+1);
-  if(before){qty=before.v;for(let i=before.s;i<=before.e;i++)used.add(i)}
-  else if(after){qty=after.pl&&after.s==after.e?1+after.v:after.v;for(let i=after.s;i<=after.e;i++)used.add(i)}
-  else qty=1}
- else{const g=G.find(x=>x!==pg);if(g){qty=g.v;for(let i=g.s;i<=g.e;i++)used.add(i)}}
+ if(qg){qty=(ui>=0&&qg.s==ui+1&&qg.s==qg.e&&qg.pl)?1+qg.v:qg.v;for(let i=qg.s;i<=qg.e;i++)used.add(i)}
+ if(ui>=0){used.add(ui);if(qty===null)qty=1}
  let who='';const mi=K.findIndex((k,i)=>k.t=='w'&&nz(k.w)=='من');
  if(mi>=0){const ws=[];for(let i=mi+1;i<n;i++){if(K[i].t!='w')break;ws.push(K[i].w);used.add(i)}who=ws.join(' ');used.add(mi)}
  const item=K.map((k,i)=>(!used.has(i)&&k.t=='w'&&!BS().has(nz(k.w)))?k.w:'').filter(Boolean).slice(0,3).join(' ');
@@ -1746,8 +1744,7 @@ function parseFill(){
  if(r.qty===null&&r.total===null&&!r.unit){$('vsm').textContent='ما فهمتش الجملة. جرّب: اشتريت خمسة كيلو طماطم بخمسين جنيه';return}
  let item=r.item;const known=[...new Set(S.buys.map(b=>b.item))],z=nz(item);
  const m=known.find(k=>nz(k)==z)||(z.length>2?known.find(k=>nz(k).includes(z)||z.includes(nz(k))):null);if(m)item=m;
- if(item)$('bi').value=item;if(r.unit)$('bu').value=r.unit;if(r.qty!==null)$('bq').value=r.qty;if(r.total!==null)$('bt').value=r.total;
- if(r.who)$('bw').value=r.who;$('bm').value=r.pay;bc();
+ $('bi').value=item||'';$('bu').value=r.unit||'';$('bq').value=r.qty!==null?r.qty:'';$('bt').value=r.total!==null?r.total:'';$('bw').value=r.who||'';$('bm').value=r.pay;bc();
  $('vsm').textContent='فهمت: '+(item||'؟')+'، '+(r.qty!==null?r.qty:'؟')+' '+(r.unit||'')+'، '+(r.total!==null?r.total+' جنيه':'السعر ؟')+(r.who?'، من '+r.who:'')+(r.pay=='d'?'، آجل':'')+'. راجع الخانات وسجّل.';
 }
 let VR=null,VN=false,VNS=null;
@@ -2181,6 +2178,6 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 </script>
 
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="./app-sync.js"></script>
+<script src="./app-sync.js?v=46"></script>
 </body>
  </html>

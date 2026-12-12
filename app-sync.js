@@ -293,7 +293,7 @@ o.remove()}
 /* ===== شات: أعضاء + كتابة + وصلت/اتشافت ===== */
 let TY={},tyT=0,dvT=null;
 const memOn=x=>x.user_id==AU.get().uid||(x.last_seen&&Date.now()-new Date(x.last_seen)<75000);
-function memDraw(){const el=document.getElementById('cmem');if(!el)return;el.innerHTML=CH.rc.map(x=>`<span style="white-space:nowrap;background:#4A403A;border-radius:12px;padding:3px 9px;font-size:12px"><span style="color:${memOn(x)?'#5fd6a4':'#6b7690'}">●</span> ${esc(x.display_name)}${x.role!='officer'?' (مسؤول)':''}</span>`).join('')}
+function memDraw(){const el=document.getElementById('cmem');if(!el)return;el.innerHTML=CH.rc.map(x=>`<span style="white-space:nowrap;background:#4A403A;border-radius:12px;padding:3px 9px;font-size:12px"><span style="color:${memOn(x)?'#5fd6a4':'#9A8578'}">●</span> ${esc(x.display_name)}${x.role!='officer'?' (مسؤول)':''}</span>`).join('')}
 function tyDraw(){const el=document.getElementById('cty');if(!el)return;const n=Date.now(),nm2=Object.values(TY).filter(x=>x.exp>n).map(x=>x.name);el.innerHTML=nm2.length?`<span class="typ"><i></i><i></i><i></i></span> <span class="mu" style="font-size:12px">${esc(nm2.join('، '))} ${nm2.length>1?'بيكتبوا':'بيكتب'}...</span>`:''}
 async function chatRc(){if(!CH.open)return;try{const [r,t]=await Promise.all([rpc('chat_receipts'),rpc('chat_typing_now')]);CH.rc=r;const n=Date.now();TY={};t.forEach(x=>{TY[x.user_id]={name:x.name,exp:n+4500}});memDraw();tyDraw();chatDraw()}catch(e){}}
 function chatTy(){const i=document.getElementById('cin');if(!i||!i.value.trim())return;const n=Date.now();if(n-tyT<2500)return;tyT=n;rpc('chat_set_typing').catch(()=>{})}
