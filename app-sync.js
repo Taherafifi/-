@@ -15,7 +15,8 @@ const normCode=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf
 let OFFSTART=false,RECOV=false,HERR='',P=null,ver=0,tm=null,busy=false,applying=false,GM='in';
 const gv=i=>(document.getElementById(i)||{}).value||'';
 const gate=document.createElement('div');gate.id='gate';gate.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--bg);overflow:auto;padding:0;display:none;direction:rtl;font-family:inherit';document.body.appendChild(gate);
-const pl=document.createElement('div');pl.style.cssText='position:fixed;left:12px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:9999;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();document.body.appendChild(pl);
+const statusPills=document.createElement('div');statusPills.id='statusPills';statusPills.style.cssText='position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:var(--status-bottom,calc(58px + env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:9999;direction:ltr;pointer-events:none';document.body.appendChild(statusPills);
+const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function pill(s){if(!P){pl.style.display='none';return}pl.style.display='block';if(demoMode()){pl.textContent='وضع التجربة';return}pl.textContent=navigator.onLine===false?('مش متصل'+(LS.getItem('mess_dirty')?'، تعديلاتك هتتزامن':'')):LS.getItem('mess_dirty')?(s=='err'?'⚠ مش متزامن':'جاري المزامنة'):'متزامن'}
 function gateDraw(msg){const a=AU.get(),inM=GM=='in';
 gate.style.display='block';
@@ -157,7 +158,7 @@ async function hashLogin(hs){const h=hs||location.hash;if(!/access_token=|error_
 let ADM=null;
 async function adminInit(){if(ADM)return;try{if(await rpc('is_admin')!==true)return}catch(e){return}
 window.__adm=true;
-const b=document.createElement('div');b.style.cssText='position:fixed;left:10px;bottom:118px;z-index:100000;background:#333d4b;color:#fff;border-radius:16px;padding:5px 11px;font-size:12px';b.textContent='أدمن';b.onclick=admOpen;document.body.appendChild(b);
+const b=document.createElement('div');b.style.cssText='position:relative;z-index:100000;direction:rtl;pointer-events:auto;background:#333d4b;color:#fff;border-radius:16px;padding:5px 11px;font-size:12px';b.textContent='أدمن';b.onclick=admOpen;statusPills.prepend(b);
 ADM=document.createElement('div');ADM.style.cssText='position:fixed;inset:0;z-index:100001;background:var(--bg);display:none;direction:rtl;overflow:auto';document.body.appendChild(ADM)}
 async function admOpen(){ADM.style.display='block';ADM.innerHTML='<p class="mu" style="padding:16px">جاري التحميل...</p>';await admLoad()}
 const admWa=c=>'https://wa.me/?text='+encodeURIComponent('كود فتح كتيبة جديدة في تطبيق الميس: '+fc(c)+'\nالرابط: '+location.origin+location.pathname+'\nسجّل بإيميلك ثم اختار «كتيبة جديدة» واكتب الكود (مرة واحدة، صالح ٣٠ يوم).');
