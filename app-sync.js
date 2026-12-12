@@ -20,7 +20,7 @@ function pill(s){if(!P){pl.style.display='none';return}pl.style.display='block';
 function gateDraw(msg){const a=AU.get(),inM=GM=='in';
 gate.style.display='block';gate.innerHTML=`<div class="card" style="max-width:420px;margin:20px auto"><h2>سُفرة</h2>${a&&!inM?`<p class="mu">مسجّل بـ ${esc(a.email)}</p>`:''}
 <div style="display:flex;gap:6px;margin:10px 0">${(a?[['new','كتيبة جديدة'],['join','انضمام بدعوة']]:[['in','دخول'],['new','كتيبة جديدة'],['join','انضمام بدعوة']]).map(([k,l])=>`<button class="${GM==k?'b':'g'}" style="flex:1" onclick="GM='${k}';gateDraw()">${l}</button>`).join('')}</div>
-${a?'':`<label class="f">الإيميل</label><input id="g_em" type="email" autocomplete="email"><label class="f">كلمة السر</label>${pwBox('g_pw',inM?'current-password':'new-password')}${inM?`<p style="margin:8px 0"><a href="#" onclick="fpw();return false" style="color:#7fb9d4">نسيت كلمة السر؟</a></p>`:''}`}
+${a?'':`<label class="f">الإيميل</label><input id="g_em" type="email" autocomplete="email" value="${esc(LS.getItem('mess_last_em')||'')}"><label class="f">كلمة السر</label>${pwBox('g_pw',inM?'current-password':'new-password')}${inM?`<p style="margin:8px 0"><a href="#" onclick="fpw();return false" style="color:#7fb9d4">نسيت كلمة السر؟</a></p>`:''}`}
 ${inM?'':`<label class="f">${GM=='new'?'كود الكتيبة (من المنظّم)':'كود الدعوة'}</label><input id="g_code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" dir="ltr">`}
 ${GM=='new'?`<label class="f">اسم الكتيبة</label><input id="g_bn"><label class="f">اسمك</label><input id="g_nm">`:''}
 <div class="pay" style="color:#b3261e;margin:8px 0">${esc(msg||'')}</div>${!a&&GM!='in'?'<p class="mu">هتوصلك رسالة تأكيد على الإيميل. لو ما ظهرتش بص في السبام (Junk).</p>':''}
@@ -30,11 +30,12 @@ if(!AU.get()){const em=gv('g_em').trim(),pw=gv('g_pw');if(!em||!pw)throw new Err
 let j;if(GM=='in')j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
 else{try{j=await raw('/auth/v1/signup?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:em,password:pw})})}catch(e){if(e.message!='User already registered')throw e;j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})})}
 if(!j.access_token){GM='in';gateDraw('تم إرسال رسالة تأكيد إلى '+em+'. افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام/Junk)، وبعدها هتدخل التطبيق وتكتب الكود.');return}}
-AU.set(pack(j))}
+AU.set(pack(j));LS.setItem('mess_last_em',em)}
 if(GM=='new'){const n=gv('g_bn').trim(),m=gv('g_nm').trim();if(!n||!m)throw new Error('اكتب اسم الكتيبة واسمك');await rpc('register_battalion',{p_code:cd,p_name:n,p_my_name:m})}
 else if(GM=='join')await rpc('join_with_code',{p_code:cd});
 await boot()}catch(e){GM=AU.get()&&GM=='in'?'new':GM;gateDraw(erm(e.message))}}
-async function boot(){await hashLogin();await permGate();await bioBoot();const a=AU.get();if(!a){GM='in';gateDraw(HERR);return}
+async function boot(){if(LS.getItem('mess_locked')=='1'){if(AU.get()&&lockOn()){await bioGate();BIO_OK=true}LS.removeItem('mess_locked')}
+await hashLogin();await permGate();await bioBoot();const a=AU.get();if(!a){GM='in';gateDraw(HERR);return}
 if(RECOV){recovDraw();return}
 adminInit();
 try{if(navigator.onLine===false&&LS.getItem('mess_prof'))throw new TypeError('offline');const m=await sel('members?select=role,display_name,officer_ref,battalion_id,battalions(name)&user_id=eq.'+a.uid);
@@ -69,6 +70,10 @@ busy=false}
 const midEntry=()=>!!(S.editM||window.EB||window.EI!=null||window.INV||window.WZC)||/^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement||{}).tagName)||'');
 async function chk(){if(!P||busy||demoMode()||LS.getItem('mess_dirty')||midEntry())return;try{const r=await cloudRow();if(r.version>ver)applyCloud(r)}catch(e){}}
 async function doLogout(f){try{const pt=LS.getItem('mess_pt');if(pt)await rpc('unregister_device',{p_token:pt})}catch(e){}if(!f&&LS.getItem('mess_dirty')){try{await push()}catch(e){}}if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش وهتضيع. تكمل الخروج؟'))return;['mess_auth','mess_prof','mess_ver','mess_dirty','mess_bid','mess1','mess_bio','mess_bio_cid','mess_bio_asked','mess_snap','mess_pin'].forEach(k=>LS.removeItem(k));location.reload()}
+async function lockApp(){if(!lockOn()){const ok=await pinSetup();if(!ok){alert('لازم رقم سري أو بصمة الأول، عشان تقدر تدخل تاني بضغطة.');return}}
+if(LS.getItem('mess_dirty')){try{await push()}catch(e){}}
+if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش. لو قفلت هتفضل محفوظة على الجهاز وهتتزامن أول ما تفتح التطبيق وانت على النت. تقفل؟'))return
+LS.setItem('mess_locked','1');location.reload()}
 window.addEventListener('online',async()=>{if(OFFSTART){OFFSTART=false;try{await boot()}catch(e){}return}if(LS.getItem('mess_dirty'))push();pill()});window.addEventListener('offline',()=>pill());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&!demoMode()&&LS.getItem('mess_dirty'))push()});
 /* ===== لقطات الضباط + الدعوات ===== */
@@ -284,15 +289,16 @@ o.innerHTML='<h2 style="margin:0">سُفرة</h2><p class="mu" id="bim">'+(pin?'
 let fails=0,until=0;const done=()=>{o.remove();res(true)},msg2=t=>{document.getElementById('bim').textContent=t};
 const run=async()=>{if(pin){const n=Date.now();if(n<until){msg2('استنى '+Math.ceil((until-n)/1000)+' ثانية');return}const inp=document.getElementById('pnl');if(await pinCheck(pinNorm(inp.value)))return done();fails++;inp.value='';if(fails>=5){until=Date.now()+30000;fails=0;msg2('محاولات كتير. استنى ٣٠ ثانية')}else msg2('الرقم غلط ('+fails+'/5)');return}
 BIO_BUSY=true;const ok=await bioVerify();BIO_BUSY=false;if(ok)done();else msg2('ما اتأكدتش. جرّب تاني.')};
-document.getElementById('bib').onclick=run;document.getElementById('bio2').onclick=()=>doLogout();
+document.getElementById('bib').onclick=run;document.getElementById('bio2').onclick=()=>{if(confirm('ده هيخرجك من الحساب بالكامل، وهتحتاج تكتب الإيميل وكلمة السر تاني. تكمل؟'))doLogout(1)};
 if(pin){const i=document.getElementById('pnl');i.onkeydown=e=>{if(e.key=='Enter')run()};i.focus()}else setTimeout(run,300)})}
 async function bioBoot(){if(!lockOn()||BIO_OK||!AU.get())return;await bioGate();BIO_OK=true}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')BIO_T=Date.now();else if(lockOn()&&BIO_OK&&!BIO_BUSY&&BIO_T&&Date.now()-BIO_T>60000&&!document.getElementById('biolk')){BIO_OK=false;bioGate().then(()=>{BIO_OK=true})}});
 function acctMenu(){const a=AU.get()||{},o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100009;background:#000a;display:flex;align-items:flex-end;justify-content:center;direction:rtl';
-o.innerHTML=`<div class="card" style="width:100%;max-width:460px;margin:0;border-radius:22px 22px 0 0"><h2>الحساب</h2><p class="mu">${esc(a.email||'')}<br>${esc((P.battalions||{}).name||'')}</p><button class="g" id="am1" style="width:100%;margin-bottom:8px">فتح بالبصمة / Face ID: ${bioOn()?'مفعّل (اضغط للإيقاف)':'مقفول (اضغط للتفعيل)'}</button><button class="g" id="am4" style="width:100%;margin-bottom:8px">قفل برقم سري: ${pinOn()?'مفعّل (اضغط للإيقاف)':'مقفول (اضغط للتفعيل)'}</button><button class="g" id="am2" style="width:100%;margin-bottom:8px">تسجيل الخروج</button><button class="b" id="am3" style="width:100%">إغلاق</button></div>`;document.body.appendChild(o);
+o.innerHTML=`<div class="card" style="width:100%;max-width:460px;margin:0;border-radius:22px 22px 0 0"><h2>الحساب</h2><p class="mu">${esc(a.email||'')}<br>${esc((P.battalions||{}).name||'')}</p><button class="g" id="am1" style="width:100%;margin-bottom:8px">فتح بالبصمة / Face ID: ${bioOn()?'مفعّل (اضغط للإيقاف)':'مقفول (اضغط للتفعيل)'}</button><button class="g" id="am4" style="width:100%;margin-bottom:8px">قفل برقم سري: ${pinOn()?'مفعّل (اضغط للإيقاف)':'مقفول (اضغط للتفعيل)'}</button><button class="b" id="am5" style="width:100%;margin-bottom:8px">قفل سُفرة</button><button class="g" id="am2" style="width:100%;margin-bottom:8px;font-size:.82rem;color:var(--mu)">تسجيل الخروج من الحساب</button><button class="g" id="am3" style="width:100%">إغلاق</button></div>`;document.body.appendChild(o);
 document.getElementById('am1').onclick=async()=>{o.remove();if(bioOn()){LS.removeItem('mess_bio');LS.removeItem('mess_bio_cid')}else await bioEnable()};
 document.getElementById('am4').onclick=async()=>{o.remove();if(pinOn())LS.removeItem('mess_pin');else await pinSetup()};
-document.getElementById('am2').onclick=()=>{o.remove();doLogout()};document.getElementById('am3').onclick=()=>o.remove();o.onclick=e=>{if(e.target==o)o.remove()}}
+document.getElementById('am5').onclick=async()=>{o.remove();await lockApp()};
+document.getElementById('am2').onclick=()=>{o.remove();if(confirm('تسجيل الخروج بيمسح بياناتك من الجهاز، وهتحتاج تكتب الإيميل وكلمة السر تاني. تكمل؟'))doLogout()};document.getElementById('am3').onclick=()=>o.remove();o.onclick=e=>{if(e.target==o)o.remove()}}
 
 const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEX='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.1A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></svg>';
 function pwBox(id,ac){return `<div style="position:relative"><input id="${id}" type="password" autocomplete="${ac}" style="padding-left:46px"><button type="button" id="${id}_e" onclick="eyeT('${id}')" aria-label="إظهار كلمة السر" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#8e9ab3;padding:6px;box-shadow:none;display:flex">${EYE}</button></div>`}
