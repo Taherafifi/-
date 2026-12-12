@@ -314,6 +314,9 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 .attFields{padding:4px 12px 8px}.attFields .row{margin-top:4px}.attFields>div>.segwrap{margin:0}.attFields input[type=number]{width:90px}.attTitle{display:flex;align-items:center;justify-content:space-between}
 .mealwarn{padding:0 16px;font-size:13px}.mealwarn:empty{display:none}.mealfoot{font-size:13px}.mealform .g{min-height:44px}
 
+
+/* Change history */
+.changeRow{padding-block:10px;gap:12px;align-items:flex-start}.changeRow .rl{overflow-wrap:anywhere}.changeRow time{flex:none;min-width:58px;padding-top:3px;font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.changeRow small{margin-top:3px}.changeFilter .rv{min-width:0;overflow-wrap:anywhere}.changeFilter button{flex:none}
 </style>
 </head>
 <body>
@@ -360,7 +363,7 @@ const freshS=()=>({fee:750,gas:0,misc:0,officers:[],meals:[],pays:[],open:{},buy
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -374,7 +377,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=id=>document.getElementById(id);
 const nm=id=>{const o=S.officers.find(x=>x.id==id);return o?o.name:''};
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
-function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;view=v;NMC=false;draw();window.scrollTo(0,0)}
+function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;if(v===23&&view!==23)changeAuthor=null;view=v;NMC=false;draw();window.scrollTo(0,0)}
 const NI={11:'house',4:'meal',1:'bag',6:'bank',17:'more'};
 const NB=[11,4,1,6,17];
 function navBar(){const act=NB.includes(view)?view:17;return NB.map(i=>`<button class="${i==act?'on':''}" aria-label="${TABS[i]}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${NI[i]}"/></svg><small>${TABS[i]}</small></button>`).join('')}
@@ -392,7 +395,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit][view]();
+ $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -460,7 +463,7 @@ function vst(){
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input type="file" accept=".json,application/json" onchange="bkRead(this)"></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
- ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}${logHtml()}</div>`;
+ ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}<button class="g" onclick="go(23)">افتح سجل التعديلات</button></div>`;
 }
 const markBk=()=>{S.bkAt=Date.now();save()};
 function bkBanner(){
@@ -481,7 +484,7 @@ async function shareBk(){
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text:'نسخة احتياطية من سُفرة'+(p.enc?' (مشفّرة)':'')});markBk();msg('تمت المشاركة ✓'+(p.enc?'، النسخة مشفّرة':''));return}}catch(e){if(e&&e.name=='AbortError'){msg('اتلغت المشاركة');return}}
  await bkFile();msg('اتنزّل الملف'+(p.enc?' (مشفّر)':'')+'. ابعته لنفسك على واتساب أو الإيميل.');
 }
-function logHtml(){return (S.log||[]).slice().reverse().slice(0,100).map(l=>`<div class="li"><span>${esc(l.a)}<br><span class="mu">${new Date(l.t).toLocaleString('ar-EG')}${l.u?'، '+esc(l.u):''}</span></span></div>`).join('')||'<p class="mu">مفيش تغييرات لسه.</p>'}
+
 const bkPw=()=>(($('bkpw')||{}).value||($('bkpw2')||{}).value||'');
 const b64=a=>{let s='';new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1286,7 +1289,7 @@ function vguide(){
  ${L.length?L.map(g=>`<details><summary>${g.t}</summary>${g.b}</details>`).join(''):'<div class="card"><p class="mu">مفيش نتائج.</p></div>'}`;
 }
 /* المزيد */
-const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات والعهدة والموردين',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام'};
+const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات والعهدة والموردين',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام',23:'سجل التعديلات'};
 function vmore(){
  const profile=typeof P==='undefined'?null:P;
  const profileName=typeof profile?.display_name==='string'?profile.display_name.trim():'';
@@ -1300,9 +1303,32 @@ function vmore(){
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
  ${grp('الضباط والتسليم',row(0,'person','b')+row(7,'truck','i')+row(15,'box','y'))}
- ${grp('البيانات',row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b'))}
+ ${grp('البيانات',row(23,'doc','i')+row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b'))}
  <section class="sec"><div class="grp"><div class="lr link" onclick="setSimple(${!S.simple})"><span class="rl">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</span><span class="rv">${S.simple?'مبسّط':'كامل'}</span></div></div><p class="gf">${S.simple?'الوضع المبسّط شغال: الأساسي بس ظاهر.':'الوضع الكامل: كل الأقسام ظاهرة.'}</p></section>`;
 }
+/* سجل التعديلات، للقراءة فقط */
+let changeAuthor=null;
+const unknownChangeAuthor='بدون اسم';
+const changeName=value=>typeof value==='string'?value.trim():'';
+function vchanges(){
+ const entries=(Array.isArray(S.log)?S.log:[]).flatMap((entry,index)=>{
+  if(!entry||typeof entry.a!=='string'||!entry.a.trim()||entry.t==null)return [];
+  const d=new Date(entry.t);return Number.isFinite(+d)?[{a:entry.a,u:changeName(entry.u),d,index}]:[];
+ }).sort((a,b)=>+b.d-+a.d||b.index-a.index);
+ const names=[...new Set((S.officers||[]).map(o=>changeName(o.name)).filter(Boolean).concat(entries.map(e=>e.u)))].sort((a,b)=>a.localeCompare(b,'ar'));
+ if(changeAuthor!==null&&!names.includes(changeAuthor))changeAuthor=null;
+ const key=d=>[d.getFullYear(),d.getMonth(),d.getDate()].join('/'),now=new Date(),prev=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+ const today=key(now),yesterday=key(prev),groups=new Map();
+ for(const e of entries){if(changeAuthor!==null&&e.u!==changeAuthor)continue;const k=key(e.d);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);}
+ const title=changeAuthor===null?'الكل':changeAuthor||unknownChangeAuthor;
+ const authorButton=(name,label)=>`<button type="button" class="${changeAuthor===name?'on':''}" aria-pressed="${changeAuthor===name}" onclick="filterChanges(this)" ${name===null?'data-all':'data-author="'+esc(name)+'"'}>${esc(label)}</button>`;
+ return `<section class="sec"><div class="grp"><div class="lr changeFilter"><span class="rl">الشخص</span><span class="rv">${esc(title)}</span><button type="button" class="compactBtn" onclick="showCompact('change-filter',this)">فلتر</button></div></div></section>
+ <div id="change-filter" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="change-filter-title"><div class="sheet-h" id="change-filter-title">فلتر حسب الشخص</div><div class="sheet-list">${authorButton(null,'الكل')}${names.map(n=>authorButton(n,n||unknownChangeAuthor)).join('')}</div><button type="button" class="sheet-cancel" onclick="closeCompact(this)">إغلاق</button></section></div>
+ ${groups.size?[...groups].map(([k,rows])=>{const d=rows[0].d;const label=k===today?'اليوم':k===yesterday?'أمس':d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})});
+ return `<section class="sec changeDay"><h2 class="gh">${esc(label)}</h2><div class="grp" role="list">${rows.map(e=>`<div class="lr changeRow" role="listitem"><time datetime="${e.d.toISOString()}">${esc(e.d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))}</time><span class="rl" dir="auto">${esc(e.a)}<small dir="auto">${esc(e.u||unknownChangeAuthor)}</small></span></div>`).join('')}</div></section>`;
+ }).join(''):`<section class="sec"><div class="grp"><div class="lr"><span class="rl mu">${entries.length?'مفيش تعديلات للشخص ده.':'لسه مفيش تعديلات اتسجلت.'}</span></div></div></section>`}`;
+}
+function filterChanges(btn){changeAuthor=btn.hasAttribute('data-all')?null:btn.dataset.author;draw();window.scrollTo(0,0);document.querySelector('.changeFilter button')?.focus({preventScroll:true});}
 /* فحص الجهاز */
 const withT=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('انتهى الوقت')),ms))]);
 async function runDev(ms){
