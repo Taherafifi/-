@@ -60,7 +60,21 @@ P=m[0];LS.setItem('mess_prof',JSON.stringify(P));
 if(LS.getItem('mess_bid')&&LS.getItem('mess_bid')!=P.battalion_id){['mess1','mess_ver','mess_dirty'].forEach(k=>LS.removeItem(k));LS.setItem('mess_bid',P.battalion_id);location.reload();return}
 LS.setItem('mess_bid',P.battalion_id);chatInit();bioOffer();
 if(P.role=='officer'){showOfficer();return}
-if(demoMode()){gate.style.display='none';pill();draw();(window.__chk=window.__chk||setInterval(chk,60000));return}
+if(demoMode()){
+ /* جلسة سليمة وعلم وضع تجربة قديم (بيفضل بعد تسجيل الخروج): نرجّع بيانات الميس من السيرفر */
+ let healed=false;
+ try{
+  const r=await cloudRow();
+  if(r&&r.version>0&&r.data){
+   LS.removeItem('mess_demo');LS.removeItem('mess_real');
+   applyCloud(r);healed=true;
+   try{console.info('sofra: demo flag cleared, cloud row applied, version '+r.version)}catch(x){}
+   try{toast('رجعت بيانات الميس من السيرفر')}catch(x){}
+  }else{try{console.info('sofra: demo flag kept, no cloud row on server')}catch(x){}}
+ }catch(e){try{console.info('sofra: demo flag kept, cloud read failed: '+((e&&e.message)||e))}catch(x){}}
+ if(healed){gate.style.display='none';pill();(window.__chk=window.__chk||setInterval(chk,60000));return}
+ gate.style.display='none';pill();draw();(window.__chk=window.__chk||setInterval(chk,60000));return
+}
 await initSync();publishSnaps();gate.style.display='none';pill();(window.__chk=window.__chk||setInterval(chk,60000))}
 catch(e){const c=LS.getItem('mess_prof');if(c&&a&&(e instanceof TypeError)){P=JSON.parse(c);OFFSTART=true;ver=+LS.getItem('mess_ver')||0;if(P.role=='officer'){showOfficer();return}gate.style.display='none';pill('err')}else gateDraw(erm(e.message))}}
 const hasLocal=()=>(S.officers||[]).length||(S.meals||[]).length||(S.buys||[]).length;
@@ -92,7 +106,7 @@ catch(e){busy=false;if(e.message=='version_conflict'){parkConf('الميس ات�
 busy=false}
 const midEntry=()=>!!(S.editM||window.EB||window.EI!=null||window.INV||window.WZC)||/^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement||{}).tagName)||'');
 async function chk(){if(!P||busy||demoMode()||LS.getItem('mess_dirty')||midEntry())return;try{const r=await cloudRow();if(r.version>ver)applyCloud(r)}catch(e){}}
-async function doLogout(f){try{const pt=LS.getItem('mess_pt');if(pt)await rpc('unregister_device',{p_token:pt})}catch(e){}if(!f&&LS.getItem('mess_dirty')){try{await push()}catch(e){}}if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش وهتضيع. تكمل الخروج؟'))return;['mess_auth','mess_prof','mess_ver','mess_dirty','mess_bid','mess1','mess_bio','mess_bio_cid','mess_bio_asked','mess_snap','mess_pin'].forEach(k=>LS.removeItem(k));location.reload()}
+async function doLogout(f){try{const pt=LS.getItem('mess_pt');if(pt)await rpc('unregister_device',{p_token:pt})}catch(e){}if(!f&&LS.getItem('mess_dirty')){try{await push()}catch(e){}}if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش وهتضيع. تكمل الخروج؟'))return;['mess_auth','mess_prof','mess_ver','mess_dirty','mess_bid','mess1','mess_bio','mess_bio_cid','mess_bio_asked','mess_snap','mess_pin','mess_demo','mess_real'].forEach(k=>LS.removeItem(k));location.reload()}
 async function lockApp(){if(!lockOn()){const ok=await pinSetup();if(!ok){alert('لازم رقم سري أو بصمة الأول، عشان تقدر تدخل تاني بضغطة.');return}}
 if(LS.getItem('mess_dirty')){try{await push()}catch(e){}}
 if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش. لو قفلت هتفضل محفوظة على الجهاز وهتتزامن أول ما تفتح التطبيق وانت على النت. تقفل؟'))return
@@ -404,10 +418,40 @@ function demoGen(seed,o){
 }
 function demoMode(){return LS.getItem('mess_demo')=='1'}
 const realStash=()=>{try{return JSON.parse(LS.getItem('mess_real'))}catch(e){return null}};
-function stashReal(why){if(realStash())return false;try{LS.setItem('mess_real',JSON.stringify({t:Date.now(),why,snap:bkStr()}));return true}catch(e){return false}}
+function stashReal(why){if(realStash())return false;try{const snap=bkStr();JSON.parse(snap);LS.setItem('mess_real',JSON.stringify({t:Date.now(),why,snap:snap}));const back=realStash();return !!(back&&typeof back.snap==='string'&&back.snap.length===snap.length)}catch(e){return false}}
 function stashDl(){const x=realStash();if(!x)return;const b=new Blob([x.snap],{type:'application/json'}),u=URL.createObjectURL(b),el=document.createElement('a');el.href=u;el.download='sofra-backup-'+new Date(x.t).toISOString().slice(0,10)+'.json';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function stashDrop(){if(!confirm('تمسح النسخة المحفوظة دي؟'))return;LS.removeItem('mess_real');draw()}
-async function restoreReal(){const x=realStash();if(!x)return;if(!confirm('ترجّع بيانات الميس اللي كانت قبل التجربة؟ اللي على الشاشة دلوقتي هيتشال.'))return;let o;try{o=checkState(JSON.parse(x.snap))}catch(e){alert('النسخة المحفوظة تالفة');return}S=Object.assign(freshS(),o);logRestore();LS.removeItem('mess_real');LS.removeItem('mess_demo');save();draw();msg('رجعت بيانات الميس');}
+async function restoreReal(){
+ const x=realStash();
+ if(!confirm('ترجّع بيانات الميس اللي كانت قبل التجربة؟ اللي على الشاشة دلوقتي هيتشال.'))return;
+ let o=null,from='',why='';
+ if(x&&typeof x.snap==='string'&&x.snap){
+  try{o=checkState(JSON.parse(x.snap));from='local'}
+  catch(e){why='النسخة المحلية مش مقروءة';try{console.warn('restoreReal: local stash rejected',e&&e.message)}catch(x){}}
+ }else why=x?'النسخة المحلية ناقصة':'مفيش نسخة محلية محفوظة';
+ if(!o){
+  /* النسخة المحلية مش نافعة: هات نسخة السيرفر بدلها، ومتلمسش حاجة لو فشلت */
+  try{
+   if(!AU.get())throw new Error('مش مسجّل دخول على الجهاز ده');
+   const r=await cloudRow();
+   if(!r||!r.data)throw new Error('مفيش بيانات محفوظة على السيرفر');
+   o=checkState(r.data);from='cloud';ver=r.version;
+  }catch(e){
+   alert('مش قادر أرجّع بيانات الميس.\n'+(why?why+'، ':'')+'والسيرفر مردّش: '+((e&&e.message)||e)+'.\nمفيش حاجة اتغيرت، ووضع التجربة زي ما هو.');
+   return;
+  }
+ }
+ S=Object.assign(freshS(),o);
+ logRestore();
+ if(from=='cloud'){
+  applying=true;save();applying=false;
+  try{LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');LS.setItem('mess_base',JSON.stringify(S))}catch(e){}
+ }else save();
+ /* بنشيل النسخة ووضع التجربة بعد ما الرجوع نجح بس */
+ LS.removeItem('mess_real');LS.removeItem('mess_demo');
+ draw();
+ toast(from=='cloud'?('رجعت بيانات الميس من السيرفر'+(why?' — '+why:'')):'رجعت بيانات الميس');
+}
 function demoBanner(){const inD=demoMode(),st=realStash();if(!inD&&!st)return '';
  if(inD)return `<div class="card" style="border-color:var(--ac)"><b>وضع التجربة</b><p class="mu">اللي بتعمله هنا على الجهاز ده بس. مش بيتزامن ومش بيوصل حد تاني. البيانات التجريبية فيها أغلاط مقصودة، فمراجعة الأرقام والتنبيهات هتطلع ملاحظات.</p><button class="b" onclick="restoreReal()">رجوع لبيانات الميس</button></div>`;
  return `<div class="card" style="border-color:var(--bad)"><b>فيه نسخة من بياناتك محفوظة</b><p class="mu">اتحفظت ${new Date(st.t).toLocaleString('ar-EG')}${st.why?'، '+esc(st.why):''}.</p><button class="b" onclick="restoreReal()">رجوع للنسخة دي</button> <button class="g" onclick="stashDl()">تنزيل</button> <button class="g" onclick="stashDrop()">مسح</button></div>`}

@@ -2350,11 +2350,14 @@ const VAPID_PUB='BKIcH7r5awyDk5Ql2c998kMlkVBXcdKQ7-9z_9baQG6kc6vEueQZG7lZMtym2_6
 const isIOSPush=()=>{try{return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
 const isStandalone=()=>{try{return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
 const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
-const pushRoleOK=()=>{try{if(typeof demoMode=='function'&&demoMode())return false;return !(typeof P!=='undefined'&&P&&P.role=='officer')}catch(e){return true}};
+/* المدير = أي حساب مش ضابط. لو الدور مش معروف، بنعامله كمدير: مفيش قفل لصاحب الجهاز. */
+const pushIsOfficer=()=>{try{return !!(typeof P!=='undefined'&&P&&P.role==='officer')}catch(e){return false}};
+const pushInDemo=()=>{try{return typeof demoMode==='function'&&demoMode()}catch(e){return false}};
 function pushState(){
  if(!pushSupported())return 'unsupported';
+ if(pushIsOfficer())return 'officer';
+ if(pushInDemo())return 'demo';
  if(isIOSPush()&&!isStandalone())return 'install';
- if(!pushRoleOK())return 'officer';
  try{if(Notification.permission==='denied')return 'blocked'}catch(e){}
  const has=((S.pushSubs||[]).length>0);
  try{if(has&&Notification.permission==='granted')return 'on'}catch(e){}
@@ -2372,6 +2375,7 @@ async function pushEnable(){
  if(st=='unsupported')return toast('المتصفح ده مش بيدعم التنبيهات.');
  if(st=='install')return toast('لازم تضيف البرنامج للشاشة الرئيسية الأول: من سفاري زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدين افتحه من الأيقونة.');
  if(st=='officer')return toast('التنبيهات بتتظبط من جهاز مسؤول الميس.');
+ if(st=='demo')return toast('انت في وضع التجربة. ارجع لبيانات الميس الأول من الزرار اللي فوق، وبعدها شغّل التنبيهات.');
  if(st=='blocked')return toast('التنبيهات مقفولة للبرنامج. من إعدادات الآيفون ← الإشعارات ← سُفرة، فعّلها.');
  try{
   const perm=await Notification.requestPermission();
@@ -2389,7 +2393,7 @@ async function pushDisable(){
 }
 async function pushResync(){
  try{
-  if(!pushSupported()||!pushRoleOK())return;
+  if(!pushSupported()||pushIsOfficer()||pushInDemo())return;
   if(isIOSPush()&&!isStandalone())return;
   if(Notification.permission!=='granted')return;
   const reg=await navigator.serviceWorker.ready;
@@ -2408,12 +2412,15 @@ function pushRow(){
 function pushSection(){const r=pushRow();return r?`<section class="sec"><div class="grp">${r}</div></section>`:''}
 function pushCard(){
  const st=pushState();
- const label={on:'شغالة',off:'مقفولة',blocked:'مقفولة من إعدادات الآيفون',install:'البرنامج مش متثبّت على الشاشة الرئيسية',unsupported:'المتصفح مش بيدعمها',officer:'بتتظبط من جهاز مسؤول الميس'}[st]||'';
- const btn=(st=='on')?`<button class="g" onclick="pushDisable()">اقفل التنبيهات</button>`:`<button class="b" onclick="pushEnable()">${st=='off'?'شغّل التنبيهات':'إزاي أشغّلها؟'}</button>`;
+ const label={on:'شغالة',off:'مقفولة',blocked:'مقفولة من إعدادات الآيفون',install:'البرنامج مش متثبّت على الشاشة الرئيسية',unsupported:'المتصفح مش بيدعمها',officer:'بتتظبط من جهاز مسؤول الميس',demo:'وضع التجربة شغال'}[st]||'';
+ const btn=(st=='on')?`<button class="g" onclick="pushDisable()">اقفل التنبيهات</button>`:
+  (st=='demo')?`<button class="b" onclick="restoreReal()">رجوع لبيانات الميس</button>`:
+  `<button class="b" onclick="pushEnable()">${st=='off'?'شغّل التنبيهات':'إزاي أشغّلها؟'}</button>`;
  return `<div class="card"><h2>التنبيهات على الموبايل</h2>
  <p class="mu">لما المخزون يخلص أو سعر يزيد، التنبيه يوصلك على الموبايل لوحده من غير ما تفتح البرنامج. بيتبعت مرة واحدة كل يوم الصبح.</p>
  <div class="lr" style="padding:0;background:none"><span class="rl">الحالة</span><span class="rv">${esc(label)}</span></div>
  ${st=='install'?'<p class="mu">من سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح البرنامج من الأيقونة وشغّل التنبيهات.</p>':''}
+ ${st=='demo'?'<p class="mu">التنبيهات بتتربط ببيانات الميس الحقيقية، وانت دلوقتي على بيانات تجريبية مش بتتزامن. ارجع لبياناتك وبعدها شغّلها.</p>':''}
  ${st=='on'?'<p class="mu">التنبيهات مربوطة بالجهاز ده. لو مسحت البرنامج من الشاشة الرئيسية هتقف.</p>':''}
  ${btn}</div>`;
 }
@@ -2427,6 +2434,6 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 </script>
 
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="./app-sync.js?v=46"></script>
+<script src="./app-sync.js?v=51"></script>
 </body>
  </html>
