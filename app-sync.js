@@ -61,7 +61,7 @@ await initSync();publishSnaps();gate.style.display='none';pill();(window.__chk=w
 catch(e){const c=LS.getItem('mess_prof');if(c&&a&&(e instanceof TypeError)){P=JSON.parse(c);OFFSTART=true;ver=+LS.getItem('mess_ver')||0;if(P.role=='officer'){showOfficer();return}gate.style.display='none';pill('err')}else gateDraw(erm(e.message))}}
 const hasLocal=()=>(S.officers||[]).length||(S.meals||[]).length||(S.buys||[]).length;
 async function cloudRow(){return (await sel('battalion_data?select=data,version'))[0]}
-function applyCloud(r){applying=true;S=Object.assign(S,r.data);save();applying=false;ver=r.version;LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');pill();draw()}
+function applyCloud(r){applying=true;delete S.cancelledRequestsLogged;S=Object.assign(S,r.data);save();applying=false;ver=r.version;LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');pill();draw()}
 async function initSync(){const r=await cloudRow();ver=r.version;const lv=+LS.getItem('mess_ver')||0;
 if(r.version==0){if(hasLocal())await push();return}
 if(lv==r.version){if(LS.getItem('mess_dirty'))await push();return}
@@ -226,7 +226,27 @@ try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},
 /* ===== سداد الضباط بإيصال تحويل ===== */
 let PR={list:[],img:''};
 const PS={pending:'منتظر التأكيد',confirmed:'✓ اتأكد',rejected:'✕ مرفوض',cancelled:'ملغي'};
-async function prLoad(){try{PR.list=await sel('payment_requests?select=id,officer_ref,officer_name,amount,note,status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40');const m={};PR.list.forEach(x=>m[x.id]=x.status);if(PR.st&&P&&P.role=='officer'&&PR.list.some(x=>PR.st[x.id]=='pending'&&(x.status=='confirmed'||x.status=='rejected')))sndRecv();PR.st=m}catch(e){}return PR.list}
+async function prLoad(){try{PR.list=await sel('payment_requests?select=id,officer_ref,officer_name,amount,note,status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40');const m={};PR.list.forEach(x=>m[x.id]=x.status);if(PR.st&&P&&P.role=='officer'&&PR.list.some(x=>PR.st[x.id]=='pending'&&(x.status=='confirmed'||x.status=='rejected')))sndRecv();PR.st=m;reconcileCancelledPayments(PR.list)}catch(e){}return PR.list}
+function reconcileCancelledPayments(rows){
+ if(!P||P.role==='officer'||demoMode()||!Array.isArray(rows))return;
+ const now=new Date(),monthStart=+new Date(now.getFullYear(),now.getMonth(),1);
+ // A period can span calendar months. Use its most recent closing timestamp when available.
+ const closeTimes=(Array.isArray(S.months)?S.months:[]).map(m=>+new Date(m?.at||'')).filter(t=>Number.isFinite(t)&&t<=+now);
+ const since=closeTimes.length?Math.max(...closeTimes):monthStart;
+ // This marker travels in the existing versioned battalion data and survives log rotation.
+ const seen=new Set(Array.isArray(S.cancelledRequestsLogged)?S.cancelledRequestsLogged.map(String):[]),pending=[];
+ for(const row of rows){
+  if(row?.status!=='cancelled'||row.id==null||!row.decided_at)continue;
+  const t=+new Date(row.decided_at),id=String(row.id);
+  if(!Number.isFinite(t)||t<since||t>+now||seen.has(id))continue;
+  const u=String(row.officer_name||nm(row.officer_ref)||'ضابط');
+  pending.push({t,u,a:'إلغاء طلب سداد من '+u+' '+f(num(row.amount))+' جنيه (إيصال تحويل)'});seen.add(id);
+ }
+ if(!pending.length)return;
+ S.cancelledRequestsLogged=[...seen];
+ S.log=(Array.isArray(S.log)?S.log:[]).concat(pending).sort((a,b)=>(+new Date(a?.t)||0)-(+new Date(b?.t)||0)).slice(-600);
+ save();if(view===23)draw();
+}
 function prImg(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{let w=im.width,h=im.height;const M=1280;if(Math.max(w,h)>M){const k=M/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>420000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};im.src=r.result};r.readAsDataURL(file)})}
 const prDate=x=>new Date(x).toLocaleDateString('ar-EG');
 function prListHtml(){return PR.list.slice(0,10).map(x=>`<div class="li" style="flex-wrap:wrap"><span>${f(x.amount)} جنيه، ${PS[x.status]||''}${x.status=='confirmed'&&x.confirmed_amount!=x.amount?' ('+f(x.confirmed_amount)+')':''}<br><span class="mu">${prDate(x.created_at)}${x.decision_note?'، '+esc(x.decision_note):''}</span></span>${x.status=='pending'?`<button class="g" onclick="prCancel(${x.id})">إلغاء</button>`:''}</div>`).join('')||'<p class="mu">مفيش طلبات سداد لسه.</p>'}
@@ -248,7 +268,7 @@ const v=prompt('المبلغ المؤكد (جنيه):',x.amount);if(v===null)ret
 try{await rpc('decide_payment',{p_id:id,p_confirm:true,p_amount:a,p_note:''});x.status='confirmed';x.confirmed_amount=a;x.decided_by=AU.get().uid;addReqPay(x,a);prmPaint()}catch(e){alert(erm(e.message));prmLoad()}}
 async function prReject(id){const x=PR.list.find(r=>r.id==id);if(!x||x.status!=='pending'||!P||P.role==='officer')return;const r=prompt('سبب الرفض (اختياري):');if(r===null)return;try{await rpc('decide_payment',{p_id:id,p_confirm:false,p_amount:null,p_note:r});x.status='rejected';x.decision_note=r;logIt('رفض طلب سداد من '+(nm(x.officer_ref)||x.officer_name||'ضابط')+' '+f(x.amount)+' جنيه (إيصال تحويل)');save();prmLoad()}catch(e){alert(erm(e.message));prmLoad()}}
 async function prProof(id){try{const d=await rpc('get_payment_proof',{p_id:id});if(!d||!/^data:image\//.test(d)){alert('الصورة اتمسحت (بتتمسح بعد ٧ أيام من رفعها)');return}const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100003;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px';const im=document.createElement('img');im.src=d;im.style.cssText='max-width:100%;max-height:85%;border-radius:10px';const bt=document.createElement('button');bt.className='b';bt.textContent='إغلاق';bt.style.marginTop='10px';bt.onclick=()=>o.remove();o.append(im,bt);document.body.append(o)}catch(e){alert(erm(e.message))}}
-setInterval(()=>{if(!P)return;if(P.role=='officer'){if(document.getElementById('prl'))prLoad().then(prPaint)}else prmLoad()},30000);
+setInterval(()=>{if(!P)return;if(P.role=='officer'){if(document.getElementById('prl'))prLoad().then(prPaint)}else if(view===23)prLoad();else prmLoad()},30000);
 /* ===== أذونات أول تشغيل (APK) ===== */
 const NPl=()=>(window.Capacitor&&Capacitor.Plugins)||{};
 async function permState(){const pl=NPl();let n='n/a',c='n/a';try{if(pl.PushNotifications)n=(await pl.PushNotifications.checkPermissions()).receive}catch(e){}try{if(pl.Camera)c=(await pl.Camera.checkPermissions()).camera}catch(e){}let m='n/a';try{if(pl.SpeechRecognition)m=(await pl.SpeechRecognition.checkPermissions()).speechRecognition}catch(e){}return{n,c,m}}
