@@ -451,14 +451,21 @@ function v0(){
  <label class="f">ملاحظة (اختياري)</label><input id="ln"><div id="lm" class="pay"></div><button class="b" onclick="addLeave()">تسجيل الإجازة</button>
  ${(S.leaves||[]).slice().reverse().map(l=>`<div class="li"><span>${esc(nm(l.o))}، ${esc(l.from)} ← ${esc(l.to)}${l.note?'<br><span class="mu">'+esc(l.note)+'</span>':''}</span><button class="g" onclick="delLeave('${l.id}')">حذف</button></div>`).join('')}</div>${typeof invCard=='function'?invCard():''}`;
 }
+function commitCashSetting(k,raw){
+ if(!['gas','misc','cash0'].includes(k))return;
+ const prev=num(S[k]),next=num(raw);if(prev===next)return;
+ S[k]=next;
+ const name=k==='gas'?'الديزل (الغاز)':k==='misc'?'النثريات الإضافية':'رصيد أول المدة';
+ logIt('تعديل '+name+' من '+f(prev)+' إلى '+f(next)+' جنيه');save();
+}
 function vst(){
  return `<div class="card"><h2>طريقة العرض</h2><p class="mu">${S.simple?'الوضع المبسّط شغال: بيظهر الأساسي بس (الرئيسية، وجبة، مشتريات، حساب، تحصيل، المزيد).':'الوضع الكامل: كل التبويبات ظاهرة.'}</p><button class="b" onclick="setSimple(${!S.simple})">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</button> <button class="g" onclick="go(16)">دليل الاستخدام</button> <button class="g" onclick="go(21)">سلة المحذوفات</button></div>
  <div class="card"><h2>مسؤول الميس</h2><label class="f">اسم اللي ماسك الميس (بيظهر على الكشوف اللي بتتبعت للضباط)</label><input id="inch" value="${esc(S.inchg||'')}"><button class="b" onclick="saveInch()">حفظ</button><div id="fm2" class="ref"></div></div>
  <div class="card"><h2>أساسي الميس (التأمين)</h2><div class="row"><div><label class="f">المبلغ المطلوب من كل ضابط (جنيه)</label><input id="fee" type="number" value="${S.fee}"></div></div><button class="b" onclick="saveFee()">حفظ</button><div id="fm" class="ref"></div><p class="mu">التغيير مش بيغيّر اللي الضباط دفعوه فعلاً، بس بيحدد المطلوب. اللي دفع أقل بيظهر عليه «ناقص». سجّل اللي دفعه كل ضابط من تبويب «الضباط».</p></div>
  <div class="card"><h2>الإعدادات الشهرية</h2><div class="row">
- <div><label class="f">مصاريف الغاز</label><input type="number" value="${S.gas}" onchange="S.gas=num(this.value);save()"></div>
- <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="S.misc=num(this.value);save()"></div>
- <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="S.cash0=num(this.value);save()"></div></div>
+ <div><label class="f">مصاريف الغاز</label><input type="number" value="${S.gas}" onchange="commitCashSetting('gas',this.value)"></div>
+ <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="commitCashSetting('misc',this.value)"></div>
+ <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="commitCashSetting('cash0',this.value)"></div></div>
  <p class="mu">الغاز والنثريات والوجبات المدعومة بتتوزع بالتساوي على كل الضباط. التأمين بيتسوّى مع كل ضابط لما يمشي.</p></div>
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input type="file" accept=".json,application/json" onchange="bkRead(this)"></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
@@ -507,11 +514,17 @@ function checkState(o){
  o.officers.forEach(x=>{x.dep=num(x.dep)});
  return o;
 }
+function logRestore(){
+ // A restored backup keeps its own history; do not make Undo point at the replaced dataset.
+ if(!Array.isArray(S.log))S.log=[];
+ S.log.push({t:Date.now(),u:S.inchg||'',a:'تم استرجاع بيانات الميس من نسخة احتياطية'});
+ if(S.log.length>600)S.log.splice(0,S.log.length-600);
+}
 async function bkLoad(){
  try{let txt=$('bk').value,o=JSON.parse(txt);
   if(o&&o.mess_enc){const pw=bkPw();if(!pw){msg('الملف مشفّر: اكتب كلمة السر في الخانة فوق وجرّب تاني');return}
    try{txt=await decryptStr(o,pw);o=JSON.parse(txt)}catch(e){msg('كلمة السر غلط أو الملف تالف');return}}
-  o=checkState(o);S=Object.assign(freshS(),o);save();draw();msg('تم الاسترجاع')}
+  o=checkState(o);S=Object.assign(freshS(),o);logRestore();save();draw();msg('تم الاسترجاع')}
  catch(e){msg('النص مش نسخة صحيحة')}
 }
 async function bkFile(){try{const p=await bkPayload(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([p.text],{type:'application/json'}));a.download='sofra-backup-'+todayStr()+(p.enc?'.enc':'')+'.json';a.click();markBk();msg(p.enc?'اتنزّلت نسخة مشفّرة ✓':'')}catch(e){msg(e.message||'تعذّر عمل النسخة')}}
@@ -785,7 +798,12 @@ function mInv(){
  return rows;
 }
 function miscUsed(){return Object.values(mInv()).reduce((a,r)=>a+r.usedV,0)}
-function setRem(i,v){const k=window.MK[i];if(v==='')delete S.mrem[k];else S.mrem[k]=num(v);save();draw()}
+function setRem(i,v){
+ const k=(window.MK||[])[i],r=mInv()[k];if(!r)return;
+ const prev=S.mrem[k]==null?null:num(S.mrem[k]),next=v===''?null:num(v);if(prev===next)return;
+ if(next===null)delete S.mrem[k];else S.mrem[k]=next;
+ logIt('باقي النثريات: '+r.item+' = '+f(r.av>0?Math.min(next||0,r.av):0)+(r.unit?' '+r.unit:'')+(next===null?' (اتمسحت الكمية المسجلة)':''));save();draw();
+}
 function vm(){
  const A=acc(),I=mInv(),ks=Object.keys(I);window.MK=ks;
  const rows=ks.map((k,i)=>{const r=I[k];return `<tr><td>${esc(r.item)} <span class='mu'>${r.src=='i'?'(صرف)':'(مشتريات)'}</span></td><td>${f(r.open)}</td><td>${f(r.bq)}${r.bv?` <span class='mu'>(${f(r.bv)} جنيه)</span>`:''}</td><td>${f(r.av)} ${esc(r.unit)}</td><td><input type='number' value='${S.mrem[k]===undefined?'':S.mrem[k]}' placeholder='0' onchange='setRem(${i},this.value)'></td><td>${f(r.used)}</td><td>${f(r.usedV)}</td><td>${f(r.remV)}</td></tr>`}).join('');
@@ -882,6 +900,14 @@ function recon(){
  const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base-sv-mv-owe+pay-wasteLoss()-custHeld()-shOwed(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
  return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+Math.max(0,S.fee-dep(o)),0),base,sv,mv,owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed()};
 }
+function commitCashCount(raw){
+ const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
+ if(before===after)return;
+ S.count=raw;
+ const r=recon();
+ logIt(after===null?'مسح الجرد النقدي (كان '+f(before)+' جنيه)':'جرد نقدي: '+f(r.act)+' جنيه، '+(r.diff===0?'الفرق 0 جنيه':(r.diff<0?'عجز ':'زيادة ')+f(Math.abs(r.diff))+' جنيه'));
+ save();draw();
+}
 function rcHtml(r,inp){
  const st=r.diff===null?`<span class='mu'>اعدّ الفلوس اللي في الخزنة فعلاً واكتبها في الخانة.</span>`:Math.abs(r.diff)<0.5?`<b class='ref'>مطابق، مفيش عجز ولا زيادة</b>`:r.diff<0?`<b class='pay'>عجز ${f(-r.diff)} جنيه</b>`:`<b class='ref'>زيادة ${f(r.diff)} جنيه</b>`;
  return `<div class='tw'><table><tr><td>أساسي الميس (تأمينات ${r.N} ضابط${r.short>0.5?'، ناقص '+f(r.short)+' لسه ما اتدفعش':''})</td><td>${f(r.base)}</td></tr>
@@ -894,7 +920,7 @@ function rcHtml(r,inp){
  <tr><td>+ مستحقات للموردين (آجل)</td><td>${f(r.pay)}</td></tr>
  <tr class='t'><td>الفلوس اللي المفروض تكون في الخزنة</td><td>${f(r.exp)}</td></tr></table></div>
  <p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. دفتر الخزنة المسجل: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة: يعني في عملية ناقصة تسجيل أو الرصيد الافتتاحي مش مظبوط)`:''}.</p>
- ${inp?`<label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input type='number' value='${S.count}' onchange='S.count=this.value;save();draw()'>`:r.act!==null?`<p>الفعلي بعد العدّ: <b>${f(r.act)}</b></p>`:''}
+ ${inp?`<label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input type='number' value='${S.count}' onchange='commitCashCount(this.value)'>`:r.act!==null?`<p>الفعلي بعد العدّ: <b>${f(r.act)}</b></p>`:''}
  <div class='sb'>${st}</div>`;
 }
 /* ---------- كشف الضابط PDF / واتساب ---------- */
