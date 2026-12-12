@@ -23,7 +23,7 @@ function gateDraw(msg){const a=AU.get(),inM=GM=='in';
 gate.style.display='block';
 const modes=a?[['new','كتيبة جديدة'],['join','انضمام بدعوة']]:[['in','دخول'],['new','كتيبة جديدة'],['join','انضمام بدعوة']];
 const gt=GTXT[GM]||GTXT.in;
-gate.innerHTML=`<div class="g2wrap">
+gate.innerHTML=`<div class="g2wrap m-${GM}">
 <div class="g2hero">
  <div class="g2lock"><img class="mk" src="logo-icon.png" alt=""><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="wm" src="logo-wordmark-light.png" alt="سُفرة"></picture></div>
  <h1 class="g2title">${gt[0]}</h1><p class="g2sub">${gt[1]}</p>
