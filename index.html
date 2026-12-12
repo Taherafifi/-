@@ -232,7 +232,7 @@ details p,details li{margin:6px 0;font-size:15px;line-height:22px}
 .foot .sum2 span{display:block;font-size:11px;line-height:13px;color:var(--label2)}
 .foot .sum2 b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--label);font-variant-numeric:tabular-nums}
 .foot .btn{flex:1;height:44px}
-body.hasfoot main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.hasfoot main{padding-bottom:calc(196px + env(safe-area-inset-bottom,0px))}
 body.hasfoot #statusPills{--status-bottom:calc(121px + env(safe-area-inset-bottom,0px))}
 
 /* ---- ورقة اختيار (action sheet) ---- */
@@ -454,7 +454,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=id=>document.getElementById(id);
 const nm=id=>{const o=S.officers.find(x=>x.id==id);return o?o.name:''};
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
-function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;if(v===23&&view!==23)changeAuthor=null;view=v;NMC=false;draw();window.scrollTo(0,0)}
+function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;if(v===23&&view!==23)changeAuthor=null;view=v;NMC=false;draw();window.scrollTo(0,0);try{fabPos()}catch(e){}}
 const NI={11:'house',4:'meal',1:'bag',6:'bank',17:'more'};
 const NB=[11,4,1,6,17];
 function navBar(){const act=NB.includes(view)?view:17;return NB.map(i=>`<button class="${i==act?'on':''}" aria-label="${TABS[i]}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${NI[i]}"/></svg><small>${TABS[i]}</small></button>`).join('')}
