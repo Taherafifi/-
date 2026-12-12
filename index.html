@@ -235,6 +235,35 @@ details p,details li{margin:6px 0;font-size:15px;line-height:22px}
 body.hasfoot main{padding-bottom:calc(196px + env(safe-area-inset-bottom,0px))}
 body.hasfoot #statusPills{--status-bottom:calc(121px + env(safe-area-inset-bottom,0px))}
 
+/* ---- كشف الحساب كبانل فوق الصفحة ---- */
+.stmtwrap{position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center}
+.stmtwrap[hidden]{display:none}
+.stmtpanel{width:100%;max-width:560px;max-height:82vh;background:var(--card);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 34px rgba(0,0,0,.28);direction:rtl}
+.stmtbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:.5px solid var(--sep);flex:none}
+.stmtbar b{flex:1;font-size:16px;line-height:22px;color:var(--label);font-weight:600}
+.stmtx{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);color:var(--label2);font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.stmtbody{overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 12px calc(20px + env(safe-area-inset-bottom,0px))}
+.stmtbody .card,.stmtbody #rpcard{box-shadow:none;border:0;padding:0;margin:0}
+.stmtbody h2{font-size:17px;margin:6px 0 10px}
+/* الكشف جوه البانل: يقرأ بلون البرنامج، والجداول تتزحلق أفقي بدل ما تتكسر */
+.stmtbody #rpcard>h2{display:none}
+.stmtbody .rpt{overflow-x:auto;-webkit-overflow-scrolling:touch;color:var(--label);background:transparent;padding:0;border-radius:0}
+.stmtbody .rpt h1,.stmtbody .rpt h2{color:var(--label)}
+.stmtbody .rpt table{width:auto;min-width:100%}
+.stmtbody .rpt th,.stmtbody .rpt td{white-space:nowrap}
+.stmtbody .rpt div,.stmtbody .rpt table,.stmtbody .rpt tbody,.stmtbody .rpt tr,.stmtbody .rpt td{background:transparent}
+.stmtbody .rpt th{background:var(--card2)}
+.stmtbody .rpt .hd{background:var(--card2)}
+.stmtbody .rpt .tot td{background:var(--card2)}
+.stmtbody .rpt th,.stmtbody .rpt td{border-color:var(--sep);color:var(--label)}
+.stmtbody .rpt th{background:var(--card2)}
+.stmtbody .rpt .hd{border-color:var(--sep);background:var(--card2);color:var(--label)}
+.stmtbody .rpt .tot td{background:var(--card2);color:var(--label);font-weight:700}
+.stmtbody .rpt .red{color:var(--red)}
+.stmtbody .rpt .grn{color:var(--green)}
+.stmtbody .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stmtbody .tw table{width:auto;min-width:100%}
+.stmtbody .tw th,.stmtbody .tw td{white-space:nowrap}
 /* ---- ورقة اختيار (action sheet) ---- */
 .sheet-wrap{position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center;direction:rtl}
 .sheet{width:100%;max-width:520px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -645,7 +674,7 @@ function v0(){
   <span class="rl"><b>${esc(o.name)}</b><small>التأمين: ${f(d)} ${ok?'✓':'ناقص '+f(S.fee-d)}${onLeave(o.id,todayStr())?' · في إجازة':''}</small></span>
   <div class="chips">${TK.map(t=>`<label class="chip"><input type="checkbox" ${patOf(o,t)?'checked':''} onchange="togPat(${i},'${t}')">${TN[t]}</label>`).join('')}</div>
   <div class="row" style="margin-top:8px"><div><input id="ph${i}" type="tel" placeholder="تليفون 01..." value="${esc(o.ph||'')}"></div><div><input id="dp${i}" type="number" value="${d}" title="التأمين المدفوع"></div></div>
-  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="g" onclick="setDep(${i})">حفظ</button><button class="g" onclick="RP='${o.id}';go(6)">كشف</button><button class="g" onclick="delOff('${o.id}')">حذف</button></div></div>`}).join('')}</div>
+  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="g" onclick="setDep(${i})">حفظ</button><button class="g" onclick="stmtOff('${o.id}')">كشف</button><button class="g" onclick="delOff('${o.id}')">حذف</button></div></div>`}).join('')}</div>
  <div class="card"><h2>الإجازات</h2><p class="mu">الضابط في الإجازة بيتشال تلقائياً من «مين أكل» في الوجبات اللي في الفترة دي، فمبيتحسبش عليه أكل ولا نثريات.</p>
  <div class="row"><div><label class="f">الضابط</label><select id="lo">${S.officers.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div><div><label class="f">من</label><input id="lf" type="date"></div><div><label class="f">إلى</label><input id="lt" type="date"></div></div>
  <label class="f">ملاحظة (اختياري)</label><input id="ln"><div id="lm" class="pay"></div><button class="b" onclick="addLeave()">تسجيل الإجازة</button>
@@ -965,8 +994,8 @@ function v2(){
  const A=acc();if(!A.N)return `<div class="card">ضيف الضباط الأول.</div>`;
  let T={own:0,op:0,tot:0,paid:0,bal:0};
  const rows=A.rows.map(r=>{T.own+=r.own;T.op+=r.op;T.tot+=r.tot;T.paid+=r.paid;T.bal+=r.bal;
-  return `<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${f(r.own)}</td><td>${f(r.sh)}</td><td>${f(r.op)}</td><td>${f(r.tot)}</td><td>${f(r.paid)}</td><td class="${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td><td><input id="pi${r.o.id}" type="number" placeholder="مبلغ"> <button class="g" onclick="payOff('${r.o.id}')">دفع</button> <button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button> <button class="g" onclick="RP='${r.o.id}';draw()">كشف</button></td></tr>`}).join('');
- const cards=A.rows.map(r=>`<div class="ocard"><div class="ohd"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</span></div><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button><button class="g" onclick="RP='${r.o.id}';draw()">كشف</button></div></div>`).join('');
+  return `<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${f(r.own)}</td><td>${f(r.sh)}</td><td>${f(r.op)}</td><td>${f(r.tot)}</td><td>${f(r.paid)}</td><td class="${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td><td><input id="pi${r.o.id}" type="number" placeholder="مبلغ"> <button class="g" onclick="payOff('${r.o.id}')">دفع</button> <button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button> <button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></td></tr>`}).join('');
+ const cards=A.rows.map(r=>`<div class="ocard"><div class="ohd"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</span></div><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div></div>`).join('');
  const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+S.gas+miscT();
  let st='';
  if(ST&&S.officers.find(o=>o.id==ST)){const r=A.rows.find(x=>x.o.id==ST),net=r.bal-dep(r.o);
@@ -1200,6 +1229,26 @@ function waText(id){
 function waLink(id){const o=S.officers.find(x=>x.id==id);return 'https://wa.me/'+waNum(o&&o.ph)+'?text='+encodeURIComponent(waText(id))}
 function pdfBtns(id){const R=window.PDFR;return R&&R.id==id?`<button class="b" onclick="shareReady('${id}')">إرسال</button> <button class="g" onclick="dlPdf('${id}')">تنزيل</button>`:`<button class="b" onclick="prepPdf('${id}')">جهّز PDF</button>`}
 const waA=id=>`<a class="g" href="${waLink(id)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;padding:4px 10px;border:1px solid var(--ln);border-radius:6px;color:var(--tx)">واتساب نصي</a>`;
+/* ===== كشف الحساب كبانل فوق الصفحة ===== */
+function stmtOpen(title,html){
+ let p=$('stmtPanel');
+ if(!p){
+  p=document.createElement('div');p.id='stmtPanel';p.className='stmtwrap';p.hidden=true;
+  p.innerHTML='<div class="stmtpanel"><div class="stmtbar"><b id="stmtTitle"></b><button class="stmtx" onclick="stmtClose()" aria-label="إغلاق">✕</button></div><div id="stmtbody" class="stmtbody"></div></div>';
+  p.addEventListener('click',function(e){if(e.target===p)stmtClose()});
+  document.body.appendChild(p);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')stmtClose()});
+ }
+ $('stmtTitle').textContent=title||'كشف';
+ $('stmtbody').innerHTML=html||'';
+ p.hidden=false;
+}
+function stmtClose(){const p=$('stmtPanel');if(!p||p.hidden)return;p.hidden=true;$('stmtbody').innerHTML=''}
+function stmtOff(id){const o=S.officers.find(x=>x.id==id);const was=RP;let h='';RP=id;try{h=rpCard()}catch(e){h=''}RP=was;
+ h=String(h).replace('<div class="card" id="rpcard">','<div id="rpcard">').replace(/<button class="g" onclick="RP=null;draw\(\)">إغلاق<\/button>/,'');
+ stmtOpen('كشف '+(o?o.name:''),h)}
+function stmtCust(i){const w=custList()[i];if(w===undefined)return;let h='';try{h=custStmt(w)}catch(e){h=''}stmtOpen('كشف عهدة '+w,h)}
+function stmtSup(i){const k=supList()[i];if(k===undefined)return;let h='';try{h='<div class="rpt">'+supRepHtml(k)+'</div>'}catch(e){h=''}stmtOpen('كشف '+k,h)}
 function rpCard(){
  const o=RP&&S.officers.find(x=>x.id==RP);if(!o)return '';S.sent=S.sent||{};
  return `<div class="card" id="rpcard"><h2>كشف ${esc(o.name)}${o.ph?'، '+esc(o.ph):''}</h2>${o.ph?'':'<p class="pay">مفيش رقم تليفون له. اكتبه من تبويب «الضباط».</p>'}
@@ -1410,7 +1459,7 @@ function custCard(){
  <div class="row"><div><label class="f">المستلم</label><input id="cuw" list="cul"><datalist id="cul">${[...new Set(ws.concat(S.officers.map(o=>o.name)))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div><div><label class="f">المبلغ</label><input id="cua" type="number"></div></div>
  <label class="f">ملاحظة (اختياري)</label><input id="cun"><div id="cum" class="pay"></div><button class="b" onclick="addCust()">تسجيل استلام عهدة</button>
  ${ws.map((w,i)=>{const d=custData(w);return `<div class="li" style="flex-wrap:wrap"><span><b>${esc(w)}</b><br><span class="mu">استلم ${f(d.a)}، صرف ${f(d.s)}، رجّع ${f(d.r)}</span><br><b class="${d.bal<-0.005?'pay':''}">${d.bal>0.005?'الرصيد معاه '+f(d.bal):d.bal<-0.005?'الميس مديون له '+f(-d.bal):'العهدة خالصة'}</b></span>
- <span style="display:flex;gap:6px;flex-wrap:wrap"><input id="cur${i}" type="number" placeholder="رجّع مبلغ" style="width:100px"><button class="g" onclick="retCust(${i})">رجّع</button>${d.bal>0.005?`<button class="g" onclick="retCust(${i},1)">رجّع الباقي</button>`:''}<button class="g" onclick="window.CUV=window.CUV===${i}?null:${i};draw()">كشف</button></span></div>${sel===i?custStmt(w):''}`}).join('')}</div>`;
+ <span style="display:flex;gap:6px;flex-wrap:wrap"><input id="cur${i}" type="number" placeholder="رجّع مبلغ" style="width:100px"><button class="g" onclick="retCust(${i})">رجّع</button>${d.bal>0.005?`<button class="g" onclick="retCust(${i},1)">رجّع الباقي</button>`:''}<button class="g" onclick="stmtCust(${i})">كشف</button></span></div>${sel===i?custStmt(w):''}`}).join('')}</div>`;
 }
 /* صور الفواتير (IndexedDB) */
 function idb(){return new Promise((ok,no)=>{if(window._db)return ok(window._db);const r=indexedDB.open('messPhotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>{window._db=r.result;ok(r.result)};r.onerror=()=>no(r.error)})}
@@ -1911,7 +1960,7 @@ function supCard(){
  <div class="row"><div><label class="f">اسم المورد</label><input id="supn"></div><div><label class="f">تليفون</label><input id="supp" type="tel"></div></div><button class="b" onclick="addSup()">إضافة مورد</button>
  ${ks.map((k,i)=>{const d=supData(k);return `<div class="li supRow" style="flex-wrap:wrap;gap:4px 8px"><span style="flex:1 1 100%"><b>${esc(k)}</b><span class="mu">اشتريت ${f(d.tot)} · اتسدد ${f(d.pb+d.later)} · <span class="${d.rem>0.005?'pay':'ref'}">${d.rem>0.005?'باقي '+f(d.rem):'خالص'}</span></span></span>
  <span class="wacts" style="flex:1 1 100%"><input id="sup_${i}" type="tel" placeholder="تليفون" value="${esc(d.ph)}" style="width:110px"><button class="g" onclick="setSupPh(${i})">حفظ الرقم</button></span>
- <span class="wacts" style="flex:1 1 100%"><button class="g" onclick="window.SUPV=window.SUPV===${i}?null:${i};draw()">كشف</button>${pdfBtns('S:'+i)}${d.ph?`<a href="tel:${esc(d.ph)}" style="${aS}">اتصال</a><a href="https://wa.me/${waNum(d.ph)}?text=${encodeURIComponent(supText(k))}" target="_blank" rel="noopener" style="${aS}">واتساب</a>`:''}</span></div>${sel===i?`<div class="rpt">${supRepHtml(k)}</div>`:''}`}).join('')||'<p class="mu">لسه مفيش موردين. بيتضافوا لوحدهم لما تسجل مشتريات باسم مورد.</p>'}
+ <span class="wacts" style="flex:1 1 100%"><button class="g" onclick="stmtSup(${i})">كشف</button>${pdfBtns('S:'+i)}${d.ph?`<a href="tel:${esc(d.ph)}" style="${aS}">اتصال</a><a href="https://wa.me/${waNum(d.ph)}?text=${encodeURIComponent(supText(k))}" target="_blank" rel="noopener" style="${aS}">واتساب</a>`:''}</span></div>${sel===i?`<div class="rpt">${supRepHtml(k)}</div>`:''}`}).join('')||'<p class="mu">لسه مفيش موردين. بيتضافوا لوحدهم لما تسجل مشتريات باسم مورد.</p>'}
  <div class="mu" style="margin-top:6px">${esc(window.RM||'')}</div></div>`;
 }
 function offList(m){
@@ -2334,9 +2383,9 @@ function searchGo(k,id){
   if(k=='iss'){window.EI=+id;go(2);return}
   if(k=='meal'){const all=(S.arch||[]).concat(S.meals||[]),i=+String(id).slice(1),m=all[i];
    if(m){window.MO=String(m.date||m.d||'').slice(0,7)||monthStr();window.SELI=i;go(5);searchScroll('#mdet')}return}
-  if(k=='off'){RP=id;go(6);searchScroll('#rpcard');return}
-  if(k=='sup'){window.MVS='sup';window.SUPV=+id;go(24);searchScroll('.rpt');return}
-  if(k=='cust'){window.MVS='cust';window.CUV=+id;go(24);searchScroll('.tw');return}
+  if(k=='off'){stmtOff(id);return}
+  if(k=='sup'){stmtSup(+id);return}
+  if(k=='cust'){stmtCust(+id);return}
   if(k=='stock'){go(3);return}
   if(k=='stocki'){go(2);return}
   if(k=='sp'){window.MVS='sup';go(24);return}
