@@ -61,12 +61,19 @@ await initSync();publishSnaps();gate.style.display='none';pill();(window.__chk=w
 catch(e){const c=LS.getItem('mess_prof');if(c&&a&&(e instanceof TypeError)){P=JSON.parse(c);OFFSTART=true;ver=+LS.getItem('mess_ver')||0;if(P.role=='officer'){showOfficer();return}gate.style.display='none';pill('err')}else gateDraw(erm(e.message))}}
 const hasLocal=()=>(S.officers||[]).length||(S.meals||[]).length||(S.buys||[]).length;
 async function cloudRow(){return (await sel('battalion_data?select=data,version'))[0]}
-function applyCloud(r){applying=true;delete S.cancelledRequestsLogged;S=Object.assign(S,r.data);save();applying=false;ver=r.version;LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');pill();draw()}
-async function initSync(){const r=await cloudRow();ver=r.version;const lv=+LS.getItem('mess_ver')||0;
+function applyCloud(r){applying=true;delete S.cancelledRequestsLogged;S=Object.assign(S,r.data);save();applying=false;ver=r.version;LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');LS.setItem('mess_base',JSON.stringify(S));pill();draw()}
+async function gasFlags(){try{const f=(await sel('battalions?select=gas_enrolled,gas_enabled'))[0];window.GASFLAGS={enrolled:!!(f&&f.gas_enrolled),enabled:!!(f&&f.gas_enabled)}}catch(e){window.GASFLAGS={enrolled:false,enabled:false}}if(window.applyGasFlags)applyGasFlags()}
+async function initSync(){await gasFlags();const r=await cloudRow();ver=r.version;const lv=+LS.getItem('mess_ver')||0;
 if(r.version==0){if(hasLocal())await push();return}
 if(lv==r.version){if(LS.getItem('mess_dirty'))await push();return}
-if(!lv&&hasLocal()){if(confirm('فيه بيانات على الجهاز وبيانات تانية على السيرفر.\nموافق = استخدم بيانات السيرفر\nإلغاء = ارفع بيانات الجهاز للسيرفر'))applyCloud(r);else await push(true)}
-else if(LS.getItem('mess_dirty')){await push()}else applyCloud(r)}
+if(LS.getItem('mess_dirty')){
+ /* unsaved work from an older base: keep it, keep its base, and let the user merge on purpose */
+ const pend=JSON.parse(LS.getItem('mess1')||'{}');S=Object.assign(S,pend);ver=lv;
+ if(window.draw)draw();
+ window.CONFLICT&&CONFLICT.show();
+ return}
+if(!lv&&hasLocal()){if(confirm('فيه بيانات على الجهاز وبيانات تانية على السيرفر.\nموافق = استخدم بيانات السيرفر\nإلغاء = ارفع بيانات الجهاز للسيرفر'))applyCloud(r);else await push()}
+else applyCloud(r)}
 window.cloudDirty=()=>{if(demoMode()||applying||!P||P.role=='officer')return;LS.setItem('mess_dirty','1');clearTimeout(tm);tm=setTimeout(()=>push(),2500);pill()};
 let again=false;
 const confGet=()=>{try{return JSON.parse(LS.getItem('mess_conf'))||[]}catch(e){return[]}};
@@ -76,8 +83,8 @@ function confDl(i){const a=confGet(),x=a[i];if(!x)return;const b=new Blob([x.sna
 function confDel(i){const a=confGet();a.splice(i,1);confSet(a);draw()}
 function confCard(){const a=confGet();if(!a.length)return '';return `<div class="card" style="border-color:var(--bad)"><h2>نسخة من جهازك محفوظة</h2><p class="mu">آخر مرة الميس اتعدّل من جهاز تاني، نسخة جهازك اتحفظت هنا علشان ما تضيعش. نزّلها لو محتاج ترجع منها حاجة، أو امسحها.</p>${a.map((x,i)=>`<div class="li"><span>${new Date(x.t).toLocaleString('ar-EG')}<br><span class="mu">${esc(x.why||'')}</span></span><span style="display:flex;gap:6px"><button class="g" onclick="confDl(${i})">تنزيل</button><button class="g" onclick="confDel(${i})">مسح</button></span></div>`).join('')}</div>`}
 async function push(force){if(demoMode())return;if(busy){again=true;return}busy=true;
-try{for(let n=0;n<4;n++){again=false;const snap=bkStr();ver=await rpc('save_data',{p_base:ver,p_data:JSON.parse(snap),p_force:!!force});LS.setItem('mess_ver',ver);if(bkStr()===snap&&!again){LS.removeItem('mess_dirty');break}}pill();publishSnaps()}
-catch(e){busy=false;if(e.message=='version_conflict'){parkConf('الميس اتعدّل من جهاز تاني');try{applyCloud(await cloudRow())}catch(x){pill('err');return}alert('الميس اتعدّل من جهاز تاني، فخدت آخر نسخة من السيرفر.\nنسخة جهازك اتحفظت، وتقدر تنزّلها من «نسخة من جهازك» في الرئيسية.')}else pill('err');return}
+try{for(let n=0;n<4;n++){again=false;const snap=bkStr();const payload=JSON.parse(snap);if(!(window.GASFLAGS&&window.GASFLAGS.enabled)&&Array.isArray(payload.gasCylinders)&&payload.gasCylinders.length===0)delete payload.gasCylinders;ver=await rpc('save_data_v2',{p_base:ver,p_data:payload});LS.setItem('mess_ver',ver);if(bkStr()===snap&&!again){LS.removeItem('mess_dirty');LS.setItem('mess_base',JSON.stringify(S));break}}pill();publishSnaps()}
+catch(e){busy=false;if(e.message=='version_conflict'){parkConf('الميس اتعدّل من جهاز تاني');window.CONFLICT&&CONFLICT.show();pill('err')}else if(e.message=='upgrade_required'){window.CONFLICT&&CONFLICT.show('النسخة دي مش هتقدر تحفظ على الميس ده. حدّث التطبيق.');pill('err')}else pill('err');return}
 busy=false}
 const midEntry=()=>!!(S.editM||window.EB||window.EI!=null||window.INV||window.WZC)||/^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement||{}).tagName)||'');
 async function chk(){if(!P||busy||demoMode()||LS.getItem('mess_dirty')||midEntry())return;try{const r=await cloudRow();if(r.version>ver)applyCloud(r)}catch(e){}}
@@ -91,7 +98,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 /* ===== لقطات الضباط + الدعوات ===== */
 const sf=fn=>{try{return fn()}catch(e){return ''}};
 function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id,data:{name:o.name,at:Date.now(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,cur:sf(()=>repHtml(o.id)),months:(S.months||[]).slice(-12).map(e=>({l:'الفترة '+(e.n+1)+' ('+(e.from||'؟')+' ← '+(e.to||'؟')+')',h:sf(()=>repHtmlM(e,o.id))})).filter(x=>x.h&&!/^<p>كشف الضابط ده/.test(x.h))}}))}
-async function publishSnaps(){if(!P||P.role=='officer')return;try{await rpc('publish_snapshots',{p_items:buildSnaps()})}catch(e){}}
+async function publishSnaps(){if(!P||P.role=='officer')return;try{await rpc('publish_snapshots_v2',{p_base:ver,p_items:buildSnaps()})}catch(e){if(e.message=='version_conflict'){window.CONFLICT&&CONFLICT.show('الكشوف اتعدّلت من جهاز تاني. جرّب تاني بعد المزامنة.')}}}
 let SN=null,SI=-1;
 async function showOfficer(poll){gate.style.display='block';try{const r=await sel('officer_snapshots?select=data,updated_at&officer_ref=eq.'+encodeURIComponent(P.officer_ref||''));if(poll&&SN&&r[0]&&r[0].updated_at===SN.updated_at)return;SN=r[0]||null;if(SN)LS.setItem('mess_snap',JSON.stringify(SN))}catch(e){if(!SN){try{SN=JSON.parse(LS.getItem('mess_snap'))}catch(x){}}}snDraw()}
 const snDoc=h=>'<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;margin:8px;font-size:14px;color:#1c2a20}table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}td,th{border:1px solid #bcc7b8;padding:4px;text-align:right}.tot td{font-weight:700;background:#e7efe3}.red{color:#b3261e}.grn{color:#2e7d32}h1{font-size:17px}h2{font-size:15px;margin:12px 0 4px}.hd{display:flex;flex-direction:column;font-size:12px;color:#555}</style><body>'+h;
@@ -416,3 +423,62 @@ go(11);alert('اتصفّر البرنامج. نسخة من اللي قبل ال�
 async function restorePre(){const b=LS.getItem('mess_prebak');if(!b)return;if(!confirm('ترجّع البيانات اللي كانت قبل آخر تجربة أو تصفير؟ الحالية هتتمسح.'))return;try{S=Object.assign(freshS(),JSON.parse(b))}catch(e){alert('النسخة تالفة');return}logRestore();await syncAfter();go(11)}
 {const AP=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(AP&&AP.addListener)AP.addListener('appUrlOpen',e=>{const u=e.url||'',i=u.indexOf('#');if(i>=0)hashLogin(u.slice(i)).then(boot)})}
 boot();
+
+/* ---- conflict bar (v42): a refused save never replaces what the user typed ---- */
+(function(){
+ function merge3(base,pend,latest){
+  const out=JSON.parse(JSON.stringify(latest)),notes=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const keys=new Set([...Object.keys(pend||{}),...Object.keys(base||{})]);
+  for(const k of keys){const b=(base||{})[k],p=(pend||{})[k],l=out[k];
+   if(eq(b,p))continue;
+   if(eq(b,l)){out[k]=p;continue}
+   if(Array.isArray(p)&&Array.isArray(l)&&Array.isArray(b)){
+    const idOf=x=>(x&&(x.id||x.n||x.ref))||null,lById=new Map(l.map(x=>[idOf(x),x])),bById=new Map(b.map(x=>[idOf(x),x]));
+    const merged=l.slice();
+    for(const item of p){const id=idOf(item),old=bById.get(id),cur=lById.get(id);
+     if(id===null){if(!merged.some(x=>eq(x,item)))merged.push(item);continue}
+     if(!cur)merged.push(item);
+     else if(eq(old,cur)){const i=merged.findIndex(x=>idOf(x)===id);merged[i]=item}
+     else if(!eq(cur,item))notes.push(k+'#'+id)}
+    for(const item of b){const id=idOf(item);
+     if(id!==null&&!p.some(x=>idOf(x)===id)&&eq(item,lById.get(id))){const i=merged.findIndex(x=>idOf(x)===id);if(i>=0)merged.splice(i,1)}}
+    out[k]=merged;continue}
+   if(!eq(l,p))notes.push(k)}
+  return {doc:out,notes};
+ }
+ let el=null;
+ function make(){if(el)return el;el=document.createElement('div');el.id='cfbar';el.setAttribute('dir','rtl');
+  el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;font:13px/1.5 system-ui,sans-serif;padding:10px 12px;display:flex;flex-direction:column;gap:6px;color:#fff;background:#a12b2b';
+  document.body.appendChild(el);return el}
+ function paint(msg){
+  const b=make();
+  b.innerHTML='<span>'+(msg||'السيرفر عليه نسخة أحدث. تعديلك محفوظ على الجهاز.')+'</span>'+
+   '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+
+   '<button id="cfmerge" style="padding:4px 10px;border:0;border-radius:6px;background:#fff;color:#222;font:inherit">دمج على الأحدث</button>'+
+   '<button id="cffile" style="padding:4px 10px;border:0;border-radius:6px;background:#fff;color:#222;font:inherit">احفظ نسختي كملف</button></span>';
+  document.getElementById('cfmerge').onclick=()=>merge();
+  document.getElementById('cffile').onclick=()=>saveFile();
+ }
+ function saveFile(){
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='sofra-copy-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }
+ async function merge(){
+  try{
+   const latest=await cloudRow();
+   ver=latest.version;                     /* merge pushes at the version it just read */
+   const base=JSON.parse(LS.getItem('mess_base')||'{}');
+   const r=merge3(base,S,latest.data||{});
+   S=Object.assign(S,r.doc);
+   if(window.draw)draw();
+   LS.setItem('mess_dirty','1');
+   await push();
+   if(r.notes.length){paint('تم الدمج، لكن الحقول دي اتعدلت من جهاز تاني: '+r.notes.join('، ')+'. راجعها، ونسختك محفوظة كملف لو محتاجها.');}
+   else if(!LS.getItem('mess_dirty')&&el){el.remove();el=null}
+  }catch(e){}
+ }
+ window.CONFLICT={show:paint,merge,saveFile,merge3};
+})();
+
