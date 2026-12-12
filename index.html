@@ -320,41 +320,52 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 /* Change history */
 .changeRow{padding-block:10px;gap:12px;align-items:flex-start}.changeRow .rl{overflow-wrap:anywhere}.changeRow time{flex:none;min-width:58px;padding-top:3px;font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.changeRow small{margin-top:3px}.changeFilter .rv{min-width:0;overflow-wrap:anywhere}.changeFilter button{flex:none}
 /* ===== شاشة الفتح ===== */
-#boot{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
- animation:bootOut .45s ease 1.1s forwards}
-#boot .bmark{width:92px;height:92px;border-radius:23px;display:block;box-shadow:0 12px 28px rgba(168,70,47,.22)}
+#boot{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+ animation:bootOut .4s ease 1.5s forwards}
+#boot .bmark{width:96px;height:96px;border-radius:24px;display:block;box-shadow:0 16px 40px rgba(168,70,47,.26);
+ animation:mkIn .6s cubic-bezier(.2,.85,.3,1) both,mkZoom .45s cubic-bezier(.55,.06,.5,1) 1.25s forwards}
+#boot .btext{display:flex;flex-direction:column;align-items:center;gap:10px;
+ animation:btIn .5s ease .5s both,btOut .3s ease 1.25s forwards}
 #boot .bword{height:46px;width:auto;display:block}
 #boot .btag{margin:0;font-size:13px;line-height:18px;color:var(--label3)}
+@keyframes mkIn{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
+@keyframes mkZoom{to{opacity:0;transform:scale(4.6)}}
+@keyframes btIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes btOut{to{opacity:0;transform:translateY(-6px)}}
 @keyframes bootOut{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){#boot{animation-duration:.01s;animation-delay:.3s}}
+@media (prefers-reduced-motion:reduce){#boot{animation-delay:.35s}#boot .bmark{animation:none}#boot .btext{animation:none}}
 
 /* ===== شاشة الدخول — الشكل الجديد ===== */
 .g2wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
- padding:calc(env(safe-area-inset-top,0px) + 26px) 0 0;
- background:radial-gradient(125% 55% at 50% 0%,rgba(168,70,47,.10),rgba(168,70,47,0) 62%)}
+ background:radial-gradient(135% 62% at 50% 0%,rgba(168,70,47,.13),rgba(168,70,47,0) 64%)}
 @supports (min-height:100dvh){.g2wrap{min-height:100dvh}}
-@media (prefers-color-scheme:dark){.g2wrap{background:radial-gradient(125% 55% at 50% 0%,rgba(168,70,47,.22),rgba(168,70,47,0) 62%)}}
-.g2hero{text-align:center;padding:0 22px 20px}
-.g2brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
-.g2brand img.mk{width:44px;height:44px;border-radius:12px;display:block;box-shadow:0 4px 12px rgba(168,70,47,.2)}
-.g2brand img.wm{height:30px;width:auto;display:block}
-.g2title{margin:0;font-size:31px;line-height:38px;font-weight:800;letter-spacing:-.2px;color:var(--label)}
-.g2sub{margin:9px auto 0;font-size:15px;line-height:21px;color:var(--label2);max-width:330px}
-.g2sheet{flex:1 0 auto;background:var(--card);border-radius:28px 28px 0 0;padding:20px 18px calc(26px + env(safe-area-inset-bottom));
- box-shadow:0 -10px 30px rgba(0,0,0,.07);display:flex;flex-direction:column;gap:12px;
+@media (prefers-color-scheme:dark){.g2wrap{background:radial-gradient(135% 62% at 50% 0%,rgba(168,70,47,.26),rgba(168,70,47,0) 64%)}}
+.g2hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:calc(env(safe-area-inset-top,0px) + clamp(10px,2vh,16px)) 22px clamp(12px,2.6vh,28px);text-align:center;animation:g2fade .45s ease both}
+@keyframes g2fade{from{opacity:0}to{opacity:1}}
+.g2lock{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,16px);margin-bottom:clamp(12px,2.6vh,26px)}
+.g2lock:before{content:"";position:absolute;z-index:-1;top:-40px;left:50%;transform:translateX(-50%);width:320px;height:320px;border-radius:50%;
+ background:radial-gradient(circle,rgba(168,70,47,.20),rgba(168,70,47,0) 68%)}
+@media (prefers-color-scheme:dark){.g2lock:before{background:radial-gradient(circle,rgba(168,70,47,.34),rgba(168,70,47,0) 68%)}}
+.g2lock img.mk{width:clamp(84px,14vh,132px);height:clamp(84px,14vh,132px);border-radius:clamp(21px,3.5vh,33px);display:block;box-shadow:0 18px 40px rgba(168,70,47,.28)}
+.g2lock img.wm{height:clamp(34px,5.6vh,52px);width:auto;display:block}
+.g2title{margin:0;font-size:clamp(28px,3.5vh,33px);line-height:clamp(34px,4.3vh,40px);font-weight:800;letter-spacing:-.2px;color:var(--label)}
+.g2sub{margin:clamp(6px,1vh,9px) auto 0;font-size:clamp(13.5px,1.6vh,15px);line-height:clamp(19px,2.25vh,21px);color:var(--label2);max-width:330px}
+.g2sheet{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:28px 28px 0 0;padding:clamp(12px,2.1vh,20px) 18px calc(clamp(18px,2.6vh,22px) + env(safe-area-inset-bottom));
+ box-shadow:0 -10px 30px rgba(0,0,0,.07);display:flex;flex-direction:column;gap:clamp(7px,1.25vh,12px);
  animation:g2up .42s cubic-bezier(.22,.7,.3,1) both}
 @keyframes g2up{from{transform:translateY(22px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.g2sheet{animation:none}}
 @media (prefers-color-scheme:dark){.g2sheet{box-shadow:0 -10px 30px rgba(0,0,0,.55)}}
 .g2seg{display:flex;gap:4px;background:var(--fill);border-radius:13px;padding:4px}
-.g2seg span{flex:1;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;
+.g2seg span{flex:1;min-width:0;height:clamp(34px,4.3vh,40px);display:flex;align-items:center;justify-content:center;border-radius:9px;
  font-size:13.5px;line-height:18px;color:var(--label2);padding-inline:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g2seg span.on{background:var(--label);color:var(--bg);font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.18)}
-.g2field{display:flex;align-items:center;gap:10px;min-height:54px;background:var(--fill);border-radius:14px;padding:0 14px}
+.g2field{display:flex;align-items:center;gap:10px;min-height:clamp(42px,5.7vh,54px);background:var(--fill);border-radius:14px;padding:0 14px}
 .g2field:focus-within{box-shadow:0 0 0 2px #A8462F inset}
 .g2field>svg{width:20px;height:20px;stroke:var(--label3);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .g2field .lab{font-size:15px;line-height:20px;color:var(--label3);flex:none}
-.g2field input{flex:1;min-width:0;min-height:52px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+.g2field input{flex:1;min-width:0;min-height:clamp(40px,5.5vh,52px);padding:0;border:0;border-radius:0;background:none;box-shadow:none;
  font:inherit;font-size:16px;color:var(--label);text-align:left;direction:ltr;width:auto}
 .g2field input:focus{box-shadow:none}
 .g2pw{position:relative;flex:1;min-width:0;display:flex}
@@ -367,7 +378,7 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 .g2err .dot:after{content:"!";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;line-height:1}
 .g2link{align-self:flex-end;margin:-3px 2px 0;font-size:14px;line-height:19px;color:#A8462F;font-weight:600;text-decoration:none}
 @media (prefers-color-scheme:dark){.g2link{color:#DA8E6E}}
-.g2btn{display:flex;align-items:center;justify-content:center;width:100%;height:54px;border:0;border-radius:15px;
+.g2btn{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(42px,5.7vh,54px);border:0;border-radius:15px;
  background:#A8462F;color:#fff;font:inherit;font-size:17px;font-weight:700;box-shadow:0 8px 20px rgba(168,70,47,.26);margin-top:3px}
 .g2btn:active{opacity:.88}
 .g2btn:disabled{opacity:.55}
@@ -382,10 +393,9 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 <body>
 <div id="boot" aria-hidden="true">
  <img class="bmark" src="logo-icon.png" alt="">
- <picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="bword" src="logo-wordmark-light.png" alt=""></picture>
- <p class="btag">حساب الميس والوجبات للكتيبة</p>
+ <div class="btext"><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="bword" src="logo-wordmark-light.png" alt=""></picture><p class="btag">حساب الميس والوجبات للكتيبة</p></div>
 </div>
-<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},1700)</script>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},2300)</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.6 10.9 12 4l8.4 6.9V19a1.6 1.6 0 0 1-1.6 1.6h-3.9v-6.2H9.1v6.2H5.2A1.6 1.6 0 0 1 3.6 19z"/></symbol>
 <symbol id="i-meal" viewBox="0 0 24 24"><path d="M2.9 11.6h18.2a9.1 9.1 0 0 1-18.2 0z"/><path d="M9 8.2c0-1.7 1.7-1.9 1.7-3.8M13.4 8.2c0-1.7 1.7-1.9 1.7-3.8"/></symbol>

@@ -25,7 +25,7 @@ const modes=a?[['new','كتيبة جديدة'],['join','انضمام بدعوة'
 const gt=GTXT[GM]||GTXT.in;
 gate.innerHTML=`<div class="g2wrap">
 <div class="g2hero">
- <div class="g2brand"><img class="mk" src="logo-icon.png" alt=""><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="wm" src="logo-wordmark-light.png" alt="سُفرة"></picture></div>
+ <div class="g2lock"><img class="mk" src="logo-icon.png" alt=""><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="wm" src="logo-wordmark-light.png" alt="سُفرة"></picture></div>
  <h1 class="g2title">${gt[0]}</h1><p class="g2sub">${gt[1]}</p>
 </div>
 <div class="g2sheet">
