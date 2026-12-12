@@ -292,6 +292,28 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 .chip input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;min-height:0;
  border-radius:50%;background:var(--fill2);position:relative;flex:none;margin:0;padding:0}
 .chip input[type=checkbox]:checked{background:var(--blue) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.6l4.6 4.4L19 6.6'/%3E%3C/svg%3E") center/14px 14px no-repeat}
+
+/* Compact meal entry and attendance */
+.mealform>.sec{margin-bottom:9px}
+.mealpinned{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--bg);padding-bottom:3px}
+.mealpinned .grp{display:flex;align-items:center;gap:6px;padding:0 8px}
+.mealpinned .daterow{padding:0 4px;gap:4px;min-width:0;flex:1}
+.mealpinned .daterow .rl,.mealpinned .daterow .chev{display:none}
+.mealpinned .daterow .rv{font-size:13px;white-space:normal;line-height:15px;min-width:0}
+.mealpinned .segwrap{flex:1.2;min-width:0;margin:0}
+.mealpinned .seg span{padding-inline:4px}
+.mealname{display:flex;align-items:center;gap:8px;padding:3px 12px}.mealname input{min-width:0;flex:1}
+.mealing{padding:4px 10px}.mealing .ir{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0 6px}
+.mealing .ir>:nth-child(3){grid-column:span 1}.mealing .ir select,.mealing .ir input{min-height:44px;padding-inline:4px}
+.mealing .ir>:nth-child(6){grid-column:1/-1;min-height:44px}.mealing .ir .lh{grid-column:1/-1}
+.mealactions{display:flex;align-items:center;gap:6px}.mealactions>label{display:flex;align-items:center;gap:4px;flex:1;min-width:0;font-size:13px}.mealactions input{width:75px;min-width:0;flex:1}
+.compactBtn,.infoBtn{min-width:44px;min-height:44px;border:0;background:none;color:var(--blue);font:inherit;font-size:15px;padding:0 8px;cursor:pointer}.infoBtn{display:inline-grid;place-items:center}.infoBtn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none}
+.compactDetails>summary{list-style:none;cursor:pointer;min-height:44px;padding-block:0;margin:0}.compactDetails>summary::after{content:none}.compactDetails>summary::-webkit-details-marker{display:none}.compactDetails[open]>summary .chev{transform:rotate(-90deg)}
+.compactDetails>summary .rv{font-size:13px}.compactDetails>summary .chev{margin-inline-start:auto}
+.compactSheet[hidden]{display:none}.compactSheet .sheet{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh}.compactSheet .sheet-list{max-height:none;overscroll-behavior:contain;min-height:0}.compactSheet .sheet-h,.compactSheet .sheet-cancel{flex:none}.compactSheet .sheet-list>.lr{padding-inline:16px}.compactSheet .sheet-list .g{width:auto}.sheetStats{padding:6px 12px;color:var(--label2);font-size:13px;text-align:center}
+.attFields{padding:4px 12px 8px}.attFields .row{margin-top:4px}.attFields>div>.segwrap{margin:0}.attFields input[type=number]{width:90px}.attTitle{display:flex;align-items:center;justify-content:space-between}
+.mealwarn{padding:0 16px;font-size:13px}.mealwarn:empty{display:none}.mealfoot{font-size:13px}.mealform .g{min-height:44px}
+
 </style>
 </head>
 <body>
@@ -352,7 +374,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=id=>document.getElementById(id);
 const nm=id=>{const o=S.officers.find(x=>x.id==id);return o?o.name:''};
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
-function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;view=v;NMC=false;draw()}
+function go(v){if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;view=v;NMC=false;draw();window.scrollTo(0,0)}
 const NI={11:'house',4:'meal',1:'bag',6:'bank',17:'more'};
 const NB=[11,4,1,6,17];
 function navBar(){const act=NB.includes(view)?view:17;return NB.map(i=>`<button class="${i==act?'on':''}" aria-label="${TABS[i]}" onclick="go(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${NI[i]}"/></svg><small>${TABS[i]}</small></button>`).join('')}
@@ -367,6 +389,7 @@ function draw(){
 function safeExport(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bkStr()],{type:'application/json'}));a.download='sofra-data-'+todayStr()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}}
 function safeUndo(){try{undoLast()}catch(e){try{$('app').innerHTML+='<div class="card pay">التراجع مش نافع هنا. نزّل بياناتك وابعت النسخة لمسؤول الميس.</div>'}catch(x){}}}
 function draw0(){
+ const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
  $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit][view]();
@@ -375,6 +398,7 @@ function draw0(){
  if(view==2&&window.EI!=null)prefillIss();
  if(window.PHV)loadThumbs();
  enhanceUI();
+ if(attOpen&&$('att-sheet'))showCompact('att-sheet',document.querySelector('[onclick*="att-sheet"]'));
 }
 /* ---------- حسابات مشتركة ---------- */
 function miscT(){return S.misc+miscUsed()}
@@ -493,7 +517,7 @@ function setDep(i){S.officers[i].dep=num($('dp'+i).value);S.officers[i].ph=$('ph
 function saveFee(){const v=num($('fee').value);if(!v){$('fm').textContent='اكتب مبلغ صحيح';return}S.officers.forEach(o=>{if(o.dep===undefined)o.dep=S.fee});S.fee=v;logIt('تغيير أساسي الميس إلى '+v);save();$('fm').textContent='تم الحفظ ✓ ('+f(v)+' جنيه لكل ضابط)'}
 function addLeave(){const o=$('lo').value,a=$('lf').value,b=$('lt').value;if(!o||!a||!b||b<a){$('lm').textContent='اختار الضابط وتاريخ البداية والنهاية (النهاية بعد البداية)';return}S.leaves.push({id:uid(),o,from:a,to:b,note:$('ln').value.trim()});logIt('إجازة '+nm(o)+' من '+a+' إلى '+b);save();draw()}
 function delLeave(id){const l=S.leaves.find(x=>x.id==id);if(l)trashPush('leave','إجازة '+nm(l.o),l);S.leaves=S.leaves.filter(x=>x.id!=id);logIt('حذف إجازة '+(l?nm(l.o):''));save();draw()}
-function refEat(){const d=$('md').value,t=$('mt').value,off=[];document.querySelectorAll('.ea').forEach(c=>{const o=S.officers.find(x=>x.id==c.value),lv=onLeave(c.value,d);c.checked=!lv&&patOf(o,t);if(lv)off.push(nm(c.value))});calc();msg(off.length?'في إجازة وقت الوجبة دي: '+off.join('، '):'')}
+function refEat(){const d=$('md').value,t=$('mt').value,off=[];document.querySelectorAll('.ea').forEach(c=>{const o=S.officers.find(x=>x.id==c.value),lv=onLeave(c.value,d);c.checked=!lv&&patOf(o,t);if(lv)off.push(nm(c.value))});document.querySelectorAll('.ea').forEach(c=>{c.parentElement.querySelector('.leave-flag').hidden=!onLeave(c.value,d)});syncSwitches();calc();msg(off.length?'في إجازة وقت الوجبة دي: '+off.join('، '):'')}
 function addOff(){$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const q=l.split(/[,،|\t]/).map(x=>x.trim());S.officers.push({id:uid(),name:q[0],ph:q[1]||'',dep:$('nodep').checked?0:S.fee});logIt('إضافة ضابط '+q[0])});save();draw()}
 function delOff(id){const o=S.officers.find(x=>x.id==id);if(o)trashPush('off','ضابط '+o.name,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});logIt('حذف الضابط '+nm(id));S.officers=S.officers.filter(o=>o.id!=id);S.meals.forEach(m=>m.eaters=m.eaters.filter(e=>e!=id));delete S.open[id];S.pays=S.pays.filter(p=>p.o!=id);save();draw()}
 function closeMonth(){
@@ -520,9 +544,9 @@ function vb(){
  return `${FB?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${FB}</span></div></div></section>`:''}
  <section class="sec"><div class="grp" style="padding:12px 16px">
   <div class="lr" style="padding:0;background:none;gap:8px"><input id="vsay" placeholder="اشتريت خمسة كيلو طماطم بخمسين جنيه" style="flex:1"><button class="g" id="vbtn" onclick="voiceBuy()">اتكلم</button></div>
-  <div style="margin-top:8px"><button class="g" onclick="parseFill()">حلّل الجملة</button></div>
+  <div style="margin-top:8px"><button class="g" onclick="parseFill()">حلّل الجملة</button>${infoButton('buy-voice','اكتب أو قول الجملة، والبرنامج يطلّع الصنف والكمية والسعر لوحده.')}</div>
   <div id="vsm" class="mu"></div><div id="vlive" style="display:none;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--fill)"><div id="vst" style="font-size:13px"></div><div id="vtx" style="font-size:17px;min-height:24px;margin-top:4px"></div></div>
- </div><p class="gf">اكتب أو قول الجملة، والبرنامج يطلّع الصنف والكمية والسعر لوحده.</p></section>
+ </div></section>
 
  <section class="sec"><h2 class="gh">التفاصيل</h2><div class="grp" style="padding:12px 16px">
   <div class="row"><div><label class="f">التاريخ</label><input id="bd" type="date" value="${today}"></div></div>
@@ -541,10 +565,10 @@ function vb(){
   <div id="bsw" style="display:none"><div class="lr" style="padding:0;background:none"><select id="bsup" onchange="supPick()"><option value="">اختار المورد</option>${supList().map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('')}<option value="__new">+ مورد جديد (اكتب اسمه)</option></select></div></div>
   <div id="bpw" class="row"><div><label class="f">المبلغ المدفوع (لو دفعت جزء)</label><input id="bp" type="number" oninput="bc()"></div></div>
   <div id="bcw" class="row"><div><label class="f">تُدفع من</label><select id="bcu"><option value="">الخزنة</option>${custList().map(w=>`<option value="${esc(w)}">عهدة ${esc(w)}</option>`).join('')}</select></div></div>
-  <div class="lr" style="padding:0;background:none"><span class="rl">النوع</span><select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option></select></div>
+  <div class="lr" style="padding:0;background:none"><span class="rl">النوع</span>${infoButton('buy-debt','الباقي في «دفعت جزء» بيتسجل دين على المورد.')}<select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option></select></div>
   <div class="row"><div><label class="f">صورة الفاتورة (اختياري)</label><input id="bph" type="file" accept="image/*" multiple></div></div>
   <div class="sb" id="bs"></div><div id="msg" class="pay"></div>
- </div><p class="gf">الباقي في «دفعت جزء» بيتسجل دين على المورد.</p></section>
+ </div></section>
 
  <div class="foot"><div class="sum2"><span>الإجمالي</span><b id="ftTot">0</b></div><button class="btn" onclick="addBuy()">${window.EB?'حفظ التعديل':'سجّل المشتريات'}</button></div>
 
@@ -591,35 +615,38 @@ function v1(){
  const p=S.pre||{n:'',c:''};S.pre=null;const FL=window.FLASH||'';window.FLASH='';
  const today=todayStr(),P=prices();
  if(!S.officers.length)return `<div class="card">ضيف الضباط الأول من تبويب «الضباط».</div>`;
- return `${FL?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${esc(FL)}</span></div></div></section>`:''}
- <section class="sec"><div class="grp" style="padding:12px 16px">
-  <div class="row"><div><label class="f">التاريخ</label><input id="md" type="date" value="${p.d||today}" onchange="refEat()"></div></div>
-  <div class="lr" style="padding:0;background:none"><span class="rl">نوع الوجبة</span><select id="mt" onchange="refEat()">${[['b','فطار'],['l','غداء'],['d','عشاء']].map(([v,l])=>`<option value="${v}"${(p.t||'l')==v?' selected':''}>${l}</option>`).join('')}</select></div>
-  <div class="row"><div><label class="f">الوجبة</label><input id="mn" value="${esc(p.n)}" list="dl" placeholder="اسم الأكلة"><datalist id="dl">${S.dishes.map(d=>`<option value="${esc(d.n)}">`).join('')}</datalist></div></div>
+ return `<div class="mealform">${FL?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${esc(FL)}</span></div></div></section>`:''}
+ <section class="sec mealpinned"><div class="grp">
+  <label class="f" for="md">التاريخ</label><input id="md" type="date" value="${p.d||today}" onchange="refEat()">
+  <select id="mt" aria-label="نوع الوجبة" onchange="refEat()">${TK.map(v=>`<option value="${v}"${(p.t||'l')==v?' selected':''}>${TN[v]}</option>`).join('')}</select>
+ </div></section>
+ <section class="sec"><div class="grp">
+  <div class="mealname"><label for="mn">الوجبة</label><input id="mn" value="${esc(p.n)}" list="dl" placeholder="اسم الأكلة"><datalist id="dl">${S.dishes.map(d=>`<option value="${esc(d.n)}">`).join('')}</datalist></div>
  </div></section>
 
- <section class="sec"><h2 class="gh">المكونات</h2><div class="grp" style="padding:12px 16px">
-  <div id="irows"></div><button class="g" onclick="addRow()">إضافة مكوّن</button>
-  <div class="row" style="margin-top:10px"><div><label class="f">أو تكلفة إجمالية جاهزة (لو مفيش مكونات)</label><input id="mc" type="number" value="${p.c}" oninput="calc()"></div></div>
- </div><p class="gf">اختار الصنف من القايمة والسعر بيتجاب لوحده، وإنت بتكتب الكمية بس.</p></section>
-
- <section class="sec"><h2 class="gh">مين أكل</h2><div class="grp">
-  ${S.officers.map(o=>`<div class="lr swrow"><span class="rl">${esc(o.name)}${onLeave(o.id,p.d||today)?' <span class="rv">(إجازة)</span>':''}</span><input type="checkbox" class="ea" value="${o.id}" onchange="calc()" ${p.eat?(p.eat.includes(o.id)?'checked':''):((onLeave(o.id,p.d||today)||!patOf(o,p.t||'l'))?'':'checked')}></div>`).join('')}
- </div><p class="gf">الضابط اللي في إجازة بيتشال لوحده. <span class="blue" onclick="document.querySelectorAll('.ea').forEach(c=>c.checked=!c.checked);calc();syncSwitches()" style="cursor:pointer">عكس الاختيار</span></p></section>
-
- <section class="sec"><h2 class="gh">الضيوف</h2><div class="grp" style="padding:12px 16px">
+ <section class="sec"><div class="grp mealing">
+  <div class="lr" style="padding:0"><span class="rl">المكونات</span>${infoButton('meal-ingredients','اختار الصنف من القايمة والسعر بيتجاب لوحده، وإنت بتكتب الكمية بس. التكلفة الجاهزة بتتحسب لو مفيش مكونات.')}</div>
+  <div id="irows"></div><div class="mealactions"><button class="compactBtn" onclick="addRow()">إضافة مكوّن</button><label for="mc">تكلفة جاهزة<input id="mc" type="number" value="${p.c}" oninput="calc()"></label></div>
+ </div></section>
+ <section class="sec"><div class="grp"><div class="lr"><span class="rl">مين أكل</span><span id="meal-count" class="rv" aria-live="polite"></span><button class="compactBtn" onclick="showCompact('meal-eaters',this)">تعديل</button></div></div></section>
+ <div id="meal-eaters" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="meal-eaters-label"><div class="sheet-h"><b id="meal-eaters-label">مين أكل</b><div id="meal-sheet-total" class="sheetStats" aria-live="polite"></div></div><div class="sheet-list">
+ <div class="lr"><button class="g" onclick="document.querySelectorAll('.ea').forEach(c=>c.checked=!c.checked);calc();syncSwitches()">عكس الاختيار</button></div>
+  ${S.officers.map(o=>`<div class="lr swrow"><span class="rl">${esc(o.name)} <span class="rv leave-flag" ${onLeave(o.id,p.d||today)?'':'hidden'}>(إجازة)</span></span><input type="checkbox" class="ea" value="${o.id}" onchange="calc()" ${p.eat?(p.eat.includes(o.id)?'checked':''):((onLeave(o.id,p.d||today)||!patOf(o,p.t||'l'))?'':'checked')}></div>`).join('')}
+ </div><button type="button" class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
+ <section class="sec"><details class="grp compactDetails" id="meal-guests" ${p.gn?'open':''}><summary class="lr"><span class="rl">الضيوف</span><span id="guest-count" class="rv"></span>${compactChevron}</summary><div style="padding:0 12px 8px">
   <div class="row"><div><label class="f">عدد الضيوف</label><input id="gn" type="number" value="${p.gn||0}" oninput="calc()"></div></div>
   <div class="lr" style="padding:0;background:none"><span class="rl">الضيوف بيتحسبوا</span><select id="gm"><option value="o">على ضابط (المضيف)</option><option value="c">الضيف بيدفع كاش</option></select></div>
   <div class="row"><div><label class="f">الضابط المضيف</label><select id="gh">${S.officers.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div></div>
-  <div class="lr swrow" style="padding:0;background:none;margin-top:6px"><span class="rl">مدعومة<small>ببلاش على اللي أكلها، وتكلفتها على كل الضباط</small></span><input type="checkbox" id="msub" onchange="calc()"></div>
- </div></section>
+ </div></details></section>
+ <section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">وجبة مدعومة</span>${infoButton('meal-subsidy','ببلاش على اللي أكلها، وتكلفتها على كل الضباط.')}<input type="checkbox" id="msub" onchange="calc()"></div></div></section>
 
- <section class="sec"><div class="grp" style="padding:12px 16px"><div class="sb" id="sum" style="margin:0"></div><div id="msg" class="pay"></div></div></section>
+ <section class="sec"><div id="stock-warn" class="mealwarn pay" role="status"></div><div id="msg" class="mealwarn pay" role="status"></div></section>
+ <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
- <section class="sec"><h2 class="gh">الوجبات المسجلة (${S.meals.length})</h2><div class="grp">
+ <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
   ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total)} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.g&&m.g.n?' + '+m.g.n+' ضيف':''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="editMeal('${m.id}')">تعديل</button><button class="g" onclick="delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
- </div></section>
- <div class="foot"><div class="sum2"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></div><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div>`;
+ </details></section>
+ <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
 function ings(){return [...document.querySelectorAll('.ir')].map(r=>({n:r.children[0].value.trim()||'مكوّن',q:num(r.children[1].value),p:num(r.children[2].value),b:r.children[3].value,s:r.children[4].value=='i'?'i':'b'})).filter(x=>x.q&&(x.p||x.s=='i'))}
 function addRow(){$('irows').insertAdjacentHTML('beforeend',`<div class="ir"><select onchange="pick(this)">${itemOpts()}</select><input type="number" placeholder="الكمية" oninput="calc()"><input type="number" placeholder="سعر الواحدة" oninput="calc()"><select onchange="fill(this)"><option value="u">بالوحدة</option><option value="c">بالقطعة</option></select><select onchange="fill(this)"><option value="b">شراء</option><option value="i">صرف</option></select><div><span>0</span><button class="g" onclick="this.closest('.ir').remove();calc()">×</button></div></div>`)}
@@ -651,6 +678,9 @@ function calc(){
  const n=document.querySelectorAll('.ea:checked').length,sub=subOn(),N=S.officers.length,g=Math.floor(num(($('gn')||{}).value));
  const K=stock(),KI=stockI(),need={};ings().forEach(x=>{const key=x.s+'|'+x.n;need[key]=(need[key]||0)+useOf(x)});
  const w=Object.keys(need).filter(k=>{const [s,n]=k.split('|'),Z=(s=='i'?KI:K)[n];return Z&&need[k]>Z.q+1e-9}).map(k=>{const [s,n]=k.split('|'),Z=(s=='i'?KI:K)[n];return `${esc(n)}${s=='i'?' (صرف)':''} (متاح ${f(Z.q)} ${esc(Z.unit)})`});
+ $('meal-count').textContent=n+' من '+N;
+ $('guest-count').textContent=g?String(g):'';
+ $('stock-warn').innerHTML=w.length?'تنبيه: المخزون مش كفاية من: '+w.join('، '):'';
  $('sum').innerHTML=`إجمالي تكلفة الوجبة: <b>${f(t)}</b> جنيه<br>`+(sub?`مدعومة: نصيب كل ضابط ${f(t/N)} جنيه (÷ ${N})`:n?`نصيب كل واحد من الـ ${n+g} (${n} ضابط${g?' + '+g+' ضيف':''}): <b>${f(t/(n+g))}</b> جنيه`:'اختار مين أكل')+(w.length?`<br><span class='pay'>تنبيه: المخزون مش كفاية من: ${w.join('، ')}</span>`:'');
  lotHints();
  if(typeof footUpd=='function')footUpd();
@@ -681,7 +711,7 @@ function prefillMeal(m){
   r.children[1].value=x.q;r.children[3].value=x.b||'u';r.children[2].value=x.p;r.children[2].readOnly=(x.s=='i'||idx>=0)})}
  else{addRow();$('mc').value=m.total}
  document.querySelectorAll('.ea').forEach(c=>c.checked=m.eaters.includes(c.value));
- if(m.g){$('gn').value=m.g.n;$('gm').value=m.g.mode;if(m.g.host)$('gh').value=m.g.host}
+ if(m.g){$('meal-guests').open=true;$('gn').value=m.g.n;$('gm').value=m.g.mode;if(m.g.host)$('gh').value=m.g.host}
  {const sb=$('msub');if(sb)sb.checked=!!m.sub}
  calc();
 }
@@ -1004,7 +1034,7 @@ function vhome(){
  ${TK.map(t=>{const m=tm.find(x=>(x.t||'l')==t);
   return m?`<div class="lr tall"><span class="rl"><b>${TN[t]}</b><small>${esc(m.name)} · ${f(phOf(m))} للفرد${m.sub?' · مدعومة':''}</small></span><svg class="ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></div>`
   :`<div class="lr tall link" onclick='regToday("${t}")'><span class="rl"><b>${TN[t]}</b><small>لسه ما اتسجلش</small></span><span class="rv blue">سجّل</span></div>`}).join('')}
- </div><p class="gf">الموجودين ${S.officers.length-away.length} ضابط${away.length?'، في إجازة: '+away.map(o=>esc(o.name)).join('، '):''}</p></section>
+ <div class="lr"><span class="rl">الموجودين</span><span class="rv">${S.officers.length-away.length} ضابط</span>${away.length?infoButton('away-list','في إجازة: '+away.map(o=>o.name).join('، ')):''}</div></div></section>
  ${attCard()}
  <section class="sec"><h2 class="gh">الوضع الحالي</h2><div class="grp">
  ${numRow('متبقي على الضباط',f(owe),owe>0?'red':'')}
@@ -1014,13 +1044,13 @@ function vhome(){
  ${numRow('وجبات الفترة',S.meals.length+'، '+f(mT)+' جنيه')}
  ${numRow('سعر الوجبة من النثريات',f(A.rate))}
  </div></section>
- <section class="sec"><h2 class="gh">تنبيهات المخزون والأسعار</h2><div class="grp">
+ ${compactGroup('تنبيهات المخزون والأسعار',al.length,`
  ${al.length?al.map(x=>`<div class="lr"><span class="dot ${x.l=='bad'?'r':'o'}"></span><span class="rl"><small>${x.t}</small></span></div>`).join(''):'<div class="lr"><span class="rl green">مفيش تنبيهات.</span></div>'}
- </div></section>
- <section class="sec"><h2 class="gh">مراجعة البيانات</h2><div class="grp">
+ `) }
+ ${compactGroup('مراجعة البيانات',ck.length,`
  ${ck.length?ck.slice(0,15).map(x=>`<div class="lr"><span class="dot ${x.l=='bad'?'r':'o'}"></span><span class="rl"><small>${x.t}</small></span></div>`).join('')+(ck.length>15?`<div class="lr"><span class="rl"><small>و${ck.length-15} ملاحظة تانية.</small></span></div>`:''):'<div class="lr"><span class="rl green">البيانات سليمة، مفيش ملاحظات.</span></div>'}
- </div>${ck.length?`<p class="gf">${ck.length} ملاحظة${ck.some(x=>x.l=='bad')?'، فيها مشاكل مهمة':''}. التفاصيل في «مراجعة الأرقام».</p>`:''}</section>
- <section class="sec"><div class="grp">
+ `) }
+ ${compactGroup('اختصارات','',`
  <div class="lr link" onclick="go(4)"><span class="rl">تسجيل وجبة</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(1)"><span class="rl">تسجيل مشتريات</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(6)"><span class="rl">كشف الحساب</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
@@ -1028,7 +1058,7 @@ function vhome(){
  <div class="lr link" onclick="go(19)"><span class="rl">دفتر الخزنة</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(22)"><span class="rl">مراجعة الأرقام</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(13)"><span class="rl">قفل الشهر</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
- </div></section>
+ `) }
  ${typeof confCard=='function'?confCard():''}${typeof payReqCard=='function'?payReqCard():''}${gapCard()}
  <section class="sec"><h2 class="gh">تراجع</h2><div class="grp"><div class="lr" style="display:block;padding-top:12px;padding-bottom:12px">${undoBtn()}</div>
  <div class="lr link" onclick="go(21)"><span class="rl">سلة المحذوفات</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>`;
@@ -1549,16 +1579,19 @@ GUIDE.push(
 const attKey=(d,t)=>d+'|'+t;
 const attTxt=(ds,t)=>{const r=(S.att||{})[attKey(ds,t)];return r?`<div class='mu'>متوقع: ${r.e.length}${r.g?' + '+r.g+' ضيف':''}</div>`:''};
 function attList(d,t){const r=(S.att||{})[attKey(d,t)];return r?r.e:S.officers.filter(o=>!onLeave(o.id,d)&&patOf(o,t)).map(o=>o.id)}
-function togAtt(i){const d=window.AD||todayStr(),t=window.AT||'l',k=attKey(d,t),id=S.officers[i].id;S.att=S.att||{};const cur=S.att[k]?S.att[k].e.slice():attList(d,t),x=cur.indexOf(id);if(x>=0)cur.splice(x,1);else cur.push(id);S.att[k]={e:cur,g:(S.att[k]||{}).g||0};save();draw()}
+function togAtt(i,redraw=true){const d=window.AD||todayStr(),t=window.AT||'l',k=attKey(d,t),id=S.officers[i].id;S.att=S.att||{};const cur=S.att[k]?S.att[k].e.slice():attList(d,t),x=cur.indexOf(id);if(x>=0)cur.splice(x,1);else cur.push(id);S.att[k]={e:cur,g:(S.att[k]||{}).g||0};save();if(redraw)draw();else if($('att-count'))$('att-count').textContent=cur.length+' من '+S.officers.length+(S.att[k].g?' + '+S.att[k].g+' ضيف':'')}
 function setAttG(v){const d=window.AD||todayStr(),t=window.AT||'l',k=attKey(d,t);S.att=S.att||{};S.att[k]={e:attList(d,t),g:Math.max(0,Math.floor(num(v)))};save();draw()}
 function resetAtt(){delete (S.att||{})[attKey(window.AD||todayStr(),window.AT||'l')];save();draw()}
 function attReg(){const d=window.AD||todayStr(),t=window.AT||'l',k=attKey(d,t);S.pre={n:(S.plan||{})[k]||'',c:'',d,t,eat:attList(d,t),gn:((S.att||{})[k]||{}).g||0};go(4)}
 function attCard(){
- const d=window.AD||todayStr(),t=window.AT||'l',L=attList(d,t),g=((S.att||{})[attKey(d,t)]||{}).g||0,away=S.officers.filter(o=>onLeave(o.id,d));
- return `<div class='card'><h2>الحضور المتوقع للوجبة</h2><div class='row'><div><label class='f'>اليوم</label><input type='date' value='${d}' onchange='window.AD=this.value||null;draw()'></div><div><label class='f'>الوجبة</label><select onchange='window.AT=this.value;draw()'>${TK.map(x=>`<option value='${x}'${x==t?' selected':''}>${TN[x]}</option>`).join('')}</select></div><div><label class='f'>ضيوف متوقعين</label><input type='number' value='${g}' onchange='setAttG(this.value)'></div></div>
- <div class='chips'>${S.officers.map((o,i)=>`<label class='chip'><input type='checkbox' ${L.includes(o.id)?'checked':''} onchange='togAtt(${i})'>${esc(o.name)}${away.includes(o)?' (إجازة)':''}</label>`).join('')}</div>
- <div class='sb'>المتوقع: <b>${L.length}</b> ضابط${g?' + <b>'+g+'</b> ضيف':''} = <b>${L.length+g}</b> فرد</div>
- <button class='b' onclick='attReg()'>سجّل الوجبة بالحضور ده</button> <button class='g' onclick='resetAtt()'>رجّع الافتراضي</button></div>`;
+ const d=window.AD||todayStr(),t=window.AT||'l',L=attList(d,t),g=((S.att||{})[attKey(d,t)]||{}).g||0;
+ return `<section class="sec"><div class="grp"><div class="lr"><span class="rl"><b>الحضور المتوقع</b><small>${esc(TN[t])} · ${esc(fmtDay(d))}</small></span><span id="att-count" class="rv" aria-live="polite">${L.length} من ${S.officers.length}${g?' + '+g+' ضيف':''}</span><button class="compactBtn" onclick="showCompact('att-sheet',this)">تعديل</button></div>
+ <div class="lr"><button class="compactBtn" onclick="attReg()">سجّل الوجبة بالحضور ده</button></div></div></section>
+ <div id="att-sheet" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="att-title"><div class="sheet-h" id="att-title">الحضور المتوقع · ${esc(TN[t])}</div><div class="sheet-list">
+ <div class="attFields"><label class="f">اليوم</label><input type="date" value="${d}" onchange="window.AD=this.value||null;draw()"><div><select aria-label="نوع الوجبة" onchange="window.AT=this.value;draw()">${TK.map(x=>`<option value="${x}"${x==t?' selected':''}>${TN[x]}</option>`).join('')}</select></div><label class="attTitle">ضيوف متوقعين <input type="number" value="${g}" onchange="setAttG(this.value)"></label></div>
+ ${S.officers.map((o,i)=>`<div class="lr swrow"><span class="rl">${esc(o.name)}${onLeave(o.id,d)?' <span class="rv">(إجازة)</span>':''}</span><input type="checkbox" ${L.includes(o.id)?'checked':''} onchange="togAtt(${i},false)"></div>`).join('')}
+ <div class="lr"><button class="g" onclick="resetAtt()">رجّع الافتراضي</button></div>
+ </div><button type="button" class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>`;
 }
 const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],WO=[6,0,1,2,3,4,5];
 function weekCard(){
@@ -1799,7 +1832,7 @@ function prevLabel(el){let n=el.previousElementSibling;while(n){if(n.tagName=='L
 function syncSwitches(){
  document.querySelectorAll('#app input[type=checkbox]').forEach(cb=>{
   const sw=cb.nextElementSibling;
-  if(sw&&sw.classList&&sw.classList.contains('sw'))sw.classList.toggle('on',cb.checked);
+  if(sw&&sw.classList&&sw.classList.contains('sw')){sw.classList.toggle('on',cb.checked);if(sw.hasAttribute('role'))sw.setAttribute('aria-checked',String(cb.checked));}
  });
 }
 function pickSheet(sel,opts,sync){
@@ -1857,6 +1890,7 @@ function enhanceUI(){
   if(cb.dataset.enh||cb.closest('label'))return;cb.dataset.enh='1';
   const sw=document.createElement('span');sw.className='sw'+(cb.checked?' on':'');sw.innerHTML='<i></i>';
   cb.style.display='none';cb.after(sw);
+  if(cb.closest('.compactSheet')){sw.tabIndex=0;sw.setAttribute('role','switch');sw.setAttribute('aria-label',cb.closest('.swrow')?.querySelector('.rl')?.textContent.trim()||'');sw.setAttribute('aria-checked',String(cb.checked));sw.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();sw.click()}}}
   const row=cb.closest('.swrow');
   const flip=()=>{cb.checked=!cb.checked;sw.classList.toggle('on',cb.checked);cb.dispatchEvent(new Event('change',{bubbles:true}))};
   sw.onclick=e=>{e.preventDefault();flip()};
@@ -1873,14 +1907,25 @@ function footUpd(){
  let tot=0;
  if(view==4){
   let any=false;document.querySelectorAll('.ir').forEach(r=>{any=true;tot+=num(r.children[1].value)*num(r.children[2].value)});
-  if(!any)tot=num(($('mc')||{}).value);
-  const n=document.querySelectorAll('.ea:checked').length+Math.floor(num(($('gn')||{}).value));
+  if(!ings().length)tot=num(($('mc')||{}).value);
+  const n=subOn()?S.officers.length:document.querySelectorAll('.ea:checked').length+Math.floor(num(($('gn')||{}).value));
   t.textContent=f(tot)+' · '+(n?f(tot/n):'0');
+  if($('meal-sheet-total'))$('meal-sheet-total').textContent='الإجمالي · للفرد: '+t.textContent+' جنيه';
  }else{
   tot=num(($('bt')||{}).value);
   t.textContent=f(tot);
  }
 }
+
+
+const compactChevron='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
+function compactGroup(title,count,body){return `<section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">${esc(title)}</span>${count!==''?`<span class="rv">${count}</span>`:''}${compactChevron}</summary>${body}</details></section>`}
+function infoButton(id,text){return `<button type="button" class="infoBtn" aria-label="معلومات" onclick="showCompact('${id}',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></button><div id="${id}" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="معلومات"><div class="sheet-h">معلومات</div><div class="sheet-list"><div class="lr" style="padding-block:10px">${esc(text)}</div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>`}
+function showCompact(id,opener){const w=$(id);if(!w)return;w.hidden=false;w._opener=opener;w.onclick=e=>{if(e.target===w)closeCompact(w)};w.onkeydown=e=>{
+ if(e.key==='Escape'){e.preventDefault();closeCompact(w);return}
+ if(e.key==='Tab'){const a=[...w.querySelectorAll('button,input,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=a[0],last=a[a.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}
+ };w.querySelector('.sheet-cancel')?.focus({preventScroll:true});}
+function closeCompact(el){const w=el.closest('.compactSheet');if(!w)return;w.hidden=true;w._opener?.focus({preventScroll:true});}
 
 draw();
 </script>
