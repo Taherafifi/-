@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="سُفرة">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>سُفرة | معاينة محلية</title>
+<title>سُفرة</title>
 <style>
 /* ===== سُفرة — نظام تصميم iOS ===== */
 :root{
@@ -355,7 +355,7 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 <main>
 <header id="hd"><button id="hb" onclick="go(11)" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h1 id="ht">سُفرة</h1></header>
 <nav id="nav"></nav>
-<div class="lr" style="margin:0 16px 10px;background:var(--fill);border-radius:10px"><small>معاينة محلية فقط · بيانات تجريبية · من غير مزامنة</small></div><div id="app"></div>
+<div id="app"></div>
 </main>
 <script>
 const DISHES=[["فول وطعمية وسلطة (فطار)",20],["فطير مشلتت + عسل وجبنة",40],["كشري",25],["مكرونة بشاميل",45],["فراخ مشوية + رز + سلطة",70],["ملوخية + فراخ + رز",60],["محشي ورق عنب وكرنب",65],["كفتة + رز + طحينة",95],["سمك مقلي + رز + سلطة",90],["لحمة بالخضار + رز",120]];
@@ -436,12 +436,13 @@ const gasLabel=c=>c?(c.source==='i'?'أنبوبة صرف':'أنبوبة شراء
 const gasBadge=c=>c?`${gasLabel(c)} · <bdi dir="ltr">#${esc(c.id.slice(-4))}</bdi>`:gasLabel(c);
 const gasFind=id=>(S.gasCylinders||[]).find(c=>c.id===id);
 window.GASFLAGS=window.GASFLAGS||{enrolled:false,enabled:false};
-const gasActive=()=>window.GASFLAGS.enabled?(S.gasCylinders||[]).find(c=>!c.closed):null;
-function applyGasFlags(){const o=document.querySelector('#bkind option[value=gas]');if(o)o.hidden=!window.GASFLAGS.enabled;if(!window.GASFLAGS.enabled&&$('meal-gas'))$('meal-gas').checked=false};
+const gasCanWrite=()=>window.GASFLAGS?.enrolled===true&&window.GASFLAGS?.enabled===true;
+const gasActive=()=>gasCanWrite()?(S.gasCylinders||[]).find(c=>!c.closed):null;
+function applyGasFlags(){const o=document.querySelector('#bkind option[value=gas]');if(o)o.hidden=!gasCanWrite();if(!gasCanWrite()&&$('meal-gas'))$('meal-gas').checked=false};
 const gasUses=c=>S.meals.filter(m=>m.gasCylinder===c.id&&m.gasCents==null);
 const gasBalance=()=>(S.gasCylinders||[]).reduce((n,c)=>n+(c.closed?0:c.remainingCents/100),0);
 function gasStart(id,cost,source,date){
- if(!window.GASFLAGS.enabled)return false;
+ if(!gasCanWrite())return false;
  if(gasActive())return false;
  (S.gasCylinders=S.gasCylinders||[]).push({id,date,source,costCents:cost,remainingCents:cost,percent:100,fromPeriod:S.per,closed:false});return true;
 }
@@ -479,6 +480,7 @@ function gasReverseCheck(c){
  return {prev,meals,cents:prev.remainingCents-c.remainingCents};
 }
 function gasReverse(btn){
+ if(!gasCanWrite())return;
  const c=gasFind(btn.dataset.cylinder),rev=gasReverseCheck(c);
  if(!rev)return toast('التراجع مش متاح بعد قفل الفترة أو بدء أنبوبة تانية.');
  if(!confirm('هتلغي توزيع '+f(rev.cents/100)+' جنيه على '+rev.meals.length+' وجبة في الفترة المفتوحة بس. الفلوس والمشتريات والأكل مش هيتغيروا. راجع الكشوف اللي اتبعتت. تكمّل؟'))return;
@@ -493,6 +495,7 @@ function gasReviewRows(){
  return (S.gasCylinders||[]).filter(c=>c.lastAllocation?.period===S.per&&c.settledPeriod===S.per).map(c=>`<div class="lr"><span class="rl">${gasBadge(c)}<small>توزيع في الفترة المفتوحة</small></span><button class="compactBtn" data-cylinder="${esc(c.id)}" onclick="gasReverse(this)" ${gasReverseCheck(c)?'':'disabled'}>إلغاء التوزيع</button></div>`).join('');
 }
 function gasPromptCommit(empty){
+ if(!gasCanWrite())return;
  const c=gasActive();if(!c)return;
  const raw=empty?'0':prompt('فاضل كام ٪ من الأنبوبة الكاملة؟ آخر تقدير '+c.percent+'٪. مثال: النص = 50.','');
  if(raw===null||!String(raw).trim())return;
@@ -509,6 +512,7 @@ function gasCloseAllowed(){
  return true;
 }
 function gasCard(){
+ if(!gasCanWrite())return "";
  const c=gasActive(),reviews=gasReviewRows();
  if(!c)return `<section class="sec"><h2 class="gh">أنبوبة الغاز</h2><div class="grp"><div class="lr"><span class="rl">مفيش أنبوبة شغالة في النظام الجديد<small>ابدأ من أول أنبوبة جديدة. الغاز اللي اتسجّل قبل كده مش هيتغيّر.</small></span></div><div class="lr"><button class="compactBtn" onclick="go(1)">سجّل مشتريات</button><button class="compactBtn" onclick="go(2)">سجّل أنبوبة صرف</button></div>${reviews}</div></section>`;
  const locked=c.settledPeriod===S.per;
@@ -671,7 +675,7 @@ function vb(){
   <div id="bsw" style="display:none"><div class="lr" style="padding:0;background:none"><select id="bsup" onchange="supPick()"><option value="">اختار المورد</option>${supList().map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('')}<option value="__new">+ مورد جديد (اكتب اسمه)</option></select></div></div>
   <div id="bpw" class="row"><div><label class="f">المبلغ المدفوع (لو دفعت جزء)</label><input id="bp" type="number" oninput="bc()"></div></div>
   <div id="bcw" class="row"><div><label class="f">تُدفع من</label><select id="bcu"><option value="">الخزنة</option>${custList().map(w=>`<option value="${esc(w)}">عهدة ${esc(w)}</option>`).join('')}</select></div></div>
-  <div class="lr" style="padding:0;background:none"><span class="rl">النوع</span>${infoButton('buy-debt','الباقي في «دفعت جزء» بيتسجل دين على المورد.')}<select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option><option value="gas">أنبوبة غاز</option></select></div>
+  <div class="lr" style="padding:0;background:none"><span class="rl">النوع</span>${infoButton('buy-debt','الباقي في «دفعت جزء» بيتسجل دين على المورد.')}<select id="bkind"><option value="f">أكل (بيدخل المخزون)</option><option value="m">نثريات بالمتوسط الشهري</option><option value="mm">نثريات على الوجبة</option>${gasCanWrite()?`<option value="gas">أنبوبة غاز</option>`:``}</select></div>
   <div class="row"><div><label class="f">صورة الفاتورة (اختياري)</label><input id="bph" type="file" accept="image/*" multiple></div></div>
   <div class="sb" id="bs"></div><div id="msg" class="pay"></div>
  </div></section>
@@ -703,6 +707,7 @@ function addBuy(){
  const item=$('bi').value.trim(),q=num($('bq').value),t=num($('bt').value),pm=$('bm').value,p=pm=='c'?t:pm=='d'?0:Math.min(t,num($('bp').value)),who=$('bw').value.trim(),cu=pm=='d'?'':$('bcu').value;
  if(!item||!q||!t)return msg('اكتب الصنف والكمية والسعر');
  const cylinder=$('bkind').value==='gas';
+ if(cylinder&&!gasCanWrite())return msg('حساب الغاز لسه مقفول.');
  if(cylinder&&(window.EB||q!==1||gasActive()||gasCents(t)<=0))return msg('سجّل أنبوبة واحدة في حركة جديدة بعد إنهاء الأنبوبة الحالية.');
  if(cylinder&&!gasConfirmNext())return;
  if(cylinder&&S.gas&&!confirm('فيه مبلغ غاز يدوي مسجّل بالفعل. اتأكد إن سعر الأنبوبة دي مش متسجّل هناك كمان. تكمل؟'))return;
@@ -939,7 +944,7 @@ function vi(){
  <div><label class='f'>عدد القطع اللي في الكمية دي (اختياري)</label><input id='sn' type='number'></div>
  <div><label class='f'>ملاحظة (اختياري)</label><input id='sw'></div></div>
  <datalist id='sl'>${ks.map(k=>`<option value='${esc(k)}'>`).join('')}</datalist><datalist id='ul'>${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value='${u}'>`).join('')}</datalist>
- <div class='row'><div><label class='f'>النوع</label><select id='sk'><option value='f'>أكل (بيدخل المخزون)</option><option value='m'>نثريات بالمتوسط الشهري (غاز، صابون...)</option><option value='mm'>نثريات على الوجبة (بتظهر في المكونات)</option><option value='gas'>أنبوبة غاز من الصرف</option></select></div></div>
+ <div class='row'><div><label class='f'>النوع</label><select id='sk'><option value='f'>أكل (بيدخل المخزون)</option><option value='m'>نثريات بالمتوسط الشهري (غاز، صابون...)</option><option value='mm'>نثريات على الوجبة (بتظهر في المكونات)</option>${gasCanWrite()?`<option value='gas'>أنبوبة غاز من الصرف</option>`:``}</select></div></div>
  <div id='msg' class='pay'></div><button class='b' onclick='addIss()'>${window.EI!=null?'حفظ التعديل':'تسجيل الصرف'}</button>${window.EI!=null?` <button class='g' onclick='cancelEI()'>إلغاء التعديل</button>`:''}</div>
  <div class='card'><h2>رصيد الصرف الحالي</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>جرد فعلي</th></tr>${ks.map((k,i)=>{const s=K[k];return `<tr><td>${esc(k)}${s.lots&&s.lots.length>1?`<br><span class='mu' style='font-size:11px'>${s.lots.map(x=>f(x.q)+'×'+f(x.c)).join(' · ')}</span>`:''}</td><td class='${s.q<0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td><input id='aj${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjIss(${i})'>جرد</button></td></tr>`}).join('')}</table></div>`:`<p class='mu'>لسه مفيش صرف.</p>`}<p class='mu'>الصرف مبيتحسبش عليه فلوس. لما تضيفه في وجبة (مصدر «صرف») بيتخصم من رصيده هنا، ومبيدخلش في تكلفة الوجبة.</p></div>
  <div class='card'><h2>سجل الصرف (${S.iss.length})</h2>${S.iss.length?S.iss.map((b,i)=>`<div class='li'><span>${esc(b.d)}، ${esc(b.item)}${b.k=='m'?' (نثريات)':b.k=='mm'?' (نثريات على الوجبة)':b.k==='gas'?' (أنبوبة غاز)':''}: ${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''}${b.note?`<br><span class='mu'>${esc(b.note)}</span>`:''}</span><span style='display:flex;gap:6px'><button class='g' onclick='editIss(${i})'>تعديل</button><button class='g' onclick='delIss(${i})'>حذف</button></span></div>`).reverse().join(''):`<p class='mu'>فاضي.</p>`}</div>`;
@@ -948,6 +953,7 @@ function addIss(){
  const item=$('si').value.trim(),q=num($('sq').value);
  if(!item||!q)return msg('اكتب الصنف والكمية');
  const cylinder=$('sk').value==='gas';
+ if(cylinder&&!gasCanWrite())return msg('حساب الغاز لسه مقفول.');
  if(cylinder&&(window.EI!=null||q!==1||gasActive()))return msg('سجّل أنبوبة صرف واحدة بعد إنهاء الأنبوبة الحالية.');
  if(cylinder&&!gasConfirmNext())return;
  const rec={d:$('sd').value,item,unit:$('su').value.trim()||'وحدة',qty:q,cnt:num($('sn').value),note:$('sw').value.trim(),k:$('sk').value};
@@ -2097,6 +2103,7 @@ draw();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
 
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <script src="./app-sync.js"></script>
 </body>
  </html>
