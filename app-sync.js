@@ -22,7 +22,7 @@ function gateDraw(msg){const a=AU.get(),inM=GM=='in';
 gate.style.display='block';
 const modes=a?[['new','كتيبة جديدة'],['join','انضمام بدعوة']]:[['in','دخول'],['new','كتيبة جديدة'],['join','انضمام بدعوة']];
 gate.innerHTML=`<div class="gatewrap">
-<div class="center lghead"><div class="appicon"><svg viewBox="0 0 24 24"><use href="#i-meal"/></svg></div><h1>سُفرة</h1><p class="lgsub">حساب الميس والوجبات للكتيبة</p></div>
+<div class="center lghead"><div class="appicon"><img src="logo-icon.png" alt=""></div><h1><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="brandword" src="logo-wordmark-light.png" alt="سُفرة"></picture></h1><p class="lgsub">حساب الميس والوجبات للكتيبة</p></div>
 <div class="pad"><div class="seg lgmseg">${modes.map(([k,l])=>`<span class="${GM==k?'on':''}" onclick="GM='${k}';gateDraw()">${l}</span>`).join('')}</div></div>
 ${a&&!inM?`<p class="gf center">مسجّل بـ ${esc(a.email)}</p>`:''}
 ${a?'':`<div class="grp lglist">
