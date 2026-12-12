@@ -18,25 +18,29 @@ const gate=document.createElement('div');gate.id='gate';gate.style.cssText='posi
 const statusPills=document.createElement('div');statusPills.id='statusPills';statusPills.style.cssText='position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:var(--status-bottom,calc(58px + env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:9999;direction:ltr;pointer-events:none';document.body.appendChild(statusPills);
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function pill(s){if(!P){pl.style.display='none';return}pl.style.display='block';if(demoMode()){pl.textContent='وضع التجربة';return}pl.textContent=navigator.onLine===false?('مش متصل'+(LS.getItem('mess_dirty')?'، تعديلاتك هتتزامن':'')):LS.getItem('mess_dirty')?(s=='err'?'⚠ مش متزامن':'جاري المزامنة'):'متزامن'}
+const GTXT={in:['أهلاً بيك.','سجّل دخولك وكمّل شغل الميس من أي مكان.'],new:['يلا نبدأ.','اعمل كتيبتك بكود الدعوة، وابدأ حساب الميس.'],join:['انضم لكتيبتك.','اكتب كود الدعوة اللي وصلك من مسؤول الميس.']};
 function gateDraw(msg){const a=AU.get(),inM=GM=='in';
 gate.style.display='block';
 const modes=a?[['new','كتيبة جديدة'],['join','انضمام بدعوة']]:[['in','دخول'],['new','كتيبة جديدة'],['join','انضمام بدعوة']];
-gate.innerHTML=`<div class="gatewrap">
-<div class="center lghead"><div class="appicon"><img src="logo-icon.png" alt=""></div><h1><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="brandword" src="logo-wordmark-light.png" alt="سُفرة"></picture></h1><p class="lgsub">حساب الميس والوجبات للكتيبة</p></div>
-<div class="pad"><div class="seg lgmseg">${modes.map(([k,l])=>`<span class="${GM==k?'on':''}" onclick="GM='${k}';gateDraw()">${l}</span>`).join('')}</div></div>
-${a&&!inM?`<p class="gf center">مسجّل بـ ${esc(a.email)}</p>`:''}
-${a?'':`<div class="grp lglist">
- <div class="lr form"><span class="rl">الإيميل</span><input id="g_em" class="field" type="email" autocomplete="email" inputmode="email" dir="ltr" value="${esc(LS.getItem('mess_last_em')||'')}"></div>
- <div class="lr form"><span class="rl">كلمة السر</span>${pwBox('g_pw',inM?'current-password':'new-password')}</div>
-</div>${inM?`<p class="gf center"><a href="#" onclick="fpw();return false">نسيت كلمة السر؟</a></p>`:''}`}
-${inM?'':`<div class="grp lglist">
- <div class="lr form"><span class="rl">${GM=='new'?'كود الكتيبة':'كود الدعوة'}</span><input id="g_code" class="field" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" dir="ltr"></div>
- ${GM=='new'?`<div class="lr form"><span class="rl">اسم الكتيبة</span><input id="g_bn" class="field"></div><div class="lr form"><span class="rl">اسمك</span><input id="g_nm" class="field"></div>`:''}
-</div>`}
-<div class="pad"><p class="pay lgerr">${esc(msg||'')}</p>${!a&&GM!='in'?'<p class="gf">هتوصلك رسالة تأكيد على الإيميل. لو ما ظهرتش بص في السبام (Junk).</p>':''}
-<button class="btn" id="g_go" onclick="gateGo()">${inM?'دخول':GM=='new'?'إنشاء الكتيبة':'انضمام'}</button>
-${a?`<button class="btn plain" onclick="doLogout(1)">تسجيل الخروج من الحساب</button>`:''}</div>
-</div>`}
+const gt=GTXT[GM]||GTXT.in;
+gate.innerHTML=`<div class="g2wrap">
+<div class="g2hero">
+ <div class="g2brand"><img class="mk" src="logo-icon.png" alt=""><picture><source media="(prefers-color-scheme:dark)" srcset="logo-wordmark-dark.png"><img class="wm" src="logo-wordmark-light.png" alt="سُفرة"></picture></div>
+ <h1 class="g2title">${gt[0]}</h1><p class="g2sub">${gt[1]}</p>
+</div>
+<div class="g2sheet">
+ <div class="g2seg">${modes.map(([k,l])=>`<span class="${GM==k?'on':''}" onclick="GM='${k}';gateDraw()">${l}</span>`).join('')}</div>
+ ${a&&!inM?`<p class="g2signed">مسجّل بـ ${esc(a.email)}</p>`:''}
+ ${a?'':`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-mail"/></svg><span class="lab">الإيميل</span><input id="g_em" type="email" autocomplete="email" inputmode="email" dir="ltr" value="${esc(LS.getItem('mess_last_em')||'')}"></div>
+ <div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg><span class="lab">كلمة السر</span><div class="g2pw"><input id="g_pw" type="password" autocomplete="${inM?'current-password':'new-password'}"><button type="button" id="g_pw_e" class="eye" onclick="eyeT('g_pw')" aria-label="إظهار كلمة السر">${EYE}</button></div></div>
+ ${inM?`<a class="g2link" href="#" onclick="fpw();return false">نسيت كلمة السر؟</a>`:''}`}
+ ${inM?'':`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-key"/></svg><span class="lab">${GM=='new'?'كود الكتيبة':'كود الدعوة'}</span><input id="g_code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" dir="ltr"></div>
+ ${GM=='new'?`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-bank"/></svg><span class="lab">اسم الكتيبة</span><input id="g_bn"></div><div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-person"/></svg><span class="lab">اسمك</span><input id="g_nm"></div>`:''}`}
+ <p class="g2err">${msg?`<span class="dot"></span><span>${esc(msg)}</span>`:''}</p>
+ <button class="g2btn" id="g_go" onclick="gateGo()">${inM?'دخول':GM=='new'?'إنشاء الكتيبة':'انضمام'}</button>
+ ${!a&&GM!='in'?`<p class="g2note">هتوصلك رسالة تأكيد على الإيميل. لو ما ظهرتش بص في السبام (Junk).</p>`:''}
+ ${a?`<button class="g2btn alt" onclick="doLogout(1)">تسجيل الخروج من الحساب</button>`:''}
+</div></div>`}
 async function gateGo(){const bt=document.getElementById('g_go');bt.disabled=true;let cd='';try{if(GM!='in'){cd=normCode(gv('g_code'));if(cd.length!=12)throw new Error('الكود لازم يكون ١٢ حرف ورقم، والمكتوب '+cd.length+'. اتأكد منه (تقدر تلصقه بدل ما تكتبه)')}
 if(!AU.get()){const em=gv('g_em').trim(),pw=gv('g_pw');if(!em||!pw)throw new Error('اكتب الإيميل وكلمة السر');
 let j;if(GM=='in')j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
