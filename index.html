@@ -658,7 +658,7 @@ function commitCashSetting(k,raw){
  logIt('تعديل '+name+' من '+f(prev)+' إلى '+f(next)+' جنيه');save();
 }
 function vst(){
- return `<div class="card"><h2>طريقة العرض</h2><p class="mu">${S.simple?'الوضع المبسّط شغال: بيظهر الأساسي بس (الرئيسية، وجبة، مشتريات، حساب، تحصيل، المزيد).':'الوضع الكامل: كل التبويبات ظاهرة.'}</p><button class="b" onclick="setSimple(${!S.simple})">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</button> <button class="g" onclick="go(16)">دليل الاستخدام</button> <button class="g" onclick="go(21)">سلة المحذوفات</button></div>
+ return `${pushCard()}<div class="card"><h2>طريقة العرض</h2><p class="mu">${S.simple?'الوضع المبسّط شغال: بيظهر الأساسي بس (الرئيسية، وجبة، مشتريات، حساب، تحصيل، المزيد).':'الوضع الكامل: كل التبويبات ظاهرة.'}</p><button class="b" onclick="setSimple(${!S.simple})">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</button> <button class="g" onclick="go(16)">دليل الاستخدام</button> <button class="g" onclick="go(21)">سلة المحذوفات</button></div>
  <div class="card"><h2>مسؤول الميس</h2><label class="f">اسم اللي ماسك الميس (بيظهر على الكشوف اللي بتتبعت للضباط)</label><input id="inch" value="${esc(S.inchg||'')}"><button class="b" onclick="saveInch()">حفظ</button><div id="fm2" class="ref"></div></div>
  <div class="card"><h2>أساسي الميس (التأمين)</h2><div class="row"><div><label class="f">المبلغ المطلوب من كل ضابط (جنيه)</label><input id="fee" type="number" value="${S.fee}"></div></div><button class="b" onclick="saveFee()">حفظ</button><div id="fm" class="ref"></div><p class="mu">التغيير مش بيغيّر اللي الضباط دفعوه فعلاً، بس بيحدد المطلوب. اللي دفع أقل بيظهر عليه «ناقص». سجّل اللي دفعه كل ضابط من تبويب «الضباط».</p></div>
  <div class="card"><h2>الإعدادات الشهرية</h2><div class="row">
@@ -1308,6 +1308,7 @@ function vhome(){
  ${compactGroup('تنبيهات المخزون والأسعار',al.length,`
  ${al.length?al.map(x=>`<div class="lr"><span class="dot ${x.l=='bad'?'r':'o'}"></span><span class="rl"><small>${x.t}</small></span></div>`).join(''):'<div class="lr"><span class="rl green">مفيش تنبيهات.</span></div>'}
  `) }
+ ${pushSection()}
  ${compactGroup('مراجعة البيانات',ck.length,`
  ${ck.length?ck.slice(0,15).map(x=>`<div class="lr"><span class="dot ${x.l=='bad'?'r':'o'}"></span><span class="rl"><small>${x.t}</small></span></div>`).join('')+(ck.length>15?`<div class="lr"><span class="rl"><small>و${ck.length-15} ملاحظة تانية.</small></span></div>`:''):'<div class="lr"><span class="rl green">البيانات سليمة، مفيش ملاحظات.</span></div>'}
  `) }
@@ -2343,6 +2344,80 @@ function searchGo(k,id){
   if(k=='guide'){const g=GUIDE[+id];window.GQ=g?g.t:'';go(16);return}
  }catch(e){}
 }
+
+/* ===== التنبيهات على الموبايل (Web Push) ===== */
+const VAPID_PUB='BKIcH7r5awyDk5Ql2c998kMlkVBXcdKQ7-9z_9baQG6kc6vEueQZG7lZMtym2_6idER5v8yDiYJi9GSfdPTPhfM';
+const isIOSPush=()=>{try{return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
+const isStandalone=()=>{try{return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
+const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const pushRoleOK=()=>{try{if(typeof demoMode=='function'&&demoMode())return false;return !(typeof P!=='undefined'&&P&&P.role=='officer')}catch(e){return true}};
+function pushState(){
+ if(!pushSupported())return 'unsupported';
+ if(isIOSPush()&&!isStandalone())return 'install';
+ if(!pushRoleOK())return 'officer';
+ try{if(Notification.permission==='denied')return 'blocked'}catch(e){}
+ const has=((S.pushSubs||[]).length>0);
+ try{if(has&&Notification.permission==='granted')return 'on'}catch(e){}
+ return 'off';
+}
+const b64u2u8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
+function pushStore(sub){
+ const j=JSON.parse(JSON.stringify(sub));
+ S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==j.endpoint);
+ S.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:Date.now(),ua:String(navigator.userAgent||'').slice(0,140)});
+ while(S.pushSubs.length>3)S.pushSubs.shift();
+}
+async function pushEnable(){
+ const st=pushState();
+ if(st=='unsupported')return toast('المتصفح ده مش بيدعم التنبيهات.');
+ if(st=='install')return toast('لازم تضيف البرنامج للشاشة الرئيسية الأول: من سفاري زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدين افتحه من الأيقونة.');
+ if(st=='officer')return toast('التنبيهات بتتظبط من جهاز مسؤول الميس.');
+ if(st=='blocked')return toast('التنبيهات مقفولة للبرنامج. من إعدادات الآيفون ← الإشعارات ← سُفرة، فعّلها.');
+ try{
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted')return toast('من غير إذن الإشعارات مفيش حاجة هتوصلك.');
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)});
+  pushStore(sub);logIt('تشغيل التنبيهات على الموبايل');save();draw();
+  toast('التنبيهات شغالة ✓');
+ }catch(e){toast('مش قادر أشغّل التنبيهات: '+((e&&e.message)||e))}
+}
+async function pushDisable(){
+ try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+ S.pushSubs=[];logIt('إيقاف التنبيهات على الموبايل');save();draw();toast('التنبيهات اتقفلت.');
+}
+async function pushResync(){
+ try{
+  if(!pushSupported()||!pushRoleOK())return;
+  if(isIOSPush()&&!isStandalone())return;
+  if(Notification.permission!=='granted')return;
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription();
+  if(!sub)return;
+  const ep=sub.endpoint;
+  if((S.pushSubs||[]).some(x=>x&&x.endpoint===ep))return;
+  pushStore(sub);save();draw();
+ }catch(e){}
+}
+function pushRow(){
+ const st=pushState();
+ if(st=='off'||st=='install')return `<div class="lr link" onclick="pushEnable()"><span class="rl"><b>وصّل التنبيهات على الموبايل</b><small>${st=='install'?'افتح البرنامج من أيقونة الشاشة الرئيسية الأول':'توصل لوحدها من غير ما تفتح البرنامج'}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></div>`;
+ return '';
+}
+function pushSection(){const r=pushRow();return r?`<section class="sec"><div class="grp">${r}</div></section>`:''}
+function pushCard(){
+ const st=pushState();
+ const label={on:'شغالة',off:'مقفولة',blocked:'مقفولة من إعدادات الآيفون',install:'البرنامج مش متثبّت على الشاشة الرئيسية',unsupported:'المتصفح مش بيدعمها',officer:'بتتظبط من جهاز مسؤول الميس'}[st]||'';
+ const btn=(st=='on')?`<button class="g" onclick="pushDisable()">اقفل التنبيهات</button>`:`<button class="b" onclick="pushEnable()">${st=='off'?'شغّل التنبيهات':'إزاي أشغّلها؟'}</button>`;
+ return `<div class="card"><h2>التنبيهات على الموبايل</h2>
+ <p class="mu">لما المخزون يخلص أو سعر يزيد، التنبيه يوصلك على الموبايل لوحده من غير ما تفتح البرنامج. بيتبعت مرة واحدة كل يوم الصبح.</p>
+ <div class="lr" style="padding:0;background:none"><span class="rl">الحالة</span><span class="rv">${esc(label)}</span></div>
+ ${st=='install'?'<p class="mu">من سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح البرنامج من الأيقونة وشغّل التنبيهات.</p>':''}
+ ${st=='on'?'<p class="mu">التنبيهات مربوطة بالجهاز ده. لو مسحت البرنامج من الشاشة الرئيسية هتقف.</p>':''}
+ ${btn}</div>`;
+}
+setTimeout(function(){try{pushResync()}catch(e){}},4000);
 
 draw();
 </script>
