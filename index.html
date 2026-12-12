@@ -233,6 +233,7 @@ details p,details li{margin:6px 0;font-size:15px;line-height:22px}
 .foot .sum2 b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--label);font-variant-numeric:tabular-nums}
 .foot .btn{flex:1;height:44px}
 body.hasfoot main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.hasfoot #statusPills{--status-bottom:calc(121px + env(safe-area-inset-bottom,0px))}
 
 /* ---- ورقة اختيار (action sheet) ---- */
 .sheet-wrap{position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center;direction:rtl}
@@ -1268,7 +1269,7 @@ function vmore(){
  ${grp('الفلوس',row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
- ${grp('الضباط والتسليم',row(0,'person','b')+row(0,'key','g')+row(7,'truck','i')+row(15,'box','y'))}
+ ${grp('الضباط والتسليم',row(0,'person','b')+row(7,'truck','i')+row(15,'box','y'))}
  ${grp('البيانات',row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b'))}
  <section class="sec"><div class="grp"><div class="lr link" onclick="setSimple(${!S.simple})"><span class="rl">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</span><span class="rv">${S.simple?'مبسّط':'كامل'}</span></div></div><p class="gf">${S.simple?'الوضع المبسّط شغال: الأساسي بس ظاهر.':'الوضع الكامل: كل الأقسام ظاهرة.'}</p></section>`;
 }
@@ -1889,4 +1890,4 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 </script>
 <script src="./app-sync.js"></script>
 </body>
-                                        </html>
+ </html>
