@@ -1257,9 +1257,14 @@ function vguide(){
 /* المزيد */
 const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات والعهدة والموردين',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام'};
 function vmore(){
+ const profile=typeof P==='undefined'?null:P;
+ const profileName=typeof profile?.display_name==='string'?profile.display_name.trim():'';
+ const title=profileName||S.inchg||'مسؤول الميس';
+ const battalion=profile?.battalions?.name||'';
+ const initial=Array.from(profileName||(S.inchg||'').replace(/^العسكري\s*/,''))[0]||'س';
  const row=(i,icon,tint,extra)=>`<div class="lr link" onclick="go(${i})"><span class="tile ${tint}"><svg viewBox="0 0 24 24"><use href="#i-${icon}"/></svg></span><span class="rl">${TABS[i]}</span>${extra||''}<svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`;
  const grp=(title,rows)=>`<section class="sec">${title?`<h2 class="gh">${title}</h2>`:''}<div class="grp">${rows}</div></section>`;
- return `<section class="sec"><div class="grp"><div class="lr tall link" onclick="go(10)"><span class="av">${esc((S.inchg||'').replace(/^العسكري\s*/,'').slice(0,1)||'س')}</span><span class="rl"><b>${esc(S.inchg||'مسؤول الميس')}</b><small>${esc((typeof P!=='undefined'&&P&&P.battalions&&P.battalions.name)||'')}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
+ return `<section class="sec"><div class="grp"><div class="lr tall link" onclick="go(10)"><span class="av">${esc(initial)}</span><span class="rl"><b>${esc(title)}</b>${battalion?`<small>${esc(battalion)}</small>`:''}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
  ${grp('الفلوس',row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
@@ -1884,4 +1889,4 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 </script>
 <script src="./app-sync.js"></script>
 </body>
-</html>
+                                        </html>
