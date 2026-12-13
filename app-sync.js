@@ -205,6 +205,16 @@ ADM.innerHTML=`<div style="max-width:560px;margin:0 auto;padding:12px"><div clas
 async function admNew(){try{await rpc('admin_new_code',{p_note:document.getElementById('adn').value});admLoad()}catch(e){alert(erm(e.message))}}
 function admCopy(c){navigator.clipboard.writeText(fc(c)).then(()=>alert('اتنسخ'),()=>prompt('انسخ الكود:',fc(c)))}
 async function admDel(c){if(!confirm('إلغاء الكود ده؟'))return;try{await rpc('admin_revoke_code',{p_code:c});admLoad()}catch(e){alert(erm(e.message))}}
+async function pushNotifyEvent(type,id){
+  try{
+    if(!(id>0))return;
+    let self='';
+    try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();self=(sub&&sub.endpoint)||''}catch(e){}
+    await fetch(SB+'/functions/v1/push-alerts',{method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+(await tok())},
+      body:JSON.stringify({type:type,id:Number(id),selfEndpoint:self})});
+  }catch(e){}
+}
 /* ===== شات لحظي: إرسال/حذف فوري + Realtime ===== */
 let tseq=0,WS=null,WSOK=false,wsT=null,wsHB=null,wsRef=1,wsBack=1000,rtN=0;
 const msort=()=>CH.msgs.sort((a,b)=>(a.tmp?1:0)-(b.tmp?1:0)||(a.tmp?0:a.id-b.id));
@@ -212,6 +222,7 @@ async function chatSend(){const i=document.getElementById('cin'),t=i.value.trim(
 sndSend();const tmp={id:'t'+(++tseq),tmp:1,user_id:AU.get().uid,sender_name:P.display_name,body:t,created_at:new Date().toISOString()};CH.msgs.push(tmp);CH.sig='';try{chatDraw(1)}catch(e){}
 let id;
 try{id=await rpc('send_message',{p_body:t})}catch(e){CH.msgs=CH.msgs.filter(m=>m.id!=tmp.id);if(e instanceof TypeError){const o=ob();o.push(t);sob(o)}else{i.value=t;alert(erm(e.message))}CH.sig='';try{chatDraw(1)}catch(x){}return}
+pushNotifyEvent('chat',id);
 try{const k=CH.msgs.findIndex(m=>m.id==tmp.id),real=Object.assign({},tmp,{id:id,tmp:0});
 if(CH.msgs.some(m=>m.id==id)){if(k>=0)CH.msgs.splice(k,1)}else if(k>=0)CH.msgs[k]=real;else CH.msgs.push(real);
 msort();CH.sig='';chatDraw()}catch(e){}}
@@ -291,7 +302,7 @@ function prCard(){const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null;set
 return `<div class="card"><h2>سداد</h2><p class="mu">${b===null?'':b>0?'المتبقي عليك: <b>'+f(b)+'</b> جنيه':b<0?'ليك عند الميس: <b>'+f(-b)+'</b> جنيه':'حسابك خالص ✓'}</p><label class="f">المبلغ اللي حوّلته (كله أو جزء)</label><input id="pra" type="number" inputmode="decimal" value="${b>0?b:''}"><label class="f">ملاحظة (اختياري)</label><input id="prn" maxlength="200"><label class="f">صورة إثبات التحويل (بتتمسح بعد ٧ أيام)</label><input id="prf" class="filein" type="file" accept="image/*" onchange="prPick(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('prf').click()">اختار صورة الإثبات</button><span id="prflbl" class="mu">مفيش صورة مختارة</span></div><img id="prv" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px"><div id="prm2" class="pay" style="margin:6px 0"></div><button class="b" id="prb" onclick="prSend()">إرسال للمسؤول</button><div id="prl" style="margin-top:12px"></div></div>`}
 async function prPick(i){const fl=i.files&&i.files[0];if(!fl)return;const m=document.getElementById('prm2'),L=document.getElementById('prflbl');try{PR.img=await prImg(fl);const v=document.getElementById('prv');v.src=PR.img;v.style.display='block';m.textContent='';if(L)L.textContent='صورة مختارة ✓'}catch(e){PR.img='';m.textContent='مقدرتش أقرأ الصورة';if(L)L.textContent='مفيش صورة مختارة'}}
 async function prSend(){const a=num(document.getElementById('pra').value),m=document.getElementById('prm2'),bt=document.getElementById('prb');if(!a){m.textContent='اكتب المبلغ';return}if(!PR.img){m.textContent='ارفع صورة إثبات التحويل';return}bt.disabled=true;
-try{await rpc('submit_payment',{p_amount:a,p_note:document.getElementById('prn').value,p_proof:PR.img});PR.img='';snDraw();alert('اتبعت للمسؤول، وهتشوف حالته هنا.')}catch(e){m.textContent=erm(e.message);bt.disabled=false}}
+try{const id=await rpc('submit_payment',{p_amount:a,p_note:document.getElementById('prn').value,p_proof:PR.img});pushNotifyEvent('request',id);PR.img='';snDraw();alert('اتبعت للمسؤول، وهتشوف حالته هنا.')}catch(e){m.textContent=erm(e.message);bt.disabled=false}}
 async function prCancel(id){if(!confirm('إلغاء الطلب ده؟'))return;try{await rpc('cancel_payment',{p_id:id});prLoad().then(()=>{prPaint();prmPaint()})}catch(e){alert(erm(e.message))}}
 function prAlertSlot(){return '<div id="prAlert"></div>'}
 function prAlertPaint(){
