@@ -3,7 +3,7 @@ const SB='https://rooooavlrrlveuznoxul.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR
 
 /* ===== التحقق من إن اللي بيسجّل مش روبوت (Cloudflare Turnstile) ===== */
 /* حط المفتاح هنا وبس. لو فاضي، التحقق مش شغال والتسجيل بيكمل عادي. */
-const TURNSTILE_KEY = '';
+const TURNSTILE_KEY = '0x4AAAAAAGto3E2owLjbp49J';
 let TS_WID = null, TS_TOKEN = '', TS_LOADING = null;
 function tsLoad() {
  if (window.turnstile) return Promise.resolve();
