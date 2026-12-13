@@ -1512,7 +1512,7 @@ function monthData(){
   pays:S.pays.map(p=>({o:p.o,a:p.a,d:p.d})),inc:Object.values(mInv()).filter(x=>x.used>1e-9).map(x=>({item:x.item,src:x.src,unit:x.unit,used:x.used,usedV:x.usedV})),manual:S.gas+S.misc,share:A.share,
   rows:A.rows.map(r=>({id:r.o.id,dep:dep(r.o),sub:r.sh-r.nc,n:r.o.name,cnt:r.cnt,own:r.own,nc:r.nc,op:r.op,paid:r.paid,bal:r.bal})),
   meals:ms.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(m=>({d:m.date,t:m.t||'l',n:m.name,tot:m.total+gasCost(m),gas:gasCost(m),ph:phOf(m),np:(m.eaters||[]).length,g:(m.g&&m.g.n)||0,k:kind(m)})),
-  top:Object.keys(sp).map(k=>[k,sp[k]]).sort((a,b)=>b[1]-a[1]).slice(0,5),sh:(S.short||[]).filter(x=>x.per==S.per).map(x=>({from:x.from,to:x.to,total:x.total,rem:shRem(x),paid:x.paid,items:x.items.map(i=>({n:i.n}))}))};
+  shP:shortPeople(),top:Object.keys(sp).map(k=>[k,sp[k]]).sort((a,b)=>b[1]-a[1]).slice(0,5),sh:(S.short||[]).filter(x=>x.per==S.per).map(x=>({from:x.from,to:x.to,total:x.total,rem:shRem(x),paid:x.paid,items:x.items.map(i=>({n:i.n}))}))};
 }
 function prevOf(n){const a=(S.months||[]).filter(m=>n===null||m.n<n);return a.length?a[a.length-1].d:null}
 function monthRepCore(d,prev){
@@ -1532,6 +1532,7 @@ function monthRepCore(d,prev){
  <tr><td>مستحقات للموردين</td><td>${f(d.debt)}</td><td>الخزنة المتوقعة (التقفيل)</td><td>${f(d.exp)}${d.act!==null&&d.act!==undefined?'<br>الفعلي: '+f(d.act)+'، '+(Math.abs(d.act-d.exp)<0.5?'مطابق':(d.act<d.exp?'عجز ':'زيادة ')+f(Math.abs(d.act-d.exp))):''}</td></tr></table>
  ${tm.length?`<h2>أغلى الوجبات (نصيب الفرد)</h2><table>${tm.map(m=>`<tr><td>${esc(m.d)}، ${esc(m.n)}</td><td>${f(m.ph)}</td></tr>`).join('')}</table>`:''}
  ${d.top.length?`<h2>أكتر الأصناف إنفاقاً (مشتريات)</h2><table>${d.top.map(x=>`<tr><td>${esc(x[0])}</td><td>${f(x[1])}</td></tr>`).join('')}</table>`:''}
+ ${d.shP&&d.shP.length?`<h2>عجز على الأشخاص</h2><table><tr><th>الاسم</th><th>عجز كاش</th><th>عجز بضاعة</th><th>الإجمالي</th></tr>${d.shP.map(e=>`<tr><td>${esc(e.w)}</td><td>${f(e.cash)}</td><td>${f(e.goods)}</td><td>${f(e.total)}</td></tr>`).join('')}</table>`:''}
  ${d.sh&&d.sh.length?`<h2>عجز الاستلام والتسليم</h2><table><tr><th>المسلِّم</th><th>المستلِم</th><th>الأصناف</th><th>القيمة</th><th>الحالة</th></tr>${d.sh.map(x=>`<tr><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td>${x.items.map(i=>esc(i.n)).join('، ')}</td><td>${f(x.total)}</td><td>${x.rem===undefined?(x.paid?'اتسدّد':'غير مسدّد'):x.rem>0.005?'متبقي '+f(x.rem):'اتحصّل ✓'}</td></tr>`).join('')}</table>`:''}
  <h2>الوجبات (${d.meals.length})</h2><table><tr><th>التاريخ</th><th>الوجبة</th><th>الأكلة</th><th>التصنيف</th><th>الإجمالي</th><th>الآكلين</th><th>نصيب الفرد</th></tr>${d.meals.map(m=>`<tr><td>${esc(m.d)}</td><td>${esc(TN[m.t]||'')}</td><td>${esc(m.n)}</td><td>${esc(m.k||'')}</td><td>${f(m.tot)}</td><td>${m.np}${m.g?' + '+m.g+' ضيف':''}</td><td>${f(m.ph)}</td></tr>`).join('')}</table>`;
 }
@@ -1853,10 +1854,36 @@ const personList=()=>[...new Set(S.officers.map(o=>o.name).concat(custList()).co
 const shortOf=(w,kind)=>Math.round((S.short||[]).filter(x=>(x.from==w)&&((x.kind||'inv')==kind)).reduce((a,x)=>a+shRem(x),0)*100)/100;
 const personPos=w=>{const d=custData(w),row=acc().rows.find(r=>r.o.name==w),cash=Math.round(d.bal*100)/100;
  return {w,cash,goods:shortOf(w,'inv'),cashShort:shortOf(w,'cash'),owed:row?Math.round(row.bal*100)/100:0,isOff:!!row}};
+function shortPeople(){
+ const m={};(S.short||[]).forEach(x=>{const r=shRem(x);if(r<=0.005)return;const k=x.from||'—',e=m[k]=m[k]||{w:k,cash:0,goods:0,items:[],carried:false};
+  if((x.per||0)<S.per)e.carried=true;
+  if((x.kind||'inv')=='cash')e.cash+=r;else{e.goods+=r;(x.items||[]).forEach(i=>{const left=itemLeft(x,i.n);if(left>0.0001)e.items.push({n:i.n,u:i.u||'',q:left})})}});
+ Object.keys(m).forEach(k=>{const e=m[k];e.cash=Math.round(e.cash*100)/100;e.goods=Math.round(e.goods*100)/100;e.total=Math.round((e.cash+e.goods)*100)/100});
+ return Object.keys(m).map(k=>m[k]).sort((a,b)=>b.total-a.total)}
 const itemLeft=(x,n)=>{const it=(x.items||[]).find(i=>i.n==n);if(!it)return 0;const got=(x.got||[]).filter(g=>g.n==n).reduce((a,g)=>a+g.q,0);
  return Math.max(0,Math.round(((it.e-it.a)-got)*1e4)/1e4)};
+function shortCard(){
+ const L=shortPeople();
+ if(!L.length)return `<p class='ref'>✓ مفيش عجز مسجّل على حد.</p>`;
+ const T=L.reduce((a,e)=>({cash:a.cash+e.cash,goods:a.goods+e.goods,total:a.total+e.total}),{cash:0,goods:0,total:0});
+ return `<p class='mu'>اللي عليه عجز لسه ما اتسددش. العجز بيفضل باسمه لحد ما يتسدد، وبيتنقل للشهر الجديد زي ما هو.</p>
+ <div class='tw'><table><tr><th>الاسم</th><th>عجز كاش</th><th>عجز بضاعة</th><th>الإجمالي</th></tr>${L.map(e=>`<tr><td>${esc(e.w)}${e.carried?' <span class="mu">(منقول)</span>':''}${e.items.length?'<br><span class="mu">'+e.items.map(i=>esc(i.n)+' '+f(i.q)+' '+esc(i.u)).join('، ')+'</span>':''}</td><td class='${e.cash>0.005?'pay':''}'>${f(e.cash)}</td><td class='${e.goods>0.005?'pay':''}'>${f(e.goods)}</td><td><b>${f(e.total)}</b></td></tr>`).join('')}
+ <tr class='t'><td>الإجمالي</td><td>${f(T.cash)}</td><td>${f(T.goods)}</td><td>${f(T.total)}</td></tr></table></div>
+ ${L.map((e,ix)=>`<div class='li' style='flex-wrap:wrap'><span><b>${esc(e.w)}</b> <span class='mu'>عليه ${f(e.total)}</span></span><span style='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end'><input id='sp_${ix}' type='number' placeholder='مبلغ' style='width:76px'><button class='g' onclick='shortPay(${ix})'>سدّد</button><button class='g' style='white-space:nowrap' onclick='shortPay(${ix},1)'>الكل</button></span></div>`).join('')}`;
+}
+function shortPay(ix,all){
+ const L=shortPeople(),e=L[ix];if(!e)return;
+ let a=all?e.total:num(($('sp_'+ix)||{}).value);
+ a=Math.min(Math.round(a*100)/100,e.total);
+ if(!(a>0))return;
+ const d=todayStr();let left=a;
+ (S.short||[]).filter(x=>x.from==e.w&&shRem(x)>0.005).sort((x,y)=>((x.kind||'inv')=='cash'?0:1)-((y.kind||'inv')=='cash'?0:1)).forEach(x=>{
+  if(left<=0.005)return;const r=shRem(x),v=Math.min(left,r);
+  x.pays=x.pays||[];x.pays.push({id:uid(),a:v,d,p:S.per});left=Math.round((left-v)*100)/100});
+ logIt('سدّد '+e.w+' '+f(a)+' من العجز');save();window.TOAST='تم تسجيل '+f(a)+' جنيه من '+e.w+' ✓';draw();
+}
 function vpeople(){
- const L=personList().map(personPos);
+ const L=personList().map(personPos),SP=shortPeople();
  const T=L.reduce((a,p)=>({cash:a.cash+p.cash,goods:a.goods+p.goods,cs:a.cs+p.cashShort}),{cash:0,goods:0,cs:0});
  const M=n=>Math.abs(n)<0.005?'0':f(n);
  return `<div class='card'><h2>حساب الأشخاص</h2><p class='mu'>كل واحد وفلوسه وبضاعته وحسابه في مكان واحد. «فلوس معاه» = عهدة استلمها ولسه ما رجّعهاش. «بضاعة عليه» = نقص جرد متسجل باسمه. «عجز كاش» = فلوس ناقصة في تسليم سابق.</p>
@@ -1864,7 +1891,7 @@ function vpeople(){
  <button class='b' onclick='go(27)'>تسليم ميس</button></div>
  ${L.map(p=>{const net=Math.round((p.owed+p.goods+p.cashShort-p.cash)*100)/100;return `<div class='card'><div class='ohd'><span class='onm'>${esc(p.w)}</span><span class='obal ${net>0.005?'pay':'ref'}'>${net>0.005?'عليه '+M(net):net<-0.005?'معاه '+M(-net):'مخالص'}</span></div>
  <div class='orows'><div><span>فلوس معاه</span><b class='${p.cash>0.005?'pay':''}'>${M(p.cash)}</b></div><div><span>بضاعة عليه</span><b class='${p.goods>0.005?'pay':''}'>${M(p.goods)}</b></div><div><span>عجز كاش</span><b class='${p.cashShort>0.005?'pay':''}'>${M(p.cashShort)}</b></div></div>
- <div class='oact'><button class='g' onclick="HVF='${esc(p.w)}';go(27)">تسليم منه</button></div></div>`}).join('')||`<div class='card'><p class='mu'>مفيش أشخاص مسجلين.</p></div>`}`;
+ <div class='oact'>${(p.cashShort+p.goods)>0.005?`<input id='sp_${SP.findIndex(e=>e.w==p.w)}' type='number' placeholder='مبلغ' style='width:90px'><button class='g' onclick='shortPay(${SP.findIndex(e=>e.w==p.w)})'>سدّد</button><button class='g' onclick='shortPay(${SP.findIndex(e=>e.w==p.w)},1)'>الكل</button> `:''}<button class='g' onclick="HVF='${esc(p.w)}';go(27)">تسليم منه</button></div></div>`}).join('')||`<div class='card'><p class='mu'>مفيش أشخاص مسجلين.</p></div>`}`;
 }
 function hvDiff(){const e=num(($('hvexp')||{}).value),c=num(($('hvcnt')||{}).value),d=Math.round((e-c)*100)/100,el=$('hvdiff');if(!el)return;
  el.innerHTML=Math.abs(d)<0.005?'<span class="ref">مطابق ✓</span>':d>0?'<span class="pay">ناقص '+f(d)+' جنيه — لازم سبب قبل الحفظ</span>':'<span class="mu">زيادة '+f(-d)+' جنيه</span>'}
@@ -2297,7 +2324,7 @@ function vwiz(){
  const st=[
   {t:'جرد المخزون والنثريات المتبقية',ok:!!W.s1,b:`${neg.length?`<p class='pay'>أرصدة سالبة: ${neg.map(esc).join('، ')}</p>`:''}${unent.length?`<p class='mu'>نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها): ${unent.map(k=>esc(I[k].item)).join('، ')}</p>`:''}<p class='mu'>راجع الأرصدة بالعدّ الفعلي واعمل «جرد» للي مختلف، واكتب المتبقي من النثريات.</p><button class='g' onclick='go(3)'>المخزون</button> <button class='g' onclick='go(9)'>النثريات</button><br><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.s1?'checked':''} onchange='wizSet("s1",this.checked)'>خلّصت الجرد</label>`},
   ...(gasActive()?[{t:'غاز الأنبوبة',ok:gasActive().settledPeriod===S.per,b:gasCard()}]:[]),
-  {t:'عجز الاستلام والتسليم',ok:true,b:shWiz()},
+  {t:'عجز الاستلام والتسليم',ok:true,b:shortCard()+shWiz()},
   {t:'عدّ الخزنة',ok:cashOk,b:rcHtml(rc,true)+gapHtml()},
   {t:'مراجعة البيانات',ok:!bad.length&&audit().ok,b:auditBrief()+(bad.length?bad.slice(0,10).map(x=>`<div class='li'><span class='pay'>⚠ ${x.t}</span></div>`).join('')+`<button class='g' onclick='go(11)'>الرئيسية (التفاصيل)</button>`:`<p class='ref'>✓ مفيش مشاكل مهمة${ck.length?' ('+ck.length+' ملاحظة عادية)':''}.</p>`)},
   {t:'إرسال الكشوف للضباط',ok:!!W.skip4||sentAll,b:bulkCard()+`<label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.skip4?'checked':''} onchange='wizSet("skip4",this.checked)'>تخطّي الخطوة دي</label>`},
