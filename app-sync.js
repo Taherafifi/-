@@ -273,7 +273,8 @@ try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},
 /* ===== سداد الضباط بإيصال تحويل ===== */
 let PR={list:[],img:''};
 const PS={pending:'منتظر التأكيد',confirmed:'✓ اتأكد',rejected:'✕ مرفوض',cancelled:'ملغي'};
-async function prLoad(){try{PR.list=await sel('payment_requests?select=id,officer_ref,officer_name,amount,note,status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40');const m={};PR.list.forEach(x=>m[x.id]=x.status);if(PR.st&&P&&P.role=='officer'&&PR.list.some(x=>PR.st[x.id]=='pending'&&(x.status=='confirmed'||x.status=='rejected')))sndRecv();PR.st=m;reconcileCancelledPayments(PR.list)}catch(e){}return PR.list}
+const prMine=l=>(l||[]).filter(x=>S.officers.some(o=>o.id==x.officer_ref));
+async function prLoad(){try{const all=await sel('payment_requests?select=id,officer_ref,officer_name,amount,note,status,created_at,decided_at,decided_by,confirmed_amount,decision_note&order=id.desc&limit=40');PR.all=all;PR.list=prMine(all);const m={};PR.list.forEach(x=>m[x.id]=x.status);if(PR.st&&P&&P.role=='officer'&&PR.list.some(x=>PR.st[x.id]=='pending'&&(x.status=='confirmed'||x.status=='rejected')))sndRecv();PR.st=m;reconcileCancelledPayments(PR.list)}catch(e){}return PR.list}
 function reconcileCancelledPayments(rows){
  if(!P||P.role==='officer'||demoMode()||!Array.isArray(rows))return;
  const now=new Date(),monthStart=+new Date(now.getFullYear(),now.getMonth(),1);
@@ -504,13 +505,16 @@ if(!stashReal('قبل التجربة')){alert('مش قادر أحفظ نسخة �
 try{demoGen(Date.now()%100000,{chaos:.5})}catch(e){alert('حصل خطأ في توليد البيانات: '+e.message);return}
 LS.setItem('mess_demo','1');save();go(11);alert('اتحمّلت ٣ شهور تجريبية على الجهاز ده بس. بياناتك الحقيقية محفوظة، وترجعها من الشريط اللي فوق.')}
 async function resetAll(){if(demoMode()){alert('انت في وضع التجربة. ارجع لبيانات الميس الأول.');return}
-if(!confirm('تصفير البرنامج هيمسح كل بيانات الميس (الضباط والوجبات والمشتريات والأرشيف... كل حاجة) على كل الأجهزة.\nحسابك والكتيبة والدعوات مش هيتمسحوا.\nتكمّل؟'))return;
+if(!confirm('تصفير البرنامج هيمسح كل بيانات الميس على كل الأجهزة:\nالضباط، الوجبات، المشتريات، المخزون، الخزنة، التسليمات، الأرشيف، الترتيب، وكمان سجل التعديلات والتراجع وسلة المحذوفات والتنبيهات.\nحسابك والكتيبة والدعوات مش هيتمسحوا.\nطلبات السداد اللي بعتها الضباط مش هتظهر هنا بعد التصفير لأنها بتاعة ضباط مش موجودين.\nتكمّل؟'))return;
 const w=prompt('علشان تأكّد، اكتب كلمة: تصفير');if(w===null||w.trim()!='تصفير'){alert('اتلغى.');return}
 if(!stashReal('قبل التصفير')){alert('مش قادر أحفظ نسخة من بياناتك الحالية (مساحة التخزين قليلة). نزّل نسخة احتياطية الأول.');return}
-S=freshS();window.INV=null;window.INVH=null;window.EB=null;window.EI=null;
+S=freshS();window.INV=null;window.INVH=null;window.EB=null;window.EI=null;window.OBERR=null;
+try{PR.list=[];PR.all=[];PR.st={};PR.seen=[]}catch(e){}
+try{LS.removeItem('mess_outbox')}catch(e){}
+try{CH={open:false,msgs:[],mem:[],rc:[],lr:0,sig:''}}catch(e){}
 save();try{if(P&&P.role!='officer')await push()}catch(e){}
 try{if(P&&P.role!='officer'&&confirm('تمسح كمان الشات كله؟'))await rpc('clear_chat')}catch(e){}
-go(11);alert('اتصفّر البرنامج. نسخة من اللي قبل التصفير محفوظة وتقدر ترجعها من الشريط اللي فوق.')}
+go(11);alert('اتصفّر البرنامج: الدفاتر وسجل التعديلات والتراجع والسلة والتنبيهات.\nنسخة من اللي قبل التصفير محفوظة وتقدر ترجعها من الشريط اللي فوق.')}
 async function restorePre(){const b=LS.getItem('mess_prebak');if(!b)return;if(!confirm('ترجّع البيانات اللي كانت قبل آخر تجربة أو تصفير؟ الحالية هتتمسح.'))return;try{S=Object.assign(freshS(),JSON.parse(b))}catch(e){alert('النسخة تالفة');return}logRestore();await syncAfter();go(11)}
 {const AP=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(AP&&AP.addListener)AP.addListener('appUrlOpen',e=>{const u=e.url||'',i=u.indexOf('#');if(i>=0)hashLogin(u.slice(i)).then(boot)})}
 boot();
