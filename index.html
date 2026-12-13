@@ -1207,7 +1207,8 @@ function rcHtml(r,inp){
  <tr><td>− متبقي على الضباط (أكلهم + النثريات والغاز والمرحّل − المدفوع)</td><td>${f(r.owe)}</td></tr>
  <tr><td>+ مستحقات للموردين (آجل)</td><td>${f(r.pay)}</td></tr>
  <tr class='t'><td>الفلوس اللي المفروض تكون في الخزنة</td><td>${f(r.exp)}</td></tr></table></div>
- <p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. دفتر الخزنة المسجل: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة: يعني في عملية ناقصة تسجيل أو الرصيد الافتتاحي مش مظبوط)`:''}.</p>
+ <p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. دفتر الخزنة المسجل: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة)`:''}.</p>
+ ${Math.abs(r.led-r.exp)>0.5?`<div class='mu'>أسباب الفرق من السجلات:${gapCauseText()}</div>`:''}
  ${inp?`<label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input type='number' value='${S.count}' onchange='commitCashCount(this.value)'>`:r.act!==null?`<p>الفعلي بعد العدّ: <b>${f(r.act)}</b></p>`:''}
  <div class='sb'>${st}</div>`;
 }
@@ -1409,7 +1410,7 @@ function checks(){
  S.officers.forEach(o=>{if(!o.ph)add('warn','مفيش رقم تليفون لـ '+esc(o.name));if(dep(o)<S.fee)add('warn','تأمين '+esc(o.name)+' ناقص '+f(S.fee-dep(o)))});
  const rc=recon();
  if(rc.diff!==null&&Math.abs(rc.diff)>=0.5)add('bad',(rc.diff<0?'عجز ':'زيادة ')+f(Math.abs(rc.diff))+' في تقفيل الميس');
- else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5)add('warn','دفتر الخزنة ('+f(rc.led)+') مختلف عن المعادلة ('+f(rc.exp)+'): في عملية ناقصة تسجيل أو الرصيد الافتتاحي مش مظبوط');
+ else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5)add('warn','دفتر الخزنة ('+f(rc.led)+') مختلف عن المعادلة ('+f(rc.exp)+') بفرق '+f(rc.led-rc.exp)+': الأسباب اللي ليها سجلات في «مساعد البحث عن العجز»');
  return out;
 }
 function regToday(t){S.pre={n:'',c:'',d:todayStr(),t};go(4)}
@@ -1591,6 +1592,11 @@ function gapCauses(){
   rows:(function(){const L=neg.slice(0,8).map(x=>({t:esc(x.k)+(x.i?' (صرف)':''),sub:'الرصيد '+f(x.q)+' '+esc(x.u||''),act:'go(3)'}));
    if(neg.length>L.length)L.push({t:'و'+(neg.length-L.length)+' صنف كمان',sub:'افتح المخزون',act:'go(3)'});return L})()});
  return out;
+}
+function gapCauseText(){
+ const C=gapCauses();if(!C.length)return '<div style="margin-top:4px">مش قادر أحدد من السجلات اللي عملت الفرق، الفرق محتاج مراجعة يدوية للحركة.</div>';
+ return C.map(sec=>{const rows=sec.rows.filter(r=>!/كمان/.test(r.t));
+  return '<div style="margin-top:6px"><b>'+sec.title+'</b><br>'+rows.map(r=>'• '+r.t+(r.sub?' — '+r.sub:'')).join('<br>')+'</div>'}).join('');
 }
 function gapHtml(){
  const rc=recon(),parts=[];
