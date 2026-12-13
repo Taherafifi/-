@@ -178,6 +178,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 /* ---- جداول ---- */
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tw table.aud td:nth-child(2),.tw table.aud td:nth-child(3),.tw table.aud td:nth-child(4){white-space:nowrap}
+.tw.accTw table{width:auto;min-width:100%}
+.tw.accTw th,.tw.accTw td{white-space:nowrap;word-break:normal;overflow-wrap:normal}
 table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
 th,td{padding:8px 4px;border-bottom:.5px solid var(--sep);text-align:right;white-space:normal;word-break:break-word;font-variant-numeric:tabular-nums;vertical-align:top}
 th{color:var(--label2);font-weight:400;font-size:12px}
@@ -962,7 +964,7 @@ function delSp(id){const s=S.sp.find(x=>x.id==id);if(s&&isLk(s)){toast(LKMSG);re
 function vSup(){
  const D=debts(),ks=Object.keys(D).filter(k=>D[k]>0.005);window.DK=ks;
  const tot=ks.reduce((a,k)=>a+D[k],0),held=custHeld(),M=window.MVS=='cust'?'cust':'sup';
- const sum=`<div class="card"><div class="sum"><div class="big"><span>${tot>0.005?'إجمالي المستحق للموردين':'مفيش مستحقات'}</span><b class="${tot>0.005?'pay':'ref'}">${f(tot)}</b></div><div><span>موردين عليهم فلوس</span><b>${ks.length}</b></div><div><span>عهد مع المسؤولين</span><b>${f(held)}</b></div></div></div>`;
+ const sum=`<div class="card"><div class="sum"><div class="big"><span>${tot>0.005?'إجمالي المستحق للموردين':'مفيش مستحقات'}</span><b class="${tot>0.005?'pay':'ref'}">${f(tot)}</b></div><div><span>موردين ليهم فلوس</span><b>${ks.length}</b></div><div><span>عهد مع المسؤولين</span><b>${f(held)}</b></div></div></div>`;
  const pick=`<section class="sec"><div class="grp" style="padding:10px 12px"><select id="mvs" onchange="window.MVS=this.value;draw()"><option value="sup"${M=='sup'?' selected':''}>الموردين</option><option value="cust"${M=='cust'?' selected':''}>العهد</option></select></div></section>`;
  if(M=='cust')return `${sum}${pick}${custCard()}`;
  return `${sum}${pick}
@@ -1101,16 +1103,17 @@ function accSet(m){accV=m;draw()}
 function v2(){
  const A=acc();if(!A.N)return `<div class="card">ضيف الضباط الأول.</div>`;
  let T={own:0,op:0,tot:0,paid:0,bal:0};
+ const fnum=n=>'<bdi dir="ltr">'+f(n)+'</bdi>';
  const rows=A.rows.map(r=>{T.own+=r.own;T.op+=r.op;T.tot+=r.tot;T.paid+=r.paid;T.bal+=r.bal;
-  return `<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${f(r.own)}</td><td>${f(r.sh)}</td><td>${f(r.op)}</td><td>${f(r.tot)}</td><td>${f(r.paid)}</td><td class="${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td><td><input id="pi${r.o.id}" type="number" placeholder="مبلغ"> <button class="g" onclick="payOff('${r.o.id}')">دفع</button> <button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button> <button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></td></tr>`}).join('');
+  return `<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${fnum(r.own)}</td><td>${fnum(r.sh)}</td><td>${fnum(r.op)}</td><td>${fnum(r.tot)}</td><td>${fnum(r.paid)}</td><td class="${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td><td><input id="pi${r.o.id}" type="number" placeholder="مبلغ"> <button class="g" onclick="payOff('${r.o.id}')">دفع</button> <button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button> <button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></td></tr>`}).join('');
  const cards=A.rows.map(r=>`<div class="ocard"><div class="ohd"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</span></div><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="ST='${r.o.id}';draw()">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div></div>`).join('');
  const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+S.gas+miscT();
  let st='';
  if(ST&&S.officers.find(o=>o.id==ST)){const r=A.rows.find(x=>x.o.id==ST),net=r.bal-dep(r.o);
   st=`<div class="card"><h2>تصفية ${esc(r.o.name)}</h2><p>حسابه الحالي: <b>${f(r.bal)}</b>، التأمين المدفوع: <b>${f(dep(r.o))}</b><br>الصافي: <b class="${net>0?'pay':'ref'}">${net>0?'يدفع '+f(net):net<0?'ياخد '+f(-net):'خالص'}</b></p><button class="g" onclick="delOff('${r.o.id}');ST=null;draw()">تمت التصفية، احذفه</button> <button class="g" onclick="ST=null;draw()">إغلاق</button></div>`}
  const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">النثريات: إجمالي ${f(A.TI)} ÷ ${A.por} وجبة = ${f(A.rate)} للوجبة، × عدد وجبات كل ضابط.${A.subT?' أكل مدعوم قديم '+f(A.subT)+' موزع بالتساوي.':''} التأمين خارج الحساب الشهري ومش بيتخصم منه.<br>إجمالي مصروفات الوجبات والغاز والنثريات: ${f(exp)}.</p></div>`;
- const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
- <tr class="t"><td>الإجمالي</td><td></td><td>${f(T.own)}</td><td></td><td>${f(T.op)}</td><td>${f(T.tot)}</td><td>${f(T.paid)}</td><td>${f(T.bal)}</td><td></td></tr></table></div></div>`;
+ const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
+ <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
  const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(nm(p.o))}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
  return `${sum}${accV=='table'?table:cards}${st}${rpCard()}${bulkCard()}${pays}`;
 }
