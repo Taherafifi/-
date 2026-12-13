@@ -522,11 +522,11 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 </main>
 <script>
 const DISHES=[["فول وطعمية وسلطة (فطار)",20],["فطير مشلتت + عسل وجبنة",40],["كشري",25],["مكرونة بشاميل",45],["فراخ مشوية + رز + سلطة",70],["ملوخية + فراخ + رز",60],["محشي ورق عنب وكرنب",65],["كفتة + رز + طحينة",95],["سمك مقلي + رز + سلطة",90],["لحمة بالخضار + رز",120]];
-const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pays:[],open:{},buys:[],sp:[],used:{},adj:{},cash0:0,per:0,hand:[],hv:[],inchg:'',count:'',iss:[],usedI:{},adjI:{},arch:[],plan:{},mst:{},mrem:{},leaves:[],waste:[],log:[],months:[],undo:[],sup:{},att:{},week:{},wiz:{},cl:[],eq:[],simple:false,tourDone:false,tourOn:false,trash:[],hlist:[],short:[],hck:{},sent:{},bkAt:0,bkDays:3,bkSnz:'',editM:null,dishes:DISHES.map(([n,c])=>({n,c})),pre:null});
+const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pays:[],open:{},buys:[],sp:[],used:{},adj:{},cash0:0,per:0,hand:[],hv:[],ost:[],ob:0,inchg:'',count:'',iss:[],usedI:{},adjI:{},arch:[],plan:{},mst:{},mrem:{},leaves:[],waste:[],log:[],months:[],undo:[],sup:{},att:{},week:{},wiz:{},cl:[],eq:[],simple:false,tourDone:false,tourOn:false,trash:[],hlist:[],short:[],hck:{},sent:{},bkAt:0,bkDays:3,bkSnz:'',editM:null,dishes:DISHES.map(([n,c])=>({n,c})),pre:null});
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -558,7 +558,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand][view]();
+ $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -568,7 +568,7 @@ function draw0(){
 }
 /* ---------- حسابات مشتركة ---------- */
 function miscT(){return S.misc+miscUsed()}
-function prices(){const m={},bu={};S.buys.forEach(b=>{if(b.k=='m'||b.k==='gas')return;bu[b.item]=bu[b.item]||b.unit;const q=convQ(b.qty,b.unit,bu[b.item]);m[b.item]={u:b.total/q,c:b.cnt?b.total/b.cnt:0,unit:bu[b.item]}});const KK=stock();Object.keys(m).forEach(k=>{const s=KK[k];if(s&&s.lots&&s.lots.length){m[k].u=s.lots[0].c;if(s.ratio)m[k].c=s.lots[0].c/s.ratio}});return m}
+function prices(){const m={},bu={};(S.ost||[]).forEach(o=>{m[o.n]={u:o.uv,c:o.uv,unit:o.u}});S.buys.forEach(b=>{if(b.k=='m'||b.k==='gas')return;bu[b.item]=bu[b.item]||b.unit;const q=convQ(b.qty,b.unit,bu[b.item]);m[b.item]={u:b.total/q,c:b.cnt?b.total/b.cnt:0,unit:bu[b.item]}});const KK=stock();Object.keys(m).forEach(k=>{const s=KK[k];if(s&&s.lots&&s.lots.length){m[k].u=s.lots[0].c;if(s.ratio)m[k].c=s.lots[0].c/s.ratio}});return m}
 function debts(){const m={};S.buys.forEach(b=>{if(b.who)m[b.who]=(m[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>m[s.who]=(m[s.who]||0)-s.a);return m}
 const portions=m=>(m.eaters||[]).length+((m.g&&m.g.n)||0);
 const phOf=m=>m.sub?0:m.total/Math.max(1,portions(m));
@@ -1160,6 +1160,7 @@ function adjIss(i){const k=window.SI[i],a=$('aj'+i).value;if(a==='')return;S.adj
 /* ---------- المخزون ---------- */
 function stock(){
  const m={},bl={};let ix=0;
+ (S.ost||[]).forEach(o=>{const s=m[o.n]=m[o.n]||{item:o.n,unit:o.u,q:0,ppu:0,ratio:0},q=o.q;s.q+=q;s.ppu=o.uv;(bl[o.n]=bl[o.n]||[]).push({d:o.d||'',i:ix++,q,c:o.uv})});
  S.buys.forEach(b=>{if(b.k=='m'||b.k==='gas')return;const s=m[b.item]=m[b.item]||{item:b.item,unit:b.unit,q:0,ppu:0,ratio:0},q=convQ(b.qty,b.unit,s.unit);s.q+=q;s.ppu=b.total/q;if(b.cnt)s.ratio=b.cnt/q;(bl[b.item]=bl[b.item]||[]).push({d:b.d||'',i:ix++,q,c:b.total/q})});
  const u={};Object.keys(S.used).forEach(k=>u[k]=S.used[k]);
  S.meals.forEach(mm=>(mm.ings||[]).forEach(x=>{if(x.s!='i')u[x.n]=(u[x.n]||0)+(x.use!==undefined?x.use:x.q)}));
@@ -1201,8 +1202,8 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;S.a
 function recon(){
  const A=acc(),K=stock(),D=debts();
  const base=depT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
- return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+Math.max(0,S.fee-dep(o)),0),base,sv,mv,gasRemaining:gasBalance(),owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree()};
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+Math.max(0,S.fee-dep(o)),0),base,sv,mv,gasRemaining:gasBalance(),owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
 function commitCashCount(raw){
  const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
@@ -1561,7 +1562,7 @@ function signMonth(n){const e=(S.months||[]).find(m=>m.n==n),a=$('sga').value.tr
 function unsign(n){if(window.USG!==n){window.USG=n;draw();return}window.USG=null;const e=(S.months||[]).find(m=>m.n==n);if(e){delete e.sign;S.log.push({t:Date.now(),u:S.inchg||'',a:'فك اعتماد الفترة '+(n+1)});save()}draw()}
 /* عهدة */
 const custList=()=>[...new Set((S.cl||[]).map(x=>x.who).concat((S.cl||[]).filter(x=>x.k=='tr').map(x=>x.to)).concat(S.buys.map(b=>b.cu).filter(Boolean)))].sort();
-function custData(w){const adv=(S.cl||[]).filter(x=>x.who==w&&x.k=='adv'),ret=(S.cl||[]).filter(x=>x.who==w&&x.k=='ret'),bs=S.buys.filter(b=>b.cu==w),trO=(S.cl||[]).filter(x=>x.who==w&&x.k=='tr'),trI=(S.cl||[]).filter(x=>x.to==w&&x.k=='tr'),wo=(S.cl||[]).filter(x=>x.who==w&&x.k=='wo'),a=adv.reduce((s,x)=>s+x.a,0),r=ret.reduce((s,x)=>s+x.a,0),sp=bs.reduce((s,b)=>s+b.paid,0),to=trO.reduce((s,x)=>s+x.a,0),ti=trI.reduce((s,x)=>s+x.a,0),wr=wo.reduce((s,x)=>s+x.a,0);return {w,adv,ret,bs,trO,trI,wo,a,r,s:sp,bal:a-r-sp-to+ti-wr}}
+function custData(w){const adv=(S.cl||[]).filter(x=>x.who==w&&x.k=='adv'),ret=(S.cl||[]).filter(x=>x.who==w&&x.k=='ret'),bs=S.buys.filter(b=>b.cu==w),trO=(S.cl||[]).filter(x=>x.who==w&&x.k=='tr'),trI=(S.cl||[]).filter(x=>x.to==w&&x.k=='tr'),wo=(S.cl||[]).filter(x=>x.who==w&&x.k=='wo'),oa=(S.cl||[]).filter(x=>x.who==w&&x.k=='oadv'),a=adv.reduce((s,x)=>s+x.a,0),r=ret.reduce((s,x)=>s+x.a,0),sp=bs.reduce((s,b)=>s+b.paid,0),to=trO.reduce((s,x)=>s+x.a,0),ti=trI.reduce((s,x)=>s+x.a,0),wr=wo.reduce((s,x)=>s+x.a,0),or=oa.reduce((s,x)=>s+x.a,0);return {w,adv,ret,bs,trO,trI,wo,oa,a,r,s:sp,bal:a-r-sp-to+ti-wr+or}}
 const custHeld=()=>custList().reduce((a,w)=>a+custData(w).bal,0);
 function addCust(){const w=$('cuw').value.trim(),a=num($('cua').value);if(!w||!a){$('cum').textContent='اكتب المستلم والمبلغ';return}S.cl.push({id:uid(),k:'adv',who:w,a,d:todayStr(),note:$('cun').value.trim(),p:S.per});logIt('عهدة '+w+' '+f(a));save();draw()}
 function retCust(i,all){const w=custList()[i],d=custData(w),a=all?d.bal:num($('cur'+i).value);if(!w||!(a>0))return;S.cl.push({id:uid(),k:'ret',who:w,a,d:todayStr(),p:S.per});logIt('رجّع '+w+' عهدة '+f(a));save();draw()}
@@ -1848,7 +1849,79 @@ function vguide(){
  ${L.length?L.map(g=>`<details><summary>${g.t}</summary>${g.b}</details>`).join(''):'<div class="card"><p class="mu">مفيش نتائج.</p></div>'}`;
 }
 /* المزيد */
-const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام',23:'سجل التعديلات',24:'الموردين والمستحقات والعهد',26:'حساب الأشخاص: فلوس معاهم وبضاعة عليهم وحسابهم',27:'تسليم ميس من شخص لشخص أو للخزنة'};
+const TABD={0:'الضباط والإجازات والتأمين',1:'المشتريات',2:'الصرف (أكل من غير فلوس)',3:'المخزون والهالك وتاريخ الأسعار',4:'تسجيل وجبة',5:'جدول الوجبات والمنيو الأسبوعي',6:'الحساب وكشوف الضباط',7:'التسليم والتسلم',8:'اقتراحات الشيف',9:'النثريات',10:'الإعدادات والنسخ الاحتياطي',11:'الرئيسية',12:'الأرشيف وتقارير الشهور',13:'معالج قفل الشهر',14:'التحصيل الجماعي',15:'مهمات الميس',16:'دليل الاستخدام',18:'فحص الجهاز',19:'كل حركات الخزنة برصيد بعد كل حركة',20:'جرد المخزون صنف بصنف مع تقرير الفروق',21:'استرجاع المحذوفات (٣٠ يوم)',22:'مراجعة الأرقام',23:'سجل التعديلات',24:'الموردين والمستحقات والعهد',26:'حساب الأشخاص: فلوس معاهم وبضاعة عليهم وحسابهم',28:'رصيد البداية: كاش وبضاعة وفلوس في إيد ناس وعجز موجود',27:'تسليم ميس من شخص لشخص أو للخزنة'};
+/* ---------- رصيد البداية ---------- */
+function oTotals(){
+ const sv=(S.ost||[]).reduce((a,o)=>a+o.q*o.uv,0);
+ const ch=(S.cl||[]).filter(x=>x.k=='oadv').reduce((a,x)=>a+x.a,0);
+ const sh=(S.short||[]).filter(x=>x.op).reduce((a,x)=>a+shRem(x),0);
+ return {sv:Math.round(sv*100)/100,ch:Math.round(ch*100)/100,sh:Math.round(sh*100)/100};
+}
+function openingLocked(){return !!(S.meals.length||S.pays.length||S.buys.length||S.sp.length||(S.hv||[]).length||(S.short||[]).some(x=>!x.op))}
+function addOst(){
+ const n=($('on').value||'').trim(),u=($('ou').value||'').trim()||'وحدة',q=num($('oq').value),v=num($('ov').value);
+ if(!n||!q||!v)return msg('اكتب الصنف والكمية وقيمة الوحدة');
+ S.ost=S.ost||[];S.ost.push({id:uid(),n,u,q,v:Math.round(v*100)/100,d:($('od').value||todayStr()),uv:Math.round(v*100)/100});
+ logIt('بضاعة أول المدة: '+n+' '+q+' '+u+' بقيمة '+f(q*v));save();draw();
+}
+function delOst(i){const o=(S.ost||[])[i];if(!o)return;S.ost.splice(i,1);logIt('حذف بضاعة أول المدة '+o.n);save();draw()}
+function addOcust(){
+ const w=($('ocw').value||'').trim(),a=num($('oca').value);
+ if(!w||!a)return msg('اكتب الاسم والمبلغ');
+ S.cl=S.cl||[];S.cl.push({id:uid(),k:'oadv',who:w,a,d:($('ocd').value||todayStr()),note:'فلوس كانت في إيده قبل البرنامج',p:S.per});
+ logIt('فلوس أول المدة مع '+w+': '+f(a));save();draw();
+}
+function addOshort(){
+ const w=($('osw').value||'').trim(),k=$('osk').value,reason=($('osr').value||'').trim();
+ if(!w)return msg('اكتب الاسم');
+ if(!reason)return msg('اكتب سبب العجز');
+ S.short=S.short||[];
+ if(k=='cash'){
+  const a=num($('osa').value);if(!a)return msg('اكتب المبلغ');
+  S.short.push({id:uid(),d:($('osd').value||todayStr()),per:S.per,from:w,to:'',kind:'cash',items:[],total:Math.round(a*100)/100,pays:[],got:[],reason,op:true});
+  logIt('عجز أول المدة (كاش) على '+w+': '+f(a));save();draw();return;
+ }
+ const n=($('osn').value||'').trim(),u=($('osu').value||'').trim()||'وحدة',q=num($('osq').value),uv=num($('osv').value);
+ if(!n||!q||!uv)return msg('اكتب الصنف والكمية وقيمة الوحدة');
+ const tot=Math.round(q*uv*100)/100;
+ S.short.push({id:uid(),d:($('osd').value||todayStr()),per:S.per,from:w,to:'',kind:'inv',items:[{n,u,e:q,a:0,v:tot}],total:tot,pays:[],got:[],reason,op:true});
+ logIt('عجز أول المدة (بضاعة) على '+w+': '+n+' '+q+' بقيمة '+f(tot));save();draw();
+}
+function fixOpening(){
+ const rc=recon();
+ S.ob=Math.round((S.cash0+rc.sv+rc.ch+rc.so-rc.base)*100)/100;
+ logIt('تثبيت رصيد البداية: '+f(S.ob));save();toast('تم تثبيت رصيد البداية ✓');
+}
+function vopen(){
+ const T=oTotals(),rc=recon(),lock=openingLocked();
+ const diff=Math.round((rc.exp-rc.led)*100)/100,ok=Math.abs(diff)<0.5;
+ return `<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والفلوس اللي في إيد الناس، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p>
+ <div class='sb ${ok?'ref':'pay'}'>${ok?'✓ الخزنة ومعادلة التقفيل متطابقين':'⚠ في فرق '+f(diff)+' جنيه بين الخزنة والمعادلة'}</div></div>
+ <div class='card'><h2>١. الكاش اللي في الخزنة دلوقتي</h2><label class='f'>المبلغ الموجود فعلاً في الخزنة</label><input id='ocash' type='number' value='${S.cash0}' onchange='S.cash0=num(this.value);save();draw()'><p class='mu'>ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.</p></div>
+ <div class='card'><h2>٢. بضاعة في المخزن (${(S.ost||[]).length})</h2><p class='mu'>اللي موجود فعلاً في المخزن بكميته وقيمة الوحدة. مش بيتسجل مشتريات ولا صرف.</p>
+ ${(S.ost||[]).length?`<div class='tw'><table><tr><th>الصنف</th><th>الكمية</th><th>قيمة الوحدة</th><th>القيمة</th><th></th></tr>${S.ost.map((o,i)=>`<tr><td>${esc(o.n)}</td><td>${f(o.q)} ${esc(o.u)}</td><td>${f(o.uv)}</td><td>${f(o.q*o.uv)}</td><td><button class='g' onclick='delOst(${i})'>حذف</button></td></tr>`).join('')}<tr class='t'><td>الإجمالي</td><td></td><td></td><td>${f(T.sv)}</td><td></td></tr></table></div>`:''}
+ <div class='row'><div><label class='f'>الصنف</label><input id='on' list='onl'><datalist id='onl'>${(S.ost||[]).map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist></div><div><label class='f'>الوحدة</label><input id='ou' placeholder='كيلو'></div></div>
+ <div class='row'><div><label class='f'>الكمية</label><input id='oq' type='number'></div><div><label class='f'>قيمة الوحدة</label><input id='ov' type='number'></div></div>
+ <div class='row'><div><label class='f'>التاريخ</label><input id='od' type='date' value='${todayStr()}'></div></div>
+ <div id='msg' class='pay'></div><button class='b' onclick='addOst()'>إضافة بضاعة</button></div>
+ <div class='card'><h2>٣. فلوس في إيد ناس (${(S.cl||[]).filter(x=>x.k=='oadv').length})</h2><p class='mu'>فلوس كانت مع حد قبل البرنامج. مش بتتحسب استلام عهدة جديد ولا حركة في الخزنة.</p>
+ ${(S.cl||[]).filter(x=>x.k=='oadv').length?`<div class='tw'><table><tr><th>الاسم</th><th>المبلغ</th><th>التاريخ</th></tr>${(S.cl||[]).filter(x=>x.k=='oadv').map(x=>`<tr><td>${esc(x.who)}</td><td>${f(x.a)}</td><td>${esc(x.d||'')}</td></tr>`).join('')}<tr class='t'><td>الإجمالي</td><td>${f(T.ch)}</td><td></td></tr></table></div>`:''}
+ <div class='row'><div><label class='f'>الاسم</label><input id='ocw'></div><div><label class='f'>المبلغ</label><input id='oca' type='number'></div></div>
+ <div class='row'><div><label class='f'>التاريخ</label><input id='ocd' type='date' value='${todayStr()}'></div></div>
+ <button class='b' onclick='addOcust()'>إضافة</button></div>
+ <div class='card'><h2>٤. عجز موجود من قبل (${(S.short||[]).filter(x=>x.op).length})</h2><p class='mu'>لو حد ناقصه كاش أو بضاعة من قبل البرنامج، سجّلها هنا بتمنها وسببها.</p>
+ ${(S.short||[]).filter(x=>x.op).length?`<div class='tw'><table><tr><th>الاسم</th><th>النوع</th><th>المتبقي</th><th>السبب</th></tr>${(S.short||[]).filter(x=>x.op).map(x=>`<tr><td>${esc(x.from)}</td><td>${(x.kind||'inv')=='cash'?'كاش':'بضاعة'+(x.items&&x.items[0]?' ('+esc(x.items[0].n)+' '+f(x.items[0].e)+' '+esc(x.items[0].u)+')':'')}</td><td class='pay'>${f(shRem(x))}</td><td>${esc(x.reason||'')}</td></tr>`).join('')}<tr class='t'><td>الإجمالي</td><td></td><td>${f(T.sh)}</td><td></td></tr></table></div>`:''}
+ <div class='row'><div><label class='f'>الاسم</label><input id='osw'></div><div><label class='f'>النوع</label><select id='osk' onchange='window.OSK=this.value;draw()'><option value='cash' ${window.OSK!='inv'?'selected':''}>كاش</option><option value='inv' ${window.OSK=='inv'?'selected':''}>بضاعة</option></select></div></div>
+ ${window.OSK=='inv'?`<div class='row'><div><label class='f'>الصنف</label><input id='osn'></div><div><label class='f'>الوحدة</label><input id='osu' placeholder='كيلو'></div></div><div class='row'><div><label class='f'>الكمية</label><input id='osq' type='number'></div><div><label class='f'>قيمة الوحدة</label><input id='osv' type='number'></div></div>`:`<div class='row'><div><label class='f'>المبلغ</label><input id='osa' type='number'></div></div>`}
+ <div class='row'><div><label class='f'>السبب</label><input id='osr' placeholder='مثال: نقص جرد قبل البرنامج'></div><div><label class='f'>التاريخ</label><input id='osd' type='date' value='${todayStr()}'></div></div>
+ <button class='b' onclick='addOshort()'>إضافة عجز</button></div>
+ <div class='card'><h2>٥. المطابقة</h2>
+ <div class='tw'><table><tr><td>كاش في الخزنة</td><td>${f(S.cash0)}</td></tr><tr><td>بضاعة في المخزن</td><td>${f(T.sv)}</td></tr><tr><td>فلوس في إيد ناس</td><td>${f(T.ch)}</td></tr><tr><td>عجز موجود من قبل</td><td>${f(T.sh)}</td></tr><tr class='t'><td>إجمالي أصول البداية</td><td>${f(Math.round((S.cash0+T.sv+T.ch+T.sh)*100)/100)}</td></tr></table></div>
+ <p class='mu'>أساسي الميس (تأمينات الضباط) ${f(rc.base)}، ورصيد البداية المسجّل ${f(S.ob||0)}. الفرق بين الخزنة والمعادلة دلوقتي: <b class='${ok?'ref':'pay'}'>${f(diff)}</b>.</p>
+ ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`}
+ <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن التأمينات مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p></div>`;
+}
+
 /* ---------- حساب الأشخاص + تسليم ميس ---------- */
 const personList=()=>[...new Set(S.officers.map(o=>o.name).concat(custList()).concat((S.hv||[]).flatMap(h=>[h.from,h.to])).concat((S.short||[]).flatMap(x=>[x.from,x.to])).filter(Boolean))].filter(x=>x&&x!='الخزنة').sort();
 const shortOf=(w,kind)=>Math.round((S.short||[]).filter(x=>(x.from==w)&&((x.kind||'inv')==kind)).reduce((a,x)=>a+shRem(x),0)*100)/100;
@@ -1955,7 +2028,7 @@ function vmore(){
  ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
- ${grp('الضباط والتسليم',row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
+ ${grp('الضباط والتسليم',row(28,'spark','t')+row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
  ${grp('البيانات',row(23,'doc','i')+row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b'))}
  <section class="sec"><div class="grp"><div class="lr link" onclick="setSimple(${!S.simple})"><span class="rl">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</span><span class="rv">${S.simple?'مبسّط':'كامل'}</span></div></div><p class="gf">${S.simple?'الوضع المبسّط شغال: الأساسي بس ظاهر.':'الوضع الكامل: كل الأقسام ظاهرة.'}</p></section>`;
 }
@@ -2026,9 +2099,13 @@ function auditMisc(){
  return {used,remV};
 }
 function auditStock(src){
- const list=src=='b'?S.buys:S.iss,usedB=src=='b'?S.used:S.usedI,adj=src=='b'?S.adj:S.adjI,m={};
- list.forEach(b=>{if(b.k=='m'||b.k==='gas')return;const s=m[b.item]=m[b.item]||{unit:b.unit,q:0,ppu:0},q=convQ(b.qty,b.unit,s.unit);s.q+=q;if(src=='b')s.ppu=b.total/q});
+ const list=src=='b'?S.buys:S.iss,usedB=src=='b'?S.used:S.usedI,adj=src=='b'?S.adj:S.adjI,m={},lots={};
+ if(src=='b')(S.ost||[]).forEach((o,i)=>{const s=m[o.n]=m[o.n]||{unit:o.u,q:0,ppu:0},q=o.q;s.q+=q;(lots[o.n]=lots[o.n]||[]).push({d:o.d||'',i,q,c:o.uv})});
+ list.forEach((b,i)=>{if(b.k=='m'||b.k==='gas')return;const s=m[b.item]=m[b.item]||{unit:b.unit,q:0,ppu:0},q=convQ(b.qty,b.unit,s.unit);s.q+=q;if(src=='b'){s.ppu=b.total/q;(lots[b.item]=lots[b.item]||[]).push({d:b.d||'',i:1e6+i,q,c:b.total/q})}});
  Object.keys(m).forEach(k=>{let u=usedB[k]||0;S.meals.forEach(mm=>(mm.ings||[]).forEach(x=>{if(x.n==k&&(src=='i'?x.s=='i':x.s!='i'))u+=(x.use!==undefined?x.use:x.q)}));(S.waste||[]).forEach(w=>{if(w.src==src&&w.item==k)u+=w.qty});m[k].q=m[k].q-u+(adj[k]||0)});
+ if(src=='b')Object.keys(m).forEach(k=>{const L=(lots[k]||[]).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i);let cons=L.reduce((a,x)=>a+x.q,0)-m[k].q,val=0;
+  for(const x of L){let q=x.q;if(cons>0){const t=Math.min(q,cons);q-=t;cons-=t}if(q>1e-9)val+=q*x.c}
+  if(cons<-1e-9)val+=(-cons)*m[k].ppu;m[k].ppu=m[k].q>1e-9?val/m[k].q:0;m[k].val=val});
  return m;
 }
 function auditAcc(){
@@ -2052,14 +2129,14 @@ function audit(){
  const D={};S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
  const payI=sum(Object.keys(D),k=>Math.max(0,D[k])),debtsA=debts(),payA=sum(Object.keys(debtsA),k=>Math.max(0,debtsA[k]));
  add('مستحقات الموردين',payA,payI);
- const cust=sum((S.cl||[]).filter(x=>x.k=='adv'||x.k=='ret'),x=>x.k=='adv'?x.a:-x.a)-sum((S.cl||[]).filter(x=>x.k=='wo'),x=>x.a)-sum(S.buys.filter(b=>b.cu),b=>b.paid);
+ const cust=sum((S.cl||[]).filter(x=>x.k=='adv'||x.k=='ret'),x=>x.k=='adv'?x.a:-x.a)+sum((S.cl||[]).filter(x=>x.k=='oadv'),x=>x.a)-sum((S.cl||[]).filter(x=>x.k=='wo'),x=>x.a)-sum(S.buys.filter(b=>b.cu),b=>b.paid);
  add('العهدة مع المسؤولين',custHeld(),cust);
  const dep=sum(S.officers,o=>o.dep!==undefined?o.dep:S.fee),SI=auditStock('b'),sv=sum(Object.keys(SI),k=>Math.max(0,SI[k].q)*SI[k].ppu),loss=sum((S.waste||[]).filter(w=>w.mode=='l'),w=>w.v);
  S.officers.forEach(o=>{const dp=Math.max(0,(o.dep!==undefined?o.dep:S.fee)||0);if(dp<=0.005)return;
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a);
   if(dp>pd+0.005){const x=add('تأمين '+o.name+' مقابل المتحصل منه',dp,pd,'التأمين المسجل '+f(dp)+' جنيه والمتحصل منه '+f(pd)+': سجّل الباقي كدفعة أو كرصيد افتتاحي');x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر');
- add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed());
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed()+(S.ob||0));
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -2082,7 +2159,7 @@ function ledgerRows(){
  rows.push({d:'',t:'رصيد افتتاحي (مرحّل)',i:S.cash0,o:0,k:-1});
  S.pays.forEach(p=>rows.push({d:p.d||'',t:'دفعة من '+nm(p.o)+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''),i:p.a,o:0,k:1}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' — '+m.name,i:m.g.n*phOf(m),o:0,k:1}));
- (S.cl||[]).filter(x=>(x.p||0)==P&&x.k!='tr'&&x.k!='wo').forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1}));
+ (S.cl||[]).filter(x=>(x.p||0)==P&&(x.k=='adv'||x.k=='ret')).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1}));
