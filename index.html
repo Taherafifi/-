@@ -1566,6 +1566,32 @@ function gapEvents(){
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>ev.push({a:s.a,d:'out',t:'سداد لـ '+s.who+' بتاريخ '+(s.d||''),k:'s|'+s.who+'|'+s.a+'|'+s.d}));
  return ev.filter(e=>e.a>0.005);
 }
+function gapCauses(){
+ const out=[],ros=new Set(S.officers.map(o=>o.id));
+ const who=(m,id)=>{const i=(m.eaters||[]).indexOf(id);return (m.en&&m.en[i])||'ضابط مش في القايمة'};
+ const om=S.meals.filter(m=>(m.eaters||[]).some(id=>!ros.has(id)));
+ if(om.length)out.push({title:'وجبات محسوبة على ناس مش في قائمة الضباط ('+om.length+')',
+  rows:(function(){const L=om.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8).map(m=>({
+   t:esc(m.name)+' · '+esc(m.date||'بدون تاريخ'),
+   sub:'محسوبة على '+[...new Set((m.eaters||[]).filter(id=>!ros.has(id)).map(id=>esc(who(m,id))))].join('، ')+' · '+f(m.total+gasCost(m))+' جنيه',
+   act:"editMeal('"+m.id+"')"}));
+   if(om.length>L.length)L.push({t:'و'+(om.length-L.length)+' وجبة كمان',sub:'افتح سجل الوجبات',act:'go(4)'});return L})()});
+ const op=S.pays.filter(p=>!ros.has(p.o));
+ if(op.length)out.push({title:'دفعات مسجّلة من ناس مش في قائمة الضباط ('+op.length+')',
+  rows:(function(){const L=op.slice(-8).reverse().map(p=>({t:f(p.a)+' جنيه من ضابط مش في القايمة',sub:esc(p.d||''),act:'go(0)'}));
+   if(op.length>L.length)L.push({t:'و'+(op.length-L.length)+' دفعة كمان',sub:'افتح تبويب الضباط',act:'go(0)'});return L})()});
+ const ov=[];
+ supList().forEach((k,i)=>{let d=null;try{d=supData(k)}catch(e){}if(d&&d.rem<-0.005)ov.push({k,i,v:-d.rem})});
+ if(ov.length)out.push({title:'موردين اتدفع لهم أكتر من المستحق ('+ov.length+')',
+  rows:(function(){const L=ov.slice(0,8).map(x=>({t:esc(x.k),sub:'مدفوع زيادة '+f(x.v)+' جنيه',act:'stmtSup('+x.i+')'}));
+   if(ov.length>L.length)L.push({t:'و'+(ov.length-L.length)+' مورد كمان',sub:'افتح الموردين والعهد',act:'go(24)'});return L})()});
+ const neg=[];
+ [['b',stock()],['i',stockI()]].forEach(function(z){const kk=z[0],Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)neg.push({k:k,i:kk=='i',q:Z[k].q,u:Z[k].unit})})});
+ if(neg.length)out.push({title:'صرف على مخزون صفر أو أقل ('+neg.length+')',
+  rows:(function(){const L=neg.slice(0,8).map(x=>({t:esc(x.k)+(x.i?' (صرف)':''),sub:'الرصيد '+f(x.q)+' '+esc(x.u||''),act:'go(3)'}));
+   if(neg.length>L.length)L.push({t:'و'+(neg.length-L.length)+' صنف كمان',sub:'افتح المخزون',act:'go(3)'});return L})()});
+ return out;
+}
 function gapHtml(){
  const rc=recon(),parts=[];
  const ledD=S.officers.length&&(S.buys.length||S.pays.length)?rc.led-rc.exp:0;
@@ -1585,7 +1611,14 @@ function gapHtml(){
   parts.push(L.length?`<ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class='mu'>مفيش سبب واضح من المسجّل.</p>`);
   parts.push(`<p class='mu'>راجع كمان: عدّ الخزنة تاني، مشتريات نقدية نسيت تسجلها، دفعات ضباط ماخدتش، والرصيد الافتتاحي.</p>`);
  }
- if(Math.abs(ledD)>=0.5)parts.push(`<p>دفتر الخزنة مختلف عن معادلة التقفيل بـ ${f(ledD)}: غالباً الرصيد الافتتاحي (${f(S.cash0)}) مش مظبوط، المفروض حوالي ${f(S.cash0-ledD)}.</p>`);
+ if(Math.abs(ledD)>=0.5){
+  const C=gapCauses();
+  parts.push(`<div class='sb'><b class='${ledD>0?'ref':'pay'}'>${ledD>0?'زيادة':'عجز'} ${f(Math.abs(ledD))} جنيه</b> بين دفتر الخزنة (${f(rc.led)}) ومعادلة التقفيل (${f(rc.exp)}).</div>`);
+  if(C.length){
+   parts.push(`<p class='mu'>دي السجلات اللي بتعمل فرق زي ده. افتح أي واحد وظبّطه:</p>`);
+   C.forEach(sec=>{parts.push(`<h3 style='margin:10px 0 2px;font-size:14px'>${sec.title}</h3>`+sec.rows.map(r=>`<div class="lr link" onclick="${r.act}"><span class="rl">${r.t}<br><small>${r.sub}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`).join(''))});
+  }else parts.push(`<p class='mu'>مش قادر أحدد من السجلات اللي عملت الفرق. الفرق محتاج مراجعة يدوية للحركة.</p>`);
+ }
  return parts.length?`<div style='margin-top:10px'><h2>مساعد البحث عن العجز</h2>${parts.join('')}</div>`:'';
 }
 function gapCard(){const x=gapHtml();return x?`<div class='card'>${x}</div>`:''}
