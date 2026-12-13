@@ -550,7 +550,7 @@ const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pay
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -621,7 +621,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen][view]();
+ $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -2149,8 +2149,45 @@ function vmore(){
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
  ${grp('الضباط والتسليم',row(28,'spark','t')+row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
- ${grp('البيانات',row(23,'doc','i')+row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b'))}
+ ${grp('البيانات',row(23,'doc','i')+row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b')+row(29,'info','g'))}
  <section class="sec"><div class="grp"><div class="lr link" onclick="setSimple(${!S.simple})"><span class="rl">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</span><span class="rv">${S.simple?'مبسّط':'كامل'}</span></div></div><p class="gf">${S.simple?'الوضع المبسّط شغال: الأساسي بس ظاهر.':'الوضع الكامل: كل الأقسام ظاهرة.'}</p></section>`;
+}
+/* الخصوصية */
+function vpriv(){
+ const H=t=>`<h2 class="gh">${t}</h2>`;
+ const L=t=>`<p style="margin:0 0 8px">${t}</p>`;
+ return `<section class="sec"><div class="card"><h2>الخصوصية</h2><p class="mu" style="margin:0">باختصار: بيانات الميس بتاعتك، محفوظة في حساب الكتيبة وعلى التليفون، ومحدش بيشوفها غير اللي بيدخل بحساب الكتيبة.</p></div></section>
+ <section class="sec">${H('اللي بيتخزن')}<div class="card">
+  ${L('سجلات الميس: الوجبات والمشتريات والمخزون والخزنة والدفاتر وقفل الشهور.')}
+  ${L('أسماء الضباط وأرقام تليفوناتهم اللي بتتكتب في تاب الضباط.')}
+  ${L('سجل التعديلات: مين عمل إيه وامتى.')}
+ </div></section>
+ <section class="sec">${H('فين بتتخزن')}<div class="card">
+  ${L('في حساب الكتيبة على الإنترنت، عشان تفتح من أي تليفون وتتزامن.')}
+  ${L('وكمان على التليفون نفسه، عشان البرنامج يشتغل من غير نت.')}
+  ${L('صور الفواتير بتتخزن على التليفون بس، مش بتترفع على الإنترنت.')}
+ </div></section>
+ <section class="sec">${H('مين بيشوفها')}<div class="card">
+  ${L('اللي بيدخل بحساب الكتيبة.')}
+  ${L('الضابط بيدخل بحسابه ويشوف كشفه هو بس.')}
+  ${L('البرنامج مش بيعرض بيانات الكتيبة لأي حد برّا حسابها.')}
+ </div></section>
+ <section class="sec">${H('اللي مش بنعمله')}<div class="card">
+  ${L('مفيش إعلانات جوه البرنامج.')}
+  ${L('مفيش بيع بيانات ولا مشاركة مع أي حد برّه الكتيبة.')}
+ </div></section>
+ <section class="sec">${H('التنبيهات')}<div class="card">
+  ${L('لو شغّلت التنبيهات، التليفون بيتسجّل عند خدمة التنبيه عشان الإشعار يوصل. تقفلها في أي وقت من «اقفل التنبيهات».')}
+ </div></section>
+ <section class="sec">${H('مسح البيانات')}<div class="card">
+  ${L('مسؤول الميس يقدر يمسح كل حاجة من «تصفير البرنامج» في الإعدادات.')}
+  ${L('التصفير بيمسح: الضباط والوجبات والمشتريات والمخزون والخزنة والتسليمات والأرشيف، وكمان سجل التعديلات والتراجع وسلة المحذوفات والقرارات وطابور الإرسال.')}
+  ${L('بيتبقى حسابك والكتيبة والدعوات.')}
+  ${L('البرنامج بيحفظ نسخة على التليفون قبل التصفير، وتقدر ترجعها من الشريط اللي فوق.')}
+ </div></section>
+ <section class="sec">${H('لو عندك سؤال')}<div class="card">
+  ${L('اسأل اللي بيدير الميس، هو المسؤول عن البيانات.')}
+ </div></section>`;
 }
 /* سجل التعديلات، للقراءة فقط */
 let changeAuthor=null;
