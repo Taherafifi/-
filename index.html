@@ -1895,7 +1895,7 @@ function fixOpening(){
 function vopen(){
  const T=oTotals(),rc=recon(),lock=openingLocked();
  const diff=Math.round((rc.exp-rc.led)*100)/100,ok=Math.abs(diff)<0.5;
- return `<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والفلوس اللي في إيد الناس، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p>
+ const html=`<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والفلوس اللي في إيد الناس، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p>${lock?`<p class='pay' style='font-weight:600'>البداية اتقفلت بعد أول حركة، والخانات تحت للعرض بس.</p>`:''}
  <div class='sb ${ok?'ref':'pay'}'>${ok?'✓ الخزنة ومعادلة التقفيل متطابقين':'⚠ في فرق '+f(diff)+' جنيه بين الخزنة والمعادلة'}</div></div>
  <div class='card'><h2>١. الكاش اللي في الخزنة دلوقتي</h2><label class='f'>المبلغ الموجود فعلاً في الخزنة</label><input id='ocash' type='number' value='${S.cash0}' onchange='S.cash0=num(this.value);save();draw()'><p class='mu'>ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.</p></div>
  <div class='card'><h2>٢. بضاعة في المخزن (${(S.ost||[]).length})</h2><p class='mu'>اللي موجود فعلاً في المخزن بكميته وقيمة الوحدة. مش بيتسجل مشتريات ولا صرف.</p>
@@ -1920,6 +1920,8 @@ function vopen(){
  <p class='mu'>أساسي الميس (تأمينات الضباط) ${f(rc.base)}، ورصيد البداية المسجّل ${f(S.ob||0)}. الفرق بين الخزنة والمعادلة دلوقتي: <b class='${ok?'ref':'pay'}'>${f(diff)}</b>.</p>
  ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`}
  <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن التأمينات مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p></div>`;
+ if(!lock)return html;
+ return html.replace(/<(input|select|textarea) /g,'<$1 disabled ').replace(/onclick='(addOst|addOcust|addOshort|delOst|fixOpening)\([^)]*\)'/g,"onclick='void 0'");
 }
 
 /* ---------- حساب الأشخاص + تسليم ميس ---------- */
