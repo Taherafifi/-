@@ -153,6 +153,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 /* ---- جداول ---- */
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw table.aud td:nth-child(2),.tw table.aud td:nth-child(3),.tw table.aud td:nth-child(4){white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
 th,td{padding:8px 4px;border-bottom:.5px solid var(--sep);text-align:right;white-space:normal;word-break:break-word;font-variant-numeric:tabular-nums;vertical-align:top}
 th{color:var(--label2);font-weight:400;font-size:12px}
@@ -1394,6 +1395,18 @@ function alerts(){
  Object.keys(by).forEach(k=>{const base=by[k][0].unit,a=by[k].filter(b=>canConv(b.unit,base));if(a.length<2)return;const l=a[a.length-1],q=a[a.length-2],lu=l.total/convQ(l.qty,l.unit,base),pu=q.total/convQ(q.qty,q.unit,base);if(pu>0&&lu/pu>1.1)out.push({l:'warn',t:'سعر '+esc(k)+' زاد من '+f(pu)+' إلى '+f(lu)+' (+'+Math.round((lu/pu-1)*100)+'%)'})});
  return out;
 }
+function gapExplain(){
+ const out=[],P0=S.per||0;
+ S.officers.forEach(o=>{const dp=Math.max(0,(o.dep!==undefined?o.dep:S.fee)||0);if(dp<=0.005)return;
+  const pd=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0);
+  if(pd<dp-0.005)out.push({amt:dp,t:'تأمين '+esc(o.name)+' متسجل '+f(dp)+' في بياناته ومفيش أي استلام ليه في الخزنة (المتحصل منه '+f(pd)+' بس)'})});
+ S.buys.forEach(b=>{if(!(b.paid>0.005)||b.cu)return;if((b.p||0)==P0)return;
+  out.push({amt:b.paid,t:'مشتريات '+esc(b.item)+' مدفوع منها '+f(b.paid)+' ومتحسبتش في خزنة الفترة دي (مسجلة على فترة تانية)'})});
+ S.buys.forEach(b=>{if(!b.cu||!(b.paid>0.005))return;
+  const had=(S.cl||[]).some(x=>x.who==b.cu&&x.k=='adv');
+  if(!had)out.push({amt:b.paid,t:'مشتريات '+esc(b.item)+' مدفوعة من عهدة '+esc(b.cu)+' ('+f(b.paid)+') ومفيش عهدة مستلمة باسمه'})});
+ return out;
+}
 function checks(){
  const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),add=(l,t)=>out.push({l,t});
  S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(m.date||'بدون تاريخ')+')';
@@ -1411,7 +1424,12 @@ function checks(){
  S.officers.forEach(o=>{if(!o.ph)add('warn','مفيش رقم تليفون لـ '+esc(o.name));if(dep(o)<S.fee)add('warn','تأمين '+esc(o.name)+' ناقص '+f(S.fee-dep(o)))});
  const rc=recon();
  if(rc.diff!==null&&Math.abs(rc.diff)>=0.5)add('bad',(rc.diff<0?'عجز ':'زيادة ')+f(Math.abs(rc.diff))+' في تقفيل الميس');
- else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5)add('warn','دفتر الخزنة ('+f(rc.led)+') مختلف عن المعادلة ('+f(rc.exp)+') بفرق '+f(rc.led-rc.exp)+': الأسباب اللي ليها سجلات في «مساعد البحث عن العجز»');
+ else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5){
+  const ex=gapExplain(),gap=Math.abs(rc.led-rc.exp);
+  add('warn','دفتر الخزنة ('+f(rc.led)+') مختلف عن معادلة التقفيل ('+f(rc.exp)+') بفرق '+f(gap));
+  if(ex.length)ex.forEach(x=>add('bad','الفرق '+f(gap)+': '+x.t));
+  else add('warn','السبب مش في البيانات: مفيش سجل بيشرح فرق '+f(gap)+'، محتاج مراجعة يدوية للحركة');
+ }
  return out;
 }
 function regToday(t){S.pre={n:'',c:'',d:todayStr(),t};go(4)}
@@ -1625,7 +1643,10 @@ function gapHtml(){
   if(C.length){
    parts.push(`<p class='mu'>دي السجلات اللي بتعمل فرق زي ده. افتح أي واحد وظبّطه:</p>`);
    C.forEach(sec=>{parts.push(`<h3 style='margin:10px 0 2px;font-size:14px'>${sec.title}</h3>`+sec.rows.map(r=>`<div class="lr link" onclick="${r.act}"><span class="rl">${r.t}<br><small>${r.sub}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`).join(''))});
-  }else parts.push(`<p class='mu'>مش قادر أحدد من السجلات اللي عملت الفرق. الفرق محتاج مراجعة يدوية للحركة.</p>`);
+  }else{
+   const depOnly=rc.base>0.005&&Math.abs(Math.abs(ledD)-rc.base)<0.5;
+   parts.push(`<p class='mu'>${depOnly?'الفرق كله تأمينات الضباط ('+f(rc.base)+') اللي معادلة التقفيل بتحسبها في الخزنة، ومفيش لها حركة مسجلة في دفتر الخزنة. سجّلها كرصيد افتتاحي أو كدفعة.':'مش قادر أحدد من السجلات اللي عملت الفرق. الفرق محتاج مراجعة يدوية للحركة.'}</p>`);
+  }
  }
  return parts.length?`<div style='margin-top:10px'><h2>مساعد البحث عن العجز</h2>${parts.join('')}</div>`:'';
 }
@@ -1671,7 +1692,13 @@ function auditFindings(){
  if((S.count===''||S.count===null||S.count===undefined)&&(S.meals.length||S.buys.length))
   add({sev:'warn',title:'مفيش عدّ خزنة مسجل، التقفيل ناقص',day:'',where:'التقفيل',who:'',amount:0,act:'go(22)'});
  const rc=recon(),ledD=S.officers.length&&(S.buys.length||S.pays.length)?rc.led-rc.exp:0;
- if(Math.abs(ledD)>=0.5)add({sev:'bad',title:'دفتر الخزنة مختلف عن معادلة التقفيل',day:'',where:'التقفيل',who:'',amount:Math.abs(ledD),act:'go(22)'});
+ S.officers.forEach(o=>{const dp=Math.max(0,(o.dep!==undefined?o.dep:S.fee)||0);if(dp<=0.005)return;
+  const pd=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0);
+  if(dp>pd+0.005)add({sev:'warn',title:'تأمين مسجل '+f(dp)+' والمتحصل منه '+f(pd)+' بس',day:'',where:'التأمين',who:o.name,amount:dp-pd,act:"stmtOff('"+o.id+"')"})});
+ if(Math.abs(ledD)>=0.5){
+  const why=(rc.base>0.005&&Math.abs(Math.abs(ledD)-rc.base)<0.5)?'، والفرق كله تأمينات الضباط ('+f(rc.base)+') ومفيش لها حركة في دفتر الخزنة':'';
+  add({sev:'bad',title:'دفتر الخزنة مختلف عن معادلة التقفيل'+why,day:'',where:'التقفيل',who:'',amount:Math.abs(ledD),act:'go(22)'});
+ }
  return F;
 }
 function gapAttribution(){
@@ -1907,14 +1934,18 @@ function audit(){
  add('إجمالي النثريات (التطبيق مقابل المراجعة)',A.TI,AA.TI);
  add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc),AA.por?AA.TI:0);
  [['b',stock()],['i',stockI()]].forEach(([src,K])=>{const I=auditStock(src),bad=Object.keys(I).filter(k=>!K[k]||Math.abs(K[k].q-I[k].q)>0.001),x=add('أرصدة '+(src=='b'?'المخزون':'الصرف')+' (المجموع)',sum(Object.keys(K),k=>K[k].q),sum(Object.keys(I),k=>I[k].q));if(bad.length){x.ok=false;x.det='اختلاف في: '+bad.join('، ')}});
- add('رصيد دفتر الخزنة = رصيد الخزنة',ledgerRows().slice(-1)[0].bal,cash());
+ add('فحص داخلي: رصيد دفتر الخزنة = دالة الخزنة',ledgerRows().slice(-1)[0].bal,cash());
  const D={};S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
  const payI=sum(Object.keys(D),k=>Math.max(0,D[k])),debtsA=debts(),payA=sum(Object.keys(debtsA),k=>Math.max(0,debtsA[k]));
  add('مستحقات الموردين',payA,payI);
  const cust=sum(S.cl||[],x=>x.k=='adv'?x.a:-x.a)-sum(S.buys.filter(b=>b.cu),b=>b.paid);
  add('العهدة مع المسؤولين',custHeld(),cust);
  const dep=sum(S.officers,o=>o.dep!==undefined?o.dep:S.fee),SI=auditStock('b'),sv=sum(Object.keys(SI),k=>Math.max(0,SI[k].q)*SI[k].ppu),loss=sum((S.waste||[]).filter(w=>w.mode=='l'),w=>w.v);
- add('الخزنة المتوقعة (معادلة التقفيل)',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust);
+ S.officers.forEach(o=>{const dp=Math.max(0,(o.dep!==undefined?o.dep:S.fee)||0);if(dp<=0.005)return;
+  const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a);
+  if(dp>pd+0.005){const x=add('تأمين '+o.name+' مقابل المتحصل منه',dp,pd,'التأمين المسجل '+f(dp)+' جنيه والمتحصل منه '+f(pd)+': سجّل الباقي كدفعة أو كرصيد افتتاحي');x.ok=false}});
+ add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر');
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust);
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -1926,7 +1957,7 @@ function vaudit(){
  const a=audit(),bad=a.rows.filter(x=>!x.ok);
  return `<div class='card'><h2>مراجعة الأرقام</h2><p class='mu'>بيراجع الأرقام من الأول ويقارنها باللي ظاهر لك. أي اختلاف معناه إن في تسجيلة غريبة أو خطأ في الحساب، وبيبان لك هنا.</p>
  <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}</div>
- <div class='tw'><table><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div></div>`;
+ <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div></div>`;
 }
 /* ---------- نمط الوجبات / دفتر الخزنة / جرد موجّه / حاسبة / صوت / سلة / بنود التسليم ---------- */
 const patOf=(o,t)=>!(o&&o.pat&&o.pat[t]===false);
