@@ -577,6 +577,11 @@ const shRem=x=>Math.max(0,x.total-(x.pays||[]).reduce((a,c)=>a+c.a,0));
 const shOwed=()=>(S.short||[]).reduce((a,x)=>a+shRem(x),0);
 const shIn=()=>shAll().filter(c=>c.p==S.per).reduce((a,c)=>a+c.a,0);
 const guestCash=()=>S.meals.filter(m=>m.g&&m.g.mode=='c').reduce((a,m)=>a+m.g.n*phOf(m),0);
+const guestFree=()=>S.meals.filter(m=>m.g&&m.g.mode=='f').reduce((a,m)=>a+m.g.n*phOf(m),0);
+const guestLine=m=>{const g=m.g||{};if(!g.n)return '';const amt=g.n*phOf(m),who=g.who?(' '+g.who):'',cnt='('+g.n+')';
+ if(g.mode=='o')return 'ضيف'+who+' '+cnt+' على '+(g.host?nm(g.host):'ضابط')+' — '+f(amt)+' على حسابه';
+ if(g.mode=='c')return 'ضيف'+who+' '+cnt+' دفع كاش '+f(amt)+' — دخلت الخزنة';
+ return 'ضيف'+who+' '+cnt+' لسه ما دفعش — '+f(amt)+' على الميس'};
 const onLeave=(id,d)=>(S.leaves||[]).some(l=>l.o==id&&l.from<=d&&d<=l.to);
 function logIt(t){S.log=S.log||[];S.log.push({t:Date.now(),u:S.inchg||'',a:t});if(S.log.length>600)S.log.splice(0,S.log.length-600);
  S.undo=S.undo||[];const top=S.undo[S.undo.length-1];
@@ -927,8 +932,10 @@ function v1(){
  </div><button type="button" class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
  <section class="sec"><details class="grp compactDetails" id="meal-guests" ${p.gn?'open':''}><summary class="lr"><span class="rl">الضيوف</span><span id="guest-count" class="rv"></span>${compactChevron}</summary><div style="padding:0 12px 8px">
   <div class="row"><div><label class="f">عدد الضيوف</label><input id="gn" type="number" value="${p.gn||0}" oninput="calc()"></div></div>
-  <div class="lr" style="padding:0;background:none"><span class="rl">الضيوف بيتحسبوا</span><select id="gm"><option value="o">على ضابط (المضيف)</option><option value="c">الضيف بيدفع كاش</option></select></div>
-  <div class="row"><div><label class="f">الضابط المضيف</label><select id="gh">${S.officers.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div></div>
+  <div class="row"><div><label class="f">اسم الضيف (اختياري)</label><input id="gw" list="gwl" placeholder="اسم الضيف لو عايز"><datalist id="gwl">${[...new Set(S.meals.map(m=>m.g&&m.g.who).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div>
+  <div class="lr" style="padding:0;background:none"><span class="rl">الضيوف بيتحسبوا</span><select id="gm" onchange="gmUi()"><option value="f">ضيف مش تابع لحد</option><option value="c">الضيف بيدفع كاش</option><option value="o">على ضابط (المضيف)</option></select></div>
+  <p id="gmnote" class="mu" style="margin:2px 0 6px">مش هيتحسب على أي ضابط. نصيبه من التكلفة على الميس، ومفيش فلوس داخلة الخزنة.</p>
+  <div class="row" id="ghrow" style="display:none"><div><label class="f">الضابط المضيف</label><select id="gh">${S.officers.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div></div>
  </div></details></section>
  <section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">وجبة مدعومة</span>${infoButton('meal-subsidy','ببلاش على اللي أكلها، وتكلفتها على كل الضباط.')}<input type="checkbox" id="msub" onchange="calc()"></div></div></section>
 
@@ -937,7 +944,7 @@ function v1(){
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
  <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
-  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' + '+m.g.n+' ضيف':''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="editMeal('${m.id}')">تعديل</button><button class="g" onclick="delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
+  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="editMeal('${m.id}')">تعديل</button><button class="g" onclick="delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
  </details></section>
  <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
@@ -965,6 +972,13 @@ function fill(el){
  calc();
 }
 const subOn=()=>{const e=document.getElementById('msub');return !!(e&&e.checked)};
+function gmUi(){
+ const sl=$('gm'),rw=$('ghrow'),nt=$('gmnote');if(!sl)return;
+ const v=sl.value;
+ if(rw)rw.style.display=v=='o'?'':'none';
+ if(nt)nt.textContent=v=='o'?'نصيب الضيف بيتحسب على الضابط المضيف.':v=='c'?'نصيب الضيف بيتحسب كاش داخل الخزنة، ومش على أي ضابط.':'مش هيتحسب على أي ضابط. نصيبه من التكلفة على الميس، ومفيش فلوس داخلة الخزنة.';
+ if(typeof calc=='function')calc();
+}
 function calc(){
  let t=0;document.querySelectorAll('.ir').forEach(r=>{const l=num(r.children[1].value)*num(r.children[2].value);r.children[5].children[0].textContent=r.children[4].value=='i'?'صرف':f(l);t+=l});
  if(!ings().length)t=num($('mc').value);
@@ -975,6 +989,7 @@ function calc(){
  $('guest-count').textContent=g?String(g):'';
  $('stock-warn').innerHTML=w.length?'تنبيه: المخزون مش كفاية من: '+w.join('، '):'';
  $('sum').innerHTML=`إجمالي تكلفة الوجبة: <b>${f(t)}</b> جنيه<br>`+(sub?`مدعومة: نصيب كل ضابط ${f(t/N)} جنيه (÷ ${N})`:n?`نصيب كل واحد من الـ ${n+g} (${n} ضابط${g?' + '+g+' ضيف':''}): <b>${f(t/(n+g))}</b> جنيه`:'اختار مين أكل')+(w.length?`<br><span class='pay'>تنبيه: المخزون مش كفاية من: ${w.join('، ')}</span>`:'');
+ {const gv=($('gm')||{}).value,gs=g?g*t/Math.max(1,n+g):0;if(gs>0.005&&!sub)$('sum').insertAdjacentHTML('beforeend','<br><span class="mu">'+(gv=='f'?'ضيوف مش تابعين لحد: '+f(gs)+' جنيه على الميس، مش على ضابط.':gv=='c'?'ضيوف بيدفعوا كاش: '+f(gs)+' جنيه بتدخل الخزنة.':'ضيوف على المضيف: '+f(gs)+' جنيه على حسابه.')+'</span>')}
  if(S.editM?.gasCents)$('sum').insertAdjacentHTML('beforeend','<br>غاز موزّع بالفعل: '+f(gasCost(S.editM))+' جنيه (مش بيتغيّر مع تعديل الأكل)');
  lotHints();
  if(typeof footUpd=='function')footUpd();
@@ -986,14 +1001,14 @@ function addMeal(){
  {const KK=stock(),off={},rows=[];let need2=false;
   I.forEach(x=>{if(x.s!='b'||x.b=='c'){rows.push({x});return}const o=off[x.n]||0,sg=fifoSegs(x.n,x.use,o,KK);off[x.n]=o+x.use;if(sg.length>1||(sg.length==1&&Math.abs(x.p-sg[0].c)>0.006))need2=true;rows.push({x,sg})});
   if(need2&&confirm('بعض المكونات سعرها مش على الدفعة الأقدم (أو الكمية بتعدّي الدفعة الأقدم).\nأسجّلها بالأقدم الأول (مقسّمة على الدفعات بأسعارها)؟\nموافق = بالأقدم الأول (الأدق للحسابات)\nإلغاء = كمّل بالسعر المكتوب')){const NI=[];rows.forEach(o=>{if(o.sg&&o.sg.length)o.sg.forEach(g=>NI.push({...o.x,q:g.q,p:Math.round(g.c*100)/100,use:g.q}));else NI.push(o.x)});I=NI;t=I.reduce((a,x)=>a+x.q*x.p,0)}}
- if(!e.length)return msg('اختار مين أكل');
+ if(!e.length&&!gn)return msg('اختار مين أكل، أو حدد عدد الضيوف');
  if(gn&&gm=='o'&&!gh)return msg('اختار الضابط المضيف');
  const ed=S.editM,c=gasActive(),settled=ed?.gasCents!=null,useGas=!!$('meal-gas')?.checked;
  if(settled&&($('md').value!==ed.date||e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))))return msg('غاز الوجبة اتوزّع. تقدر تعدّل تفاصيل الأكل، لكن التاريخ والحضور ثابتين.');
  if(!settled&&useGas&&(!c||c.settledPeriod===S.per))return msg('مفيش أنبوبة متاحة للوجبة دي.');
  if(!settled&&useGas&&$('md').value<c.date)return msg('تاريخ الوجبة قبل تسجيل الأنبوبة.');
  const gasFields=settled?{gasCylinder:ed.gasCylinder,gasCents:ed.gasCents,gasShares:ed.gasShares}:useGas?{gasCylinder:c.id}:{};
- const m={...gasFields,...((!ed&&c)||ed?.gasTracked?{gasTracked:true}:{}),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:''}:null};
+ const m={...gasFields,...((!ed&&c)||ed?.gasTracked?{gasTracked:true}:{}),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
  S.meals.push(m);S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
  logIt((ed?'تعديل':'تسجيل')+' وجبة '+m.name+' '+m.date+' ('+f(t)+' جنيه، '+e.length+' ضابط'+(gn?' + '+gn+' ضيف':'')+')');
  window.FLASH='تم '+(ed?'حفظ تعديل':'تسجيل')+' الوجبة ✓ ('+f(t)+' جنيه، '+f(phOf(m))+' للفرد)';save();draw();
@@ -1010,7 +1025,8 @@ function prefillMeal(m){
   r.children[1].value=x.q;r.children[3].value=x.b||'u';r.children[2].value=x.p;r.children[2].readOnly=(x.s=='i'||idx>=0)})}
  else{addRow();$('mc').value=m.total}
  document.querySelectorAll('.ea').forEach(c=>c.checked=m.eaters.includes(c.value));
- if(m.g){$('meal-guests').open=true;$('gn').value=m.g.n;$('gm').value=m.g.mode;if(m.g.host)$('gh').value=m.g.host}
+ if(m.g){$('meal-guests').open=true;$('gn').value=m.g.n;$('gm').value=m.g.mode;if(m.g.host)$('gh').value=m.g.host;if($('gw'))$('gw').value=m.g.who||''}
+ gmUi();
  {const sb=$('msub');if(sb)sb.checked=!!m.sub}
  calc();
 }
@@ -1045,7 +1061,7 @@ function det(x){
  const lines=I.map(i=>`<tr><td>${esc(i.n)}</td><td>${i.q}${i.b=='c'?' قطعة':''}</td><td>${i.s=='i'?'صرف':'مشتريات'}</td><td>${i.s=='i'?'بدون سعر':f(i.q*i.p)+' ('+f(i.p)+' للواحدة)'}</td></tr>`).join('');
  return `<b>${esc(x.n)}</b>، ${esc(TN[x.t]||'')} ${esc(x.d)}، <b>${esc(kind(m))}</b>
  ${I.length?`<div class='tw'><table><tr><th>الصنف</th><th>الكمية</th><th>المصدر</th><th>التكلفة</th></tr>${lines}</table></div>`:''}
- ${hasT?`<p>إجمالي التكلفة: <b>${f(m.total+gasCost(m))}</b> جنيه، ${m.sub?'مدعومة، موزعة على كل الضباط':'نصيب كل ضابط: <b>'+f(x.ph)+'</b> جنيه'+(m.g&&m.g.n?'، ضيوف '+m.g.n+(m.g.mode=='o'?' على '+esc(nm(m.g.host)):' كاش'):'')}</p>`:''}
+ ${hasT?`<p>إجمالي التكلفة: <b>${f(m.total+gasCost(m))}</b> جنيه، ${m.sub?'مدعومة، موزعة على كل الضباط':'نصيب كل ضابط: <b>'+f(x.ph)+'</b> جنيه'+(m.g&&m.g.n?'، '+esc(guestLine(m)):'')}</p>`:''}
  ${gasCost(m)?`<p>غاز الأنبوبة: ${f(gasCost(m))} جنيه · نصيب الغاز للضباط: ${(m.gasShares||[]).map(x=>esc(nm(x.id)||x.id)+' '+f(x.cents/100)).join('، ')}</p>`:''}
  <p class='mu'>الآكلين${m.sub?'':' ونصيب كل واحد'}: ${x.names.map(n=>esc(n)+(m.sub?'':' '+f(x.ph))).join('، ')||'-'}</p>
  <button class='g' onclick='selM(-1)'>إغلاق</button>`;
@@ -1185,8 +1201,8 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;S.a
 function recon(){
  const A=acc(),K=stock(),D=debts();
  const base=depT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
- return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+Math.max(0,S.fee-dep(o)),0),base,sv,mv,gasRemaining:gasBalance(),owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed()};
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+Math.max(0,S.fee-dep(o)),0),base,sv,mv,gasRemaining:gasBalance(),owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree()};
 }
 function commitCashCount(raw){
  const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
@@ -1203,6 +1219,7 @@ function rcHtml(r,inp){
  <tr><td>− نثريات مرحّلة (قيمة المتبقي)</td><td>${f(r.mv||0)}</td></tr>
  ${r.gasRemaining?`<tr><td>− باقي الأنبوبة (مرحّل)</td><td>${f(r.gasRemaining)}</td></tr>`:''}
  <tr><td>− هالك/تالف على الميس (خسارة)</td><td>${f(r.wl||0)}</td></tr>
+ ${(r.gf||0)>0.005?`<tr><td>− ضيوف مش تابعين لحد (على الميس)</td><td>${f(r.gf)}</td></tr>`:''}
  <tr><td>− عهدة مع المسؤولين (فلوس معاهم)</td><td>${f(r.ch||0)}</td></tr>
  ${(r.so||0)>0.005?`<tr><td>− عجز استلام مستحق على العساكر (نقص المخزون اللي لسه ما اتحصّلش)</td><td>${f(r.so)}</td></tr>`:''}
  <tr><td>− متبقي على الضباط (أكلهم + النثريات والغاز والمرحّل − المدفوع)</td><td>${f(r.owe)}</td></tr>
@@ -1223,7 +1240,7 @@ function offReport(c){
  const mrows=ms.map(m=>{const ph=phOf(m);
   const gasLine=m.gasCents>0?'غاز الأنبوبة: '+f(m.gasCents/100)+' جنيه':'';
   const ing=(m.ings||[]).map(i=>esc(i.n)+' '+i.q+(i.b=='c'?' قطعة':'')+(i.s=='i'?' (صرف)':' × '+f(i.p)+' = '+f(i.q*i.p))).join('<br>');
-  return `<tr><td>${esc(m.date)}</td><td>${esc(TN[m.t]||'')}</td><td><b>${esc(m.name)}</b><br>${m.sub?'مدعومة، موزعة على الكل':esc(kind(m))}</td><td>${[ing,gasLine].filter(Boolean).join('<br>')||'-'}</td><td>${f(m.total+gasCost(m))}</td><td>${m.eaters.length}${m.g&&m.g.n?' + '+m.g.n+' ضيف':''}</td><td><b>${f((m.sub?0:ph*(1+(m.g&&m.g.mode=='o'&&m.g.host==id?m.g.n:0)))+gasOfficer(m,id))}</b></td></tr>`}).join('');
+  return `<tr><td>${esc(m.date)}</td><td>${esc(TN[m.t]||'')}</td><td><b>${esc(m.name)}</b><br>${m.sub?'مدعومة، موزعة على الكل':esc(kind(m))}</td><td>${[ing,gasLine].filter(Boolean).join('<br>')||'-'}</td><td>${f(m.total+gasCost(m))}</td><td>${m.eaters.length}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</td><td><b>${f((m.sub?0:ph*(1+(m.g&&m.g.mode=='o'&&m.g.host==id?m.g.n:0)))+gasOfficer(m,id))}</b></td></tr>`}).join('');
  const inc=(c.inc||[]).map(x=>`<tr><td>${esc(x.item)}${x.src=='i'?' (صرف)':''}</td><td>${f(x.used)} ${esc(x.unit)}</td><td>${f(x.usedV)}</td></tr>`).join('');
  const pays=(c.pays||[]).map(p=>`<tr><td>${esc(p.d)}</td><td>${f(p.a)}</td></tr>`).join('');
  return `<h1>كشف حساب الميس، ${esc(c.name)}</h1>
@@ -1554,7 +1571,7 @@ function custStmt(w){
 }
 function custCard(){
  const ws=custList(),sel=window.CUV;
- return `<div class="card"><h2>العهدة</h2><p class="mu">مبلغ بيستلمه اللي بيشتري للميس. المشتريات اللي بتتسجل «تُدفع من عهدة فلان» بتتخصم من رصيده، وهو بيرجّع الباقي.</p>
+ return `<div class="card"><h2>العهدة</h2><p class="mu">مبلغ بيستلمه اللي بيشتري للميس. المشتريات اللي بتتسجل «تُدفع من عهدة فلان» بتتخصم من رصيده، وهو بيرجّع الباقي. المستلم مش لازم يكون ضابط، اكتب أي اسم.</p>
  <div class="row"><div><label class="f">المستلم</label><input id="cuw" list="cul"><datalist id="cul">${[...new Set(ws.concat(S.officers.map(o=>o.name)))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div><div><label class="f">المبلغ</label><input id="cua" type="number"></div></div>
  <label class="f">ملاحظة (اختياري)</label><input id="cun"><div id="cum" class="pay"></div><button class="b" onclick="addCust()">تسجيل استلام عهدة</button>
  ${ws.map((w,i)=>{const d=custData(w);return `<div class="li" style="flex-wrap:wrap"><span><b>${esc(w)}</b><br><span class="mu">استلم ${f(d.a)}، صرف ${f(d.s)}، رجّع ${f(d.r)}</span><br><b class="${d.bal<-0.005?'pay':''}">${d.bal>0.005?'الرصيد معاه '+f(d.bal):d.bal<-0.005?'الميس مديون له '+f(-d.bal):'العهدة خالصة'}</b></span>
@@ -1580,7 +1597,7 @@ function addPhTo(bid,inp){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk
 function gapEvents(){
  const ev=[],P=S.per;
  S.pays.forEach(p=>ev.push({a:p.a,d:'in',t:'دفعة من '+nm(p.o)+' بتاريخ '+p.d,k:'p|'+p.o+'|'+p.a+'|'+p.d}));
- S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>ev.push({a:m.g.n*phOf(m),d:'in',t:'كاش ضيوف وجبة '+m.name,k:''}));
+ S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>ev.push({a:m.g.n*phOf(m),d:'in',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' وجبة '+m.name,k:''}));
  (S.cl||[]).filter(x=>(x.p||0)==P).forEach(x=>ev.push({a:x.a,d:x.k=='adv'?'out':'in',t:(x.k=='adv'?'عهدة لـ ':'رجوع عهدة من ')+x.who,k:'c|'+x.k+'|'+x.who+'|'+x.a+'|'+x.d}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>ev.push({a:b.paid,d:'out',t:'مشتريات '+b.item+' (مدفوع) بتاريخ '+(b.d||''),k:'b|'+b.item+'|'+b.paid+'|'+b.d}));
  shAll().filter(c=>c.p==P).forEach(c=>ev.push({a:c.a,d:'in',t:'تحصيل عجز استلام من '+c.who+' بتاريخ '+(c.d||''),k:'sh|'+c.who+'|'+c.a+'|'+c.d}));
@@ -1750,6 +1767,7 @@ function vcoll(){
  const tot=rows.reduce((s,r)=>s+Math.max(0,r.bal),0);
  return `<div class='card'><h2>تحصيل جماعي</h2>${FC?`<div class='sb ref'>${FC}</div>`:''}
  <p class='mu'>اكتب اللي كل ضابط دفعه وسجّل الكل مرة واحدة. «كامل» بيملا خانته بالمتبقي عليه.</p>
+ <p class='mu'>الدفعة بتتخصم من حساب الضابط اللي في سطرها، عشان كده مفيش دفعة من غير ضابط: الفلوس بتقلل اللي عليه.</p>
  <div class='row'><div><label class='f'>تاريخ التحصيل</label><input id='cd' type='date' value='${todayStr()}'></div><div><label class='f'>إجمالي المتبقي على الضباط</label><div class='sb' style='margin:0'><b>${f(tot)}</b></div></div></div>
  ${rows.map(r=>`<div class='li' style='flex-wrap:wrap'><span><b>${esc(r.o.name)}</b><br><span class='${r.bal>0.005?'pay':'ref'} mu'>${r.bal>0.005?'عليه '+f(r.bal):r.bal<-0.005?'له '+f(-r.bal):'خالص'}</span></span><span style='display:flex;gap:6px'><input id='cl_${r.o.id}' type='number' placeholder='المبلغ' style='width:110px' oninput='collSum()'>${r.bal>0.005?`<button class='g' onclick='fillFull("${r.o.id}")'>كامل</button>`:''}</span></div>`).join('')}
  <div class='sb' id='cs'>إجمالي اللي هيتسجل: <b>0</b></div>
@@ -1930,7 +1948,7 @@ function audit(){
  const x1=add('مجموع المتبقي على الضباط',sum(A.rows,r=>r.bal),sum(AA.rows,r=>r.bal));
  const badO=A.rows.filter((r,i)=>!AA.rows[i]||Math.abs(r.bal-AA.rows[i].bal)>=0.01).map(r=>r.o.name);if(badO.length){x1.ok=false;x1.det='اختلاف عند: '+badO.join('، ')}
  const nm1=S.meals.filter(m=>!m.sub),per=m=>m.total/Math.max(1,(m.eaters||[]).length+((m.g&&m.g.n)||0));
- add('تكلفة الوجبات = اللي اتحسب على الضباط + كاش الضيوف',sum(nm1,m=>m.total)+sum(S.meals,gasCost),sum(AA.rows,r=>r.own)+sum(nm1.filter(m=>m.g&&m.g.mode=='c'),m=>m.g.n*per(m)),'لو فيه فرق: وجبة من غير آكلين أو ضيف على ضابط اتمسح');
+ add('تكلفة الوجبات = اللي اتحسب على الضباط + الضيوف',sum(nm1,m=>m.total)+sum(S.meals,gasCost),sum(AA.rows,r=>r.own)+sum(nm1.filter(m=>m.g&&(m.g.mode=='c'||m.g.mode=='f')),m=>m.g.n*per(m)),'لو فيه فرق: وجبة من غير آكلين أو ضيف على ضابط اتمسح');
  add('إجمالي النثريات (التطبيق مقابل المراجعة)',A.TI,AA.TI);
  add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc),AA.por?AA.TI:0);
  [['b',stock()],['i',stockI()]].forEach(([src,K])=>{const I=auditStock(src),bad=Object.keys(I).filter(k=>!K[k]||Math.abs(K[k].q-I[k].q)>0.001),x=add('أرصدة '+(src=='b'?'المخزون':'الصرف')+' (المجموع)',sum(Object.keys(K),k=>K[k].q),sum(Object.keys(I),k=>I[k].q));if(bad.length){x.ok=false;x.det='اختلاف في: '+bad.join('، ')}});
@@ -1945,7 +1963,7 @@ function audit(){
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a);
   if(dp>pd+0.005){const x=add('تأمين '+o.name+' مقابل المتحصل منه',dp,pd,'التأمين المسجل '+f(dp)+' جنيه والمتحصل منه '+f(pd)+': سجّل الباقي كدفعة أو كرصيد افتتاحي');x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر');
- add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust);
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,dep-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree());
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -1967,7 +1985,7 @@ function ledgerRows(){
  const P=S.per,rows=[];
  rows.push({d:'',t:'رصيد افتتاحي (مرحّل)',i:S.cash0,o:0,k:-1});
  S.pays.forEach(p=>rows.push({d:p.d||'',t:'دفعة من '+nm(p.o),i:p.a,o:0,k:1}));
- S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيوف: '+m.name,i:m.g.n*phOf(m),o:0,k:1}));
+ S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' — '+m.name,i:m.g.n*phOf(m),o:0,k:1}));
  (S.cl||[]).filter(x=>(x.p||0)==P).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2}));
