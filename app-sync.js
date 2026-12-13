@@ -288,13 +288,34 @@ const prDate=x=>new Date(x).toLocaleDateString('ar-EG');
 function prListHtml(){return PR.list.slice(0,10).map(x=>`<div class="li" style="flex-wrap:wrap"><span>${f(x.amount)} جنيه، ${PS[x.status]||''}${x.status=='confirmed'&&x.confirmed_amount!=x.amount?' ('+f(x.confirmed_amount)+')':''}<br><span class="mu">${prDate(x.created_at)}${x.decision_note?'، '+esc(x.decision_note):''}</span></span>${x.status=='pending'?`<button class="g" onclick="prCancel(${x.id})">إلغاء</button>`:''}</div>`).join('')||'<p class="mu">مفيش طلبات سداد لسه.</p>'}
 function prPaint(){const l=document.getElementById('prl');if(l)l.innerHTML=prListHtml()}
 function prCard(){const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null;setTimeout(()=>prLoad().then(prPaint),0);
-return `<div class="card"><h2>سداد</h2><p class="mu">${b===null?'':b>0?'المتبقي عليك: <b>'+f(b)+'</b> جنيه':b<0?'ليك عند الميس: <b>'+f(-b)+'</b> جنيه':'حسابك خالص ✓'}</p><label class="f">المبلغ اللي حوّلته (كله أو جزء)</label><input id="pra" type="number" inputmode="decimal" value="${b>0?b:''}"><label class="f">ملاحظة (اختياري)</label><input id="prn" maxlength="200"><label class="f">صورة إثبات التحويل (بتتمسح بعد ٧ أيام)</label><input id="prf" type="file" accept="image/*" onchange="prPick(this)"><img id="prv" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px"><div id="prm2" class="pay" style="margin:6px 0"></div><button class="b" id="prb" onclick="prSend()">إرسال للمسؤول</button><div id="prl" style="margin-top:12px"></div></div>`}
-async function prPick(i){const fl=i.files&&i.files[0];if(!fl)return;const m=document.getElementById('prm2');try{PR.img=await prImg(fl);const v=document.getElementById('prv');v.src=PR.img;v.style.display='block';m.textContent=''}catch(e){PR.img='';m.textContent='مقدرتش أقرأ الصورة'}}
+return `<div class="card"><h2>سداد</h2><p class="mu">${b===null?'':b>0?'المتبقي عليك: <b>'+f(b)+'</b> جنيه':b<0?'ليك عند الميس: <b>'+f(-b)+'</b> جنيه':'حسابك خالص ✓'}</p><label class="f">المبلغ اللي حوّلته (كله أو جزء)</label><input id="pra" type="number" inputmode="decimal" value="${b>0?b:''}"><label class="f">ملاحظة (اختياري)</label><input id="prn" maxlength="200"><label class="f">صورة إثبات التحويل (بتتمسح بعد ٧ أيام)</label><input id="prf" class="filein" type="file" accept="image/*" onchange="prPick(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('prf').click()">اختار صورة الإثبات</button><span id="prflbl" class="mu">مفيش صورة مختارة</span></div><img id="prv" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px"><div id="prm2" class="pay" style="margin:6px 0"></div><button class="b" id="prb" onclick="prSend()">إرسال للمسؤول</button><div id="prl" style="margin-top:12px"></div></div>`}
+async function prPick(i){const fl=i.files&&i.files[0];if(!fl)return;const m=document.getElementById('prm2'),L=document.getElementById('prflbl');try{PR.img=await prImg(fl);const v=document.getElementById('prv');v.src=PR.img;v.style.display='block';m.textContent='';if(L)L.textContent='صورة مختارة ✓'}catch(e){PR.img='';m.textContent='مقدرتش أقرأ الصورة';if(L)L.textContent='مفيش صورة مختارة'}}
 async function prSend(){const a=num(document.getElementById('pra').value),m=document.getElementById('prm2'),bt=document.getElementById('prb');if(!a){m.textContent='اكتب المبلغ';return}if(!PR.img){m.textContent='ارفع صورة إثبات التحويل';return}bt.disabled=true;
 try{await rpc('submit_payment',{p_amount:a,p_note:document.getElementById('prn').value,p_proof:PR.img});PR.img='';snDraw();alert('اتبعت للمسؤول، وهتشوف حالته هنا.')}catch(e){m.textContent=erm(e.message);bt.disabled=false}}
 async function prCancel(id){if(!confirm('إلغاء الطلب ده؟'))return;try{await rpc('cancel_payment',{p_id:id});prLoad().then(()=>{prPaint();prmPaint()})}catch(e){alert(erm(e.message))}}
+function prAlertSlot(){return '<div id="prAlert"></div>'}
+function prAlertPaint(){
+ const box=document.getElementById('prAlert');if(!box)return;
+ const pend=((PR&&PR.list)||[]).filter(x=>x.status=='pending');
+ if(!P||P.role=='officer'||!pend.length){box.innerHTML='';return}
+ const tot=pend.reduce((a,x)=>a+(+x.amount||0),0);
+ box.innerHTML='<div class="pral" role="button" onclick="prAlertGo()"><span class="praln">'+pend.length+'</span>'
+ +'<span class="pralt"><b>'+(pend.length==1?'طلب سداد مستني تأكيدك':'طلبات سداد مستنية تأكيدك')+'</b>'
+ +'<small>بإجمالي '+f(tot)+' جنيه، اضغط للمراجعة</small></span>'
+ +'<svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>';
+}
+function prAlertGo(){
+ const c=document.getElementById('prmb');if(!c)return;
+ const card=c.closest('.card')||c;
+ let sc=null,el=card.parentElement;
+ while(el&&el!==document.body){const st=getComputedStyle(el);if(/(auto|scroll)/.test(st.overflowY)&&el.scrollHeight>el.clientHeight+4){sc=el;break}el=el.parentElement}
+ const cr=card.getBoundingClientRect(),ch=card.offsetHeight;
+ const d=cr.top-((sc?sc.clientHeight:window.innerHeight)/2)+ch/2;
+ if(sc)sc.scrollTop+=d;else{(document.scrollingElement||document.documentElement).scrollTop+=d}
+ card.classList.add('prflash');setTimeout(function(){card.classList.remove('prflash')},1800);
+}
 function payReqCard(){setTimeout(prmLoad,0);return `<div class="card"><h2>طلبات السداد</h2><div id="prmb" class="mu">جاري التحميل...</div></div>`}
-async function prmLoad(){const b=document.getElementById('prmb');if(!b||!P||P.role=='officer')return;try{await prLoad();prRecon();{const pd=PR.list.filter(x=>x.status=='pending').map(x=>x.id);if(PR.seen&&pd.some(i=>!PR.seen.includes(i)))sndRecv();PR.seen=pd}prmPaint()}catch(e){b.textContent='محتاج اتصال بالنت.'}}
+async function prmLoad(){const b=document.getElementById('prmb');if(!b||!P||P.role=='officer')return;try{await prLoad();prRecon();{const pd=PR.list.filter(x=>x.status=='pending').map(x=>x.id);if(PR.seen&&pd.some(i=>!PR.seen.includes(i)))sndRecv();PR.seen=pd}prmPaint();prAlertPaint()}catch(e){b.textContent='محتاج اتصال بالنت.'}}
 function prmPaint(){const b=document.getElementById('prmb');if(!b)return;const pend=PR.list.filter(x=>x.status=='pending'),rest=PR.list.filter(x=>x.status!='pending').slice(0,5);
 b.outerHTML=`<div id="prmb">${pend.map(x=>`<div class="li" style="flex-wrap:wrap"><span><b>${esc(nm(x.officer_ref)||x.officer_name)}</b>، ${f(x.amount)} جنيه<br><span class="mu">${prDate(x.created_at)}${x.note?'، '+esc(x.note):''}</span></span><span><button class="g" onclick="prProof(${x.id})">الإيصال</button> <button class="b" onclick="prConfirm(${x.id})">تأكيد</button> <button class="g" onclick="prReject(${x.id})">رفض</button></span></div>`).join('')||'<p class="mu">مفيش طلبات منتظرة.</p>'}${rest.length?'<h3 style="margin-top:10px">آخر القرارات</h3>'+rest.map(x=>`<div class="li"><span>${esc(nm(x.officer_ref)||x.officer_name)}، ${f(x.status=='confirmed'?x.confirmed_amount:x.amount)} جنيه<br><span class="mu">${PS[x.status]}${x.decision_note?'، '+esc(x.decision_note):''}</span></span></div>`).join(''):''}</div>`}
 function addReqPay(x,a){S.reqDone=S.reqDone||[];if(S.reqDone.includes(x.id))return;S.reqDone.push(x.id);if(S.reqDone.length>300)S.reqDone=S.reqDone.slice(-300);S.pays.push({id:uid(),o:x.officer_ref,a:a,d:todayStr(),req:x.id});logIt('سداد مؤكد من '+nm(x.officer_ref)+' '+f(a)+' (إيصال تحويل)');save();draw()}

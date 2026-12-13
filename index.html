@@ -446,6 +446,16 @@ input.cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-heigh
 .filein{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .filepick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
 .filepick .mu{flex:1;min-width:0;text-align:start}
+#prAlert:empty{display:none}
+.pral{display:flex;align-items:center;gap:10px;margin:8px 12px 2px;padding:12px 14px;border-radius:14px;background:var(--terra);color:#fff;box-shadow:0 4px 14px rgba(168,70,47,.28);cursor:pointer;direction:rtl}
+.pral:active{transform:scale(.99)}
+.praln{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:rgba(255,255,255,.24);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pralt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pralt b{font-size:14px;font-weight:600;line-height:1.35}
+.pralt small{font-size:12px;line-height:1.3;opacity:.92}
+.pral .chev{flex:none;width:16px;height:16px;stroke:#fff;opacity:.9}
+.prflash{animation:prfl 1.8s ease}
+@keyframes prfl{0%,100%{box-shadow:none}25%{box-shadow:0 0 0 3px var(--terra)}}
 /* ---- البحث الشامل ---- */
 #hs{width:44px;height:44px;flex:none;margin-inline-end:-10px;border:0;background:none;color:var(--ac);
  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -1409,7 +1419,7 @@ function vhome(){
  const D=debts(),debt=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),owe=A.rows.reduce((a,r)=>a+Math.max(0,r.bal),0),K=stock(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),mT=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0);
  const dd=new Date(today+'T00:00:00'),dayName=dd.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
  const numRow=(l,v,c)=>`<div class="lr"><span class="rl">${l}</span><span class="rv strong mono ${c||''}">${v}</span></div>`;
- return `${tourCard()}
+ return `${typeof prAlertSlot=='function'?prAlertSlot():''}${tourCard()}
  <section class="sec"><h2 class="gh">النهارده · ${esc(dayName)}</h2><div class="grp">
  ${TK.map(t=>{const m=tm.find(x=>(x.t||'l')==t);
   return m?`<div class="lr tall"><span class="rl"><b>${TN[t]}</b><small>${esc(m.name)} · ${f(phOf(m))} للفرد${m.sub?' · مدعومة':''}</small></span><svg class="ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></div>`
@@ -2553,6 +2563,6 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 </script>
 
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="./app-sync.js?v=53"></script>
+<script src="./app-sync.js?v=56"></script>
 </body>
  </html>
