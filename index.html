@@ -525,7 +525,7 @@ const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pay
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -557,7 +557,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup][view]();
+ $('app').innerHTML=(view==11?bkBanner():'')+(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -1208,7 +1208,8 @@ function rcHtml(r,inp){
  <tr><td>+ مستحقات للموردين (آجل)</td><td>${f(r.pay)}</td></tr>
  <tr class='t'><td>الفلوس اللي المفروض تكون في الخزنة</td><td>${f(r.exp)}</td></tr></table></div>
  <p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. دفتر الخزنة المسجل: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة)`:''}.</p>
- ${Math.abs(r.led-r.exp)>0.5?`<div class='mu'>أسباب الفرق من السجلات:${gapCauseText()}</div>`:''}
+ ${Math.abs(r.led-r.exp)>0.5?`<div class='mu'>أسباب الفرق من السجلات:${gapCauseText()}${gapRankText()}</div>`:''}
+ ${inp?`<div class="lr link" onclick="go(25)"><span class="rl">افتح المراجع (كل الملاحظات على البيانات)</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`:''}
  ${inp?`<label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input type='number' value='${S.count}' onchange='commitCashCount(this.value)'>`:r.act!==null?`<p>الفعلي بعد العدّ: <b>${f(r.act)}</b></p>`:''}
  <div class='sb'>${st}</div>`;
 }
@@ -1449,6 +1450,7 @@ function vhome(){
  <div class="lr link" onclick="go(14)"><span class="rl">تحصيل</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(19)"><span class="rl">دفتر الخزنة</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(22)"><span class="rl">مراجعة الأرقام</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
+ <div class="lr link" onclick="go(25)"><span class="rl">المراجع${(()=>{const n=revCount();return n?': '+n+' ملاحظة':''})()}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  <div class="lr link" onclick="go(13)"><span class="rl">قفل الشهر</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
  `) }
  ${typeof confCard=='function'?confCard():''}${typeof payReqCard=='function'?payReqCard():''}${gapCard()}
@@ -1628,6 +1630,89 @@ function gapHtml(){
  return parts.length?`<div style='margin-top:10px'><h2>مساعد البحث عن العجز</h2>${parts.join('')}</div>`:'';
 }
 function gapCard(){const x=gapHtml();return x?`<div class='card'>${x}</div>`:''}
+/* ---------- المراجع: فحص البيانات بقواعد ثابتة ---------- */
+let RVG='day';
+const REVDAY=864e5;
+const revAge=d=>{const t=Date.parse(String(d||'')+'T00:00:00');return isNaN(t)?null:Math.round((Date.now()-t)/REVDAY)};
+const revSet=g=>{RVG=g;draw();window.scrollTo(0,0)};
+function revCount(){try{return auditFindings().length}catch(e){return 0}}
+function auditFindings(){
+ const F=[],ros=new Set(S.officers.map(o=>o.id)),onm=id=>nm(id)||'ضابط مش في القايمة';
+ const add=o=>F.push(Object.assign({sev:'warn',day:'',where:'',who:'',amount:0,act:''},o));
+ const A=acc(),K=stock(),KI=stockI();
+ const om={},op={};
+ S.meals.forEach(m=>(m.eaters||[]).forEach(id=>{if(!ros.has(id))(om[id]=om[id]||[]).push(m)}));
+ S.pays.forEach(p=>{if(!ros.has(p.o))(op[p.o]=op[p.o]||[]).push(p)});
+ Object.keys(om).forEach(id=>{const ms=om[id].slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  add({sev:'bad',title:'ضابط مش في القايمة لسه له '+ms.length+' وجبة مسجلة',day:(ms[ms.length-1]||{}).date||'',where:'الوجبات',who:onm(id),amount:ms.reduce((a,m)=>a+m.total+gasCost(m),0),act:"editMeal('"+ms[0].id+"')"})});
+ Object.keys(op).forEach(id=>{const ps=op[id];
+  add({sev:'bad',title:'دفعات مسجلة باسم ضابط مش في القايمة ('+ps.length+')',day:(ps[ps.length-1]||{}).d||'',where:'الدفعات',who:onm(id),amount:ps.reduce((a,p)=>a+p.a,0),act:'go(0)'})});
+ S.meals.forEach(m=>{const off=(m.eaters||[]).filter(id=>!ros.has(id));if(!off.length)return;
+  const w=[...new Set(off.map(onm))].join('، ');
+  add({sev:'bad',title:'وجبة محسوبة على '+w,day:m.date||'',where:'الوجبات',who:w,amount:m.total+gasCost(m),act:"editMeal('"+m.id+"')"})});
+ supList().forEach((k,i)=>{let d=null;try{d=supData(k)}catch(e){}if(d&&d.rem<-0.005)
+  add({sev:'bad',title:'مورد اتدفع له أكتر من المستحق',day:'',where:'الموردين',who:k,amount:-d.rem,act:'stmtSup('+i+')'})});
+ [['b',K,'المخزون'],['i',KI,'الصرف']].forEach(z=>{const Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)
+  add({sev:'bad',title:'رصيد '+k+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit||'')+')',day:'',where:z[2],who:'',amount:Math.abs(Z[k].q)*(Z[k].ppu||0),act:'go(3)'})})});
+ custList().forEach((w,i)=>{const d=custData(w);if(d.bal<=0.005)return;
+  add({sev:'warn',title:'عهدة مستلمة ومش مرجّع منها باقي',day:(d.adv[d.adv.length-1]||{}).d||'',where:'الموردين والعهد',who:w,amount:d.bal,act:'stmtCust('+i+')'})});
+ A.rows.forEach(r=>{if(r.bal<=0.005)return;
+  const ds=S.meals.filter(m=>(m.eaters||[]).includes(r.o.id)).map(m=>m.date).filter(Boolean).sort(),age=ds.length?revAge(ds[0]):null;
+  if(age!==null&&age>30)add({sev:'warn',title:'رصيد عليه مفتوح من '+age+' يوم',day:ds[0],where:'الحساب',who:r.o.name,amount:r.bal,act:"stmtOff('"+r.o.id+"')"})});
+ try{if(typeof PR!=='undefined'&&PR&&PR.list)PR.list.filter(x=>x.status=='pending').forEach(x=>{
+  const d=String(x.created_at||'').slice(0,10),age=revAge(d);
+  if(age!==null&&age>=2)add({sev:'warn',title:'طلب سداد منتظر التأكيد من '+age+' يوم',day:d,where:'طلبات السداد',who:nm(x.officer_ref)||x.officer_name||'',amount:+x.amount||0,act:'go(11)'})})}catch(e){}
+ const days={};
+ S.meals.forEach(m=>{if(!m.date)return;days[m.date]=days[m.date]||{meals:0,move:0};days[m.date].meals++});
+ const touch=d=>{if(d&&days[d])days[d].move++};
+ S.buys.forEach(b=>touch(b.d));S.pays.forEach(p=>touch(p.d));(S.cl||[]).forEach(x=>touch(x.d));S.sp.forEach(sp=>touch(sp.d));
+ Object.keys(days).sort().reverse().forEach(d=>{if(days[d].meals&&!days[d].move)
+  add({sev:'info',title:'يوم فيه '+days[d].meals+' وجبة ومفيش أي حركة خزنة مسجلة',day:d,where:'دفتر الخزنة',who:'',amount:0,act:'go(19)'})});
+ if((S.count===''||S.count===null||S.count===undefined)&&(S.meals.length||S.buys.length))
+  add({sev:'warn',title:'مفيش عدّ خزنة مسجل، التقفيل ناقص',day:'',where:'التقفيل',who:'',amount:0,act:'go(22)'});
+ const rc=recon(),ledD=S.officers.length&&(S.buys.length||S.pays.length)?rc.led-rc.exp:0;
+ if(Math.abs(ledD)>=0.5)add({sev:'bad',title:'دفتر الخزنة مختلف عن معادلة التقفيل',day:'',where:'التقفيل',who:'',amount:Math.abs(ledD),act:'go(22)'});
+ return F;
+}
+function gapAttribution(){
+ const rc=recon(),ledD=S.officers.length&&(S.buys.length||S.pays.length)?rc.led-rc.exp:0;
+ if(Math.abs(ledD)<0.5)return null;
+ const gap=Math.abs(ledD);
+ let F=[];try{F=auditFindings()}catch(e){}
+ F=F.filter(x=>x.amount>0.005&&['الوجبات','الدفعات','الموردين','المخزون','الصرف'].includes(x.where));
+ const byDay={},byWho={};
+ F.forEach(x=>{if(x.day)byDay[x.day]=(byDay[x.day]||0)+x.amount;if(x.who)byWho[x.who]=(byWho[x.who]||0)+x.amount});
+ const top=(o,n)=>Object.keys(o).map(k=>({k,v:o[k]})).sort((a,b)=>b.v-a.v).slice(0,n);
+ const sum=F.reduce((a,x)=>a+x.amount,0),rest=gap-sum;
+ return {gap:gap,sum:sum,rest:rest,days:top(byDay,4),people:top(byWho,4)};
+}
+function gapRankText(){
+ const g=gapAttribution();if(!g)return '';
+ const line=x=>'• '+esc(x.k)+' — '+f(x.v)+' جنيه';
+ let h='';
+ h+=g.days.length?'<div style="margin-top:6px"><b>أكثر الأيام</b><br>'+g.days.map(line).join('<br>')+'</div>':'';
+ h+=g.people.length?'<div style="margin-top:6px"><b>أكثر الأشخاص</b><br>'+g.people.map(line).join('<br>')+'</div>':'';
+ h+=g.sum>0.005?`<div style="margin-top:6px">إجمالي السجلات اللي ليها علاقة: ${f(g.sum)} جنيه، والفرق نفسه ${f(g.gap)} جنيه.</div>`:'';
+ h+=g.rest>0.5?`<div style="margin-top:4px">الباقي ${f(g.rest)} جنيه مش متفسر من أي سجل، محتاج مراجعة يدوية للحركة.</div>`:`<div style="margin-top:4px">الفرق كله ليه سجلات في القايمة اللي فوق.</div>`;
+ return h;
+}
+function vrev(){
+ const F=auditFindings();
+ if(!F.length)return `<div class='card'><h2>المراجع</h2><p class='mu'>كل حاجة متطابقة. مفيش ملاحظات على البيانات.</p></div>`;
+ const G=RVG||'day';
+ const key=x=>G=='day'?(x.day||'بدون تاريخ'):G=='who'?(x.who||'مش محدد بالاسم'):(x.where||'عام');
+ const gs={};F.forEach(x=>{(gs[key(x)]=gs[key(x)]||[]).push(x)});
+ const tot=L=>L.reduce((a,x)=>a+(x.amount||0),0);
+ const keys=Object.keys(gs).sort((a,b)=>(tot(gs[b])-tot(gs[a]))||(gs[b].length-gs[a].length));
+ const seg=(k,t)=>`<button class='${G==k?'b':'g'}' onclick="revSet('${k}')">${t}</button>`;
+ const bad=F.filter(x=>x.sev=='bad').length,all=tot(F);
+ const row=x=>`<div class="lr link" onclick="${x.act}"><span class="rl"><b>${esc(x.title)}</b><br><small>${esc([x.day,x.where,x.who,(x.amount>0.005?f(x.amount)+' جنيه':'')].filter(Boolean).join(' · '))}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`;
+ return `<div class='card'><h2>المراجع (${F.length})</h2><p class='mu'>فحص لكل البيانات بقواعد ثابتة جوه البرنامج. اضغط أي ملاحظة تفتح السجل نفسه.</p>
+ <div class='sb'><b class='pay'>${bad} خطأ</b> و${F.length-bad} ملاحظة${all>0.005?'، بإجمالي '+f(all)+' جنيه':''}</div>
+ <div style='display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'>${seg('day','باليوم')}${seg('who','بالشخص')}${seg('where','بالقسم')}</div></div>`
+ +keys.map(k=>{const L=gs[k],sa=tot(L);
+  return `<div class='card'><h3 style='margin:0 0 4px;font-size:15px'>${esc(k)} <span class='mu' style='font-weight:400'>(${L.length}${sa>0.005?' · '+f(sa)+' جنيه':''})</span></h3>${L.map(row).join('')}</div>`}).join('');
+}
 /* ---------- تحصيل جماعي / مهمات / دليل / وضع مبسّط / فحص الجهاز ---------- */
 const navOrder=()=>S.simple?[11,4,1,6,14,17]:[11,0,1,2,3,20,4,5,6,14,19,7,8,9,12,15,10,18,22,16];
 function setSimple(b){S.simple=!!b;logIt(b?'تفعيل الوضع المبسّط':'الوضع الكامل');save();draw()}
