@@ -87,17 +87,19 @@ await initSync();publishSnaps();gate.style.display='none';pill();(window.__chk=w
 catch(e){const c=LS.getItem('mess_prof');if(c&&a&&(e instanceof TypeError)){P=JSON.parse(c);OFFSTART=true;ver=+LS.getItem('mess_ver')||0;if(P.role=='officer'){showOfficer();return}gate.style.display='none';pill('err')}else gateDraw(erm(e.message))}}
 const hasLocal=()=>(S.officers||[]).length||(S.meals||[]).length||(S.buys||[]).length;
 async function cloudRow(){return (await sel('battalion_data?select=data,version'))[0]}
+async function cloudVer(){const r=await sel('battalion_data?select=version');return r&&r[0]?r[0].version:null}
 function applyCloud(r){applying=true;delete S.cancelledRequestsLogged;S=Object.assign(S,r.data);save();applying=false;ver=r.version;LS.setItem('mess_ver',ver);LS.removeItem('mess_dirty');LS.setItem('mess_base',JSON.stringify(S));pill();draw()}
 async function gasFlags(){try{const f=(await sel('battalions?select=gas_enrolled,gas_enabled'))[0];window.GASFLAGS={enrolled:!!(f&&f.gas_enrolled),enabled:!!(f&&f.gas_enabled)}}catch(e){window.GASFLAGS={enrolled:false,enabled:false}}if(window.applyGasFlags)applyGasFlags()}
-async function initSync(){await gasFlags();const r=await cloudRow();ver=r.version;const lv=+LS.getItem('mess_ver')||0;
-if(r.version==0){if(hasLocal())await push();return}
-if(lv==r.version){if(LS.getItem('mess_dirty'))await push();return}
+async function initSync(){await gasFlags();const cv=await cloudVer();ver=cv||0;const lv=+LS.getItem('mess_ver')||0;
+if(!cv){if(hasLocal())await push();return}
+if(lv==cv){if(LS.getItem('mess_dirty'))await push();return}
 if(LS.getItem('mess_dirty')){
  /* unsaved work from an older base: keep it, keep its base, and let the user merge on purpose */
  const pend=JSON.parse(LS.getItem('mess1')||'{}');S=Object.assign(S,pend);ver=lv;
  if(window.draw)draw();
  window.CONFLICT&&CONFLICT.show();
  return}
+const r=await cloudRow();if(!r)return;
 if(!lv&&hasLocal()){if(confirm('فيه بيانات على الجهاز وبيانات تانية على السيرفر.\nموافق = استخدم بيانات السيرفر\nإلغاء = ارفع بيانات الجهاز للسيرفر'))applyCloud(r);else await push()}
 else applyCloud(r)}
 window.cloudDirty=()=>{if(demoMode()||applying||!P||P.role=='officer')return;LS.setItem('mess_dirty','1');clearTimeout(tm);tm=setTimeout(()=>push(),2500);pill()};
@@ -113,7 +115,7 @@ try{for(let n=0;n<4;n++){again=false;const snap=bkStr();const payload=JSON.parse
 catch(e){busy=false;if(e.message=='version_conflict'){parkConf('الميس اتعدّل من جهاز تاني');window.CONFLICT&&CONFLICT.show();pill('err')}else if(e.message=='upgrade_required'){window.CONFLICT&&CONFLICT.show('النسخة دي مش هتقدر تحفظ على الميس ده. حدّث التطبيق.');pill('err')}else pill('err');return}
 busy=false}
 const midEntry=()=>!!(S.editM||window.EB||window.EI!=null||window.INV||window.WZC)||/^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement||{}).tagName)||'');
-async function chk(){if(!P||busy||demoMode()||LS.getItem('mess_dirty')||midEntry())return;try{const r=await cloudRow();if(r.version>ver)applyCloud(r)}catch(e){}}
+async function chk(){if(!P||busy||demoMode()||LS.getItem('mess_dirty')||midEntry())return;try{const v=await cloudVer();if(v!=null&&v>ver){const r=await cloudRow();if(r&&r.version>ver)applyCloud(r)}}catch(e){}}
 async function doLogout(f){try{const pt=LS.getItem('mess_pt');if(pt)await rpc('unregister_device',{p_token:pt})}catch(e){}if(!f&&LS.getItem('mess_dirty')){try{await push()}catch(e){}}if(LS.getItem('mess_dirty')&&!confirm('فيه تعديلات لسه ما اتزامنتش وهتضيع. تكمل الخروج؟'))return;['mess_auth','mess_prof','mess_ver','mess_dirty','mess_bid','mess1','mess_bio','mess_bio_cid','mess_bio_asked','mess_snap','mess_pin','mess_demo','mess_real'].forEach(k=>LS.removeItem(k));location.reload()}
 async function lockApp(){if(!lockOn()){const ok=await pinSetup();if(!ok){alert('لازم رقم سري أو بصمة الأول، عشان تقدر تدخل تاني بضغطة.');return}}
 if(LS.getItem('mess_dirty')){try{await push()}catch(e){}}
@@ -126,7 +128,11 @@ const sf=fn=>{try{return fn()}catch(e){return ''}};
 function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id,data:{name:o.name,at:Date.now(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,cur:sf(()=>repHtml(o.id)),months:(S.months||[]).slice(-12).map(e=>({l:'الفترة '+(e.n+1)+' ('+(e.from||'؟')+' ← '+(e.to||'؟')+')',h:sf(()=>repHtmlM(e,o.id))})).filter(x=>x.h&&!/^<p>كشف الضابط ده/.test(x.h))}}))}
 async function publishSnaps(){if(!P||P.role=='officer')return;try{await rpc('publish_snapshots_v2',{p_base:ver,p_items:buildSnaps()})}catch(e){if(e.message=='version_conflict'){window.CONFLICT&&CONFLICT.show('الكشوف اتعدّلت من جهاز تاني. جرّب تاني بعد المزامنة.')}}}
 let SN=null,SI=-1;
-async function showOfficer(poll){gate.style.display='block';try{const r=await sel('officer_snapshots?select=data,updated_at&officer_ref=eq.'+encodeURIComponent(P.officer_ref||''));if(poll&&SN&&r[0]&&r[0].updated_at===SN.updated_at)return;SN=r[0]||null;if(SN)LS.setItem('mess_snap',JSON.stringify(SN))}catch(e){if(!SN){try{SN=JSON.parse(LS.getItem('mess_snap'))}catch(x){}}}snDraw()}
+async function showOfficer(poll){gate.style.display='block';try{const q='officer_ref=eq.'+encodeURIComponent(P.officer_ref||'');
+ const t=await sel('officer_snapshots?select=updated_at&'+q);
+ if(poll&&SN&&t[0]&&t[0].updated_at===SN.updated_at)return;
+ const r=t[0]?await sel('officer_snapshots?select=data,updated_at&'+q):[];
+ SN=r[0]||null;if(SN)LS.setItem('mess_snap',JSON.stringify(SN))}catch(e){if(!SN){try{SN=JSON.parse(LS.getItem('mess_snap'))}catch(x){}}}snDraw()}
 const snDoc=h=>'<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;margin:8px;font-size:14px;color:#1c2a20}table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}td,th{border:1px solid #bcc7b8;padding:4px;text-align:right}.tot td{font-weight:700;background:#e7efe3}.red{color:#b3261e}.grn{color:#2e7d32}h1{font-size:17px}h2{font-size:15px;margin:12px 0 4px}.hd{display:flex;flex-direction:column;font-size:12px;color:#555}</style><body>'+h;
 function snDraw(){const d=SN&&SN.data;gate.innerHTML=`<div style="max-width:560px;margin:0 auto"><div class="card"><h2>أهلاً ${esc(P.display_name)}</h2><p class="mu">${esc((P.battalions||{}).name||'')}، ${SN?'آخر تحديث: '+new Date(SN.updated_at).toLocaleString('ar-EG'):'لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.'}</p><select onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>${((d||{}).months||[]).map((m,i)=>`<option value="${i}" ${SI==i?'selected':''}>${esc(m.l)}</option>`).join('')}</select> <button class="g" onclick="showOfficer()">تحديث</button> <button class="g" onclick="doLogout(1)">خروج</button></div>${prCard()}${d?`<iframe id="snf" sandbox="allow-same-origin" style="width:100%;border:0;background:#fff;border-radius:8px;min-height:300px" onload="this.style.height=(this.contentDocument.body.scrollHeight+24)+'px'"></iframe>`:''}</div>`;
 if(d){const fr=document.getElementById('snf');fr.srcdoc=snDoc(SI<0||!d.months[SI]?d.cur:d.months[SI].h)}}
