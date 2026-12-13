@@ -1,5 +1,43 @@
 /* ===== الكتائب والمزامنة السحابية ===== */
 const SB='https://rooooavlrrlveuznoxul.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvb29vYXZscnJsdmV1em5veHVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0Mzg3NjIsImV4cCI6MjEwOTAxNDc2Mn0.-5Bs8gOGcnAZXYHCzl7THEjUs28GKreBWkMuXTjORWI';
+
+/* ===== التحقق من إن اللي بيسجّل مش روبوت (Cloudflare Turnstile) ===== */
+/* حط المفتاح هنا وبس. لو فاضي، التحقق مش شغال والتسجيل بيكمل عادي. */
+const TURNSTILE_KEY = '';
+let TS_WID = null, TS_TOKEN = '', TS_LOADING = null;
+function tsLoad() {
+ if (window.turnstile) return Promise.resolve();
+ if (TS_LOADING) return TS_LOADING;
+ TS_LOADING = new Promise((ok, no) => {
+  window.__tsReady = () => { try { window.turnstile.ready(() => {}); } catch (e) {} ok(); };
+  const sc = document.createElement('script');
+  sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsReady';
+  sc.async = true; sc.defer = true;
+  sc.onerror = () => { TS_LOADING = null; no(new Error('turnstile')); };
+  document.head.appendChild(sc);
+ });
+ return TS_LOADING;
+}
+function tsMount() {
+ const box = document.getElementById('tsbox');
+ if (!box || !TURNSTILE_KEY) return;
+ tsLoad().then(() => {
+  if (!window.turnstile || !box.isConnected || box.dataset.on == '1') return;
+  box.dataset.on = '1';
+  box.style.minHeight = '70px';
+  try {
+   TS_WID = window.turnstile.render(box, {
+    sitekey: TURNSTILE_KEY, language: 'ar', theme: 'auto',
+    callback: t => { TS_TOKEN = t; const b = document.getElementById('g_go'); if (b) b.disabled = false; },
+    'expired-callback': () => { TS_TOKEN = ''; },
+    'error-callback': () => { TS_TOKEN = ''; }
+   });
+  } catch (e) {}
+ }).catch(() => {});
+}
+function tsReset() { TS_TOKEN = ''; try { if (window.turnstile && TS_WID != null) window.turnstile.reset(TS_WID); } catch (e) {} }
+function tsNeed() { if (TURNSTILE_KEY && !TS_TOKEN) throw new Error('لازم تأكيد إنك مش روبوت الأول (المربع اللي تحت)، وبعدها اضغط الزرار تاني.'); }
+function tsBody(o) { if (TURNSTILE_KEY && TS_TOKEN) o.gotrue_meta_security = { captcha_token: TS_TOKEN }; return o; }
 const LS=localStorage,ER={code_invalid:'الكود غلط أو مستخدم قبل كده أو منتهي',already_member:'الحساب ده مسجّل في كتيبة بالفعل','Invalid login credentials':'الإيميل أو كلمة السر غلط','User already registered':'الإيميل ده مسجّل قبل كده، سجّل دخول',not_authenticated:'سجّل دخول الأول',session_expired:'الجلسة انتهت. سجّل الدخول تاني.',forbidden:'مش مسموح لك بالعملية دي',bad_proof:'الصورة مش مقبولة، جرّب صورة تانية',bad_amount:'المبلغ غلط',too_many_pending:'عندك ٥ طلبات منتظرة. استنى التأكيد أو الغي واحد',already_decided:'الطلب ده اتقرر فيه قبل كده',balance_unknown:'الأرصدة لسه ما اتحدّثتش. افتح الميس واحفظ أي تعديل وانتظر المزامنة وبعدين حاول تاني',muted:'مسؤول الميس كتّمك مؤقتًا',rate_limited:'بتبعت بسرعة، استنى شوية',too_late:'عدّى ١٥ دقيقة على الرسالة ومينفعش تتحذف','Email not confirmed':'لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك'};
 const erm=m=>/Load failed|Failed to fetch|NetworkError|network|timeout|offline/i.test(m)?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
 const AU={get:()=>{try{return JSON.parse(LS.getItem('mess_auth'))}catch(e){return null}},set:v=>LS.setItem('mess_auth',JSON.stringify(v))};
@@ -44,20 +82,23 @@ gate.innerHTML=`<div class="g2wrap m-${GM}">
  ${inM?`<a class="g2link" href="#" onclick="fpw();return false">نسيت كلمة السر؟</a>`:''}`}
  ${inM?'':`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-key"/></svg><span class="lab">${GM=='new'?'كود الكتيبة':'كود الدعوة'}</span><input id="g_code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" dir="ltr"></div>
  ${GM=='new'?`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-bank"/></svg><span class="lab">اسم الكتيبة</span><input id="g_bn"></div><div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-person"/></svg><span class="lab">اسمك</span><input id="g_nm"></div>`:''}`}
+ ${a?'':'<div id="tsbox" style="margin:10px 0 2px;min-height:0;display:flex;justify-content:center;align-items:center"></div>'}
  <p class="g2err${msg&&msg.indexOf('الجلسة انتهت')===0?' note':''}">${msg?`<span class="dot"></span><span>${esc(msg)}</span>`:''}</p>
  <button class="g2btn" id="g_go" onclick="gateGo()">${inM?'دخول':GM=='new'?'إنشاء الكتيبة':'انضمام'}</button>
  ${!a&&GM!='in'?`<p class="g2note">هتوصلك رسالة تأكيد على الإيميل. لو ما ظهرتش بص في السبام (Junk).</p>`:''}
  ${a?`<button class="g2btn alt" onclick="doLogout(1)">تسجيل الخروج من الحساب</button>`:''}
-</div></div>`}
+</div></div>`;
+ TS_WID=null;TS_TOKEN='';tsMount()}
 async function gateGo(){const bt=document.getElementById('g_go');bt.disabled=true;let cd='';try{if(GM!='in'){cd=normCode(gv('g_code'));if(cd.length!=12)throw new Error('الكود لازم يكون ١٢ حرف ورقم، والمكتوب '+cd.length+'. اتأكد منه (تقدر تلصقه بدل ما تكتبه)')}
 if(!AU.get()){const em=gv('g_em').trim(),pw=gv('g_pw');if(!em||!pw)throw new Error('اكتب الإيميل وكلمة السر');
-let j;if(GM=='in')j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
-else{try{j=await raw('/auth/v1/signup?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:em,password:pw})})}catch(e){if(e.message!='User already registered')throw e;j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})})}
+tsNeed();
+let j;if(GM=='in')j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))});
+else{try{j=await raw('/auth/v1/signup?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))})}catch(e){if(e.message!='User already registered')throw e;j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))})}
 if(!j.access_token){GM='in';gateDraw('تم إرسال رسالة تأكيد إلى '+em+'. افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام/Junk)، وبعدها هتدخل التطبيق وتكتب الكود.');return}}
 AU.set(pack(j));LS.setItem('mess_last_em',em)}
 if(GM=='new'){const n=gv('g_bn').trim(),m=gv('g_nm').trim();if(!n||!m)throw new Error('اكتب اسم الكتيبة واسمك');await rpc('register_battalion',{p_code:cd,p_name:n,p_my_name:m})}
 else if(GM=='join')await rpc('join_with_code',{p_code:cd});
-await boot()}catch(e){GM=AU.get()&&GM=='in'?'new':GM;gateDraw(erm(e.message))}}
+await boot()}catch(e){tsReset();GM=AU.get()&&GM=='in'?'new':GM;gateDraw(erm(e.message))}}
 async function boot(){if(LS.getItem('mess_locked')=='1'){if(AU.get()&&lockOn()){await bioGate();BIO_OK=true}LS.removeItem('mess_locked')}
 await hashLogin();await permGate();await bioBoot();let a=AU.get();if(a&&!authOK(a)){LS.removeItem('mess_auth');a=null;GM='in';gateDraw('الجلسة انتهت. سجّل الدخول تاني عشان تكمّل.');return}if(!a){GM='in';gateDraw(HERR);return}
 if(RECOV){recovDraw();return}
@@ -272,7 +313,7 @@ if(PN.createChannel){await PN.createChannel({id:'chat',name:'الشات',importa
 function vvFix(){if(!cpan||!window.visualViewport)return;const v=visualViewport;cpan.style.bottom='auto';cpan.style.height=v.height+'px';cpan.style.top=v.offsetTop+'px'}
 if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(CH.open){vvFix();const el=document.getElementById('cl');if(el)el.scrollTop=el.scrollHeight}});visualViewport.addEventListener('scroll',()=>{if(CH.open)vvFix()})}
 async function fpw(){const em=gv('g_em').trim();if(!em){gateDraw('اكتب الإيميل الأول وبعدها اضغط «نسيت كلمة السر»');return}
-try{await raw('/auth/v1/recover?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:em})});gateDraw('لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk).')}catch(e){gateDraw(erm(e.message))}}
+try{tsNeed();await raw('/auth/v1/recover?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify(tsBody({email:em}))});gateDraw('لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk).')}catch(e){tsReset();gateDraw(erm(e.message))}}
 function recovDraw(msg){gate.style.display='block';gate.innerHTML=`<div class="card" style="max-width:420px;margin:20px auto"><h2>كلمة سر جديدة</h2><label class="f">اكتب كلمة السر الجديدة (٨ حروف على الأقل)</label>${pwBox('g_np','new-password')}<div class="pay" style="color:var(--red);margin:8px 0">${esc(msg||'')}</div><button class="b" onclick="recovGo()">حفظ ودخول</button></div>`}
 async function recovGo(){const pw=gv('g_np');if(pw.length<8){recovDraw('كلمة السر لازم تكون ٨ حروف على الأقل');return}
 try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},await tok());RECOV=false;await boot()}catch(e){recovDraw(erm(e.message))}}
