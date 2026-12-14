@@ -166,7 +166,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='195';
+const ASYNC_V='196';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -389,7 +389,7 @@ function oTabSet(t){OTAB=t;
  var ps=document.querySelectorAll('.opane');
  for(var j=0;j<ps.length;j++){var p=ps[j];p.style.display=(p.id=='opane-'+t)?'':'none'}
  if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){};try{oStmtList()}catch(e){}}
- if(t=='cmp'){try{OCMPMSGS=null;oCmpLoad(1)}catch(e){}}}
+ if(t=='cmp'){try{if(!OCMPMSGS||Date.now()-(OCMPAT||0)>30000)oCmpLoad(1)}catch(e){}}}
 function oHero(){
  const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null,bd=d&&d.bd;
  const bat=esc((P.battalions||{}).name||''),who=esc(P.display_name||P.name||'');
@@ -445,7 +445,7 @@ function shBlock(){
   +'<button class="g" style="width:100%;margin-top:8px" onclick="wcOpen(\'bal\')">مش مقتنع — كلّم المسؤول</button></section>';
  return h}
 /* ===== شكاوى واعتراضات الضابط: بيقراها من الشات بنفسه، من غير ما يستنى المسؤول ينشر حاجة ===== */
-let OCMPMSGS=null,OCMPERR='',OCMPLOADING=false;
+let OCMPMSGS=null,OCMPERR='',OCMPLOADING=false,OCMPAT=0,OCMPO=null;
 async function oCmpLoad(force){
  if(!P||P.role!='officer')return;
  if(OCMPLOADING)return;
@@ -453,8 +453,16 @@ async function oCmpLoad(force){
  OCMPLOADING=true;
  try{const r=await sel('messages?select=id,user_id,sender_name,body,created_at,deleted_at,reply_to&order=id.asc&limit=400');OCMPMSGS=r||[];OCMPERR=''}
  catch(e){OCMPERR=(e&&e.message)||'مش قادر أجيب الشات';if(!OCMPMSGS)OCMPMSGS=[]}
- OCMPLOADING=false;
- try{if(OTAB=='cmp')snDraw()}catch(e){}
+ OCMPLOADING=false;OCMPAT=Date.now();
+ try{oCmpPaint()}catch(e){}
+}
+/* بنعيد رسم البانة لوحدها — مش الصفحة كلها، عشان السطر المفتوح ما يتقفلش والصفحة ما تنطش */
+function oCmpPaint(){
+ const p=document.getElementById('opane-cmp');if(!p)return;
+ const y=(typeof window!=='undefined'?window.scrollY:0)||0,g=gate.scrollTop||0;
+ try{p.innerHTML=oCmpPane()}catch(e){return}
+ try{window.scrollTo(0,y)}catch(e){}
+ try{gate.scrollTop=g}catch(e){}
 }
 function oCmpRows(){
  const all=OCMPMSGS||[],me=((AU.get()||{}).uid)||'';
@@ -484,15 +492,24 @@ function oCmpRows(){
    else{const c=b.indexOf(':');note=c>=0?b.slice(c+1).trim():''}
   }
   const rep=all.filter(x=>x.reply_to==m.id&&!x.deleted_at&&!((me&&x.user_id==me)||(myName&&String(x.sender_name||'').trim()==myName))).sort((a,c)=>a.id-c.id)[0];
+  /* قرار المسؤول بيتكتب في الشات كرد «الشكوى …» — بنقراه على طول */
+  const stR=all.filter(x=>x.reply_to==m.id&&!x.deleted_at&&/^الشكوى\s/.test(String(x.body||''))).sort((a,c)=>a.id-c.id);
+  const lastS=stR.length?stR[stR.length-1]:null;
+  let liveSt=null,liveAt=0,liveNote='';
+  if(lastS){
+   const body=String(lastS.body||''),word=(/^الشكوى\s+(مفتوحة|اتحلت|اترفضت|مقفولة)/.exec(body)||[])[1]||'';
+   if(word=='اتحلت')liveSt='done';else if(word=='اترفضت')liveSt='rej';else if(word=='مقفولة')liveSt='closed';else if(word=='مفتوحة')liveSt='open';
+   if(liveSt){liveAt=lastS.created_at||0;liveNote=body.replace(/^الشكوى\s+(مفتوحة|اتحلت|اترفضت|مقفولة)\s*—?\s*/,'').trim()}
+  }
   const sn=snap.filter(x=>x.ref==ref)[0]||null;
   out.push({id:m.id,ref,what,day,tm,meal,note,
    kind:/^وجبة/.test(what)?'شكوى على وجبة':'اعتراض على الحساب',
    sent:m.created_at||'',
-   st:(sn&&sn.st)||'open',
-   reply:(sn&&sn.reply)||(rep?String(rep.body||'').trim():''),
-   replyBy:(sn&&sn.replyBy)||(rep?rep.sender_name:''),
-   replyAt:(sn&&sn.replyAt)||(rep?rep.created_at:''),
-   closedAt:(sn&&sn.closedAt)||0});
+   st:liveSt||(sn&&sn.st)||'open',
+   reply:liveNote||(sn&&sn.reply)||(rep?String(rep.body||'').trim():''),
+   replyBy:liveSt?(lastS.sender_name||''):((sn&&sn.replyBy)||(rep?rep.sender_name:'')),
+   replyAt:liveSt?liveAt:((sn&&sn.replyAt)||(rep?rep.created_at:'')),
+   closedAt:liveSt?((liveSt=='open')?0:liveAt):((sn&&sn.closedAt)||0)});
  });
  return out.sort(function(a,b){return String(a.sent||'').localeCompare(String(b.sent||''))});
 }
@@ -500,6 +517,7 @@ function oCmpOpen(ref){
  const row=document.getElementById('ocmp-'+ref);if(!row)return;
  const det=row.querySelector('.ocdet');if(!det)return;
  const open=det.style.display==='none';
+ OCMPO=open?ref:null;
  const top=row.getBoundingClientRect().top;
  det.style.display=open?'':'none';
  const ch=row.querySelector('.occhev');if(ch)ch.style.transform=open?'rotate(90deg)':'';
@@ -507,6 +525,7 @@ function oCmpOpen(ref){
  if(Math.abs(dy)>0.5)window.scrollBy(0,dy);
 }
 function oCmpPane(){
+ if(!OCMPMSGS&&!OCMPLOADING&&!OCMPERR)setTimeout(function(){try{oCmpLoad()}catch(e){}},0);
  const rows=oCmpRows();
  const ST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'},CL={open:'pay',done:'ref',rej:'pay',closed:'mu'};
  const head='<h2>شكاوى واعتراضات</h2>';
@@ -531,7 +550,7 @@ function oCmpPane(){
       +'<span class="mu" style="font-size:11px;flex:0 0 auto">'+esc(r.day||'')+'</span>'
       +'<svg class="chev occhev" viewBox="0 0 24 24" style="flex:0 0 auto;width:16px;height:16px"><use href="#i-chev"/></svg>'
      +'</div>'
-     +'<div class="ocdet" style="display:none;padding:0 0 10px">'
+     +'<div class="ocdet" style="display:'+((window.OCMPO===r.ref)?'':'none')+';padding:0 0 10px">'
       +'<div class="mu">'+esc(r.kind||'')+(r.what?' · '+esc(r.what):'')+(r.tm?' · '+esc(r.tm):'')+'</div>'
       +(r.note?'<div style="margin-top:4px">«'+esc(r.note)+'»</div>':'')
       +'<div class="mu" style="margin-top:4px">مرجع الشكوى: <b>'+ref+'</b>'+(r.meal?' · مرجع الوجبة: <b>'+esc(r.meal)+'</b>':'')+'</div>'

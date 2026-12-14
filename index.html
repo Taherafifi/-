@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='195';
+window.PAGE_V='196';
 (function(){
- var CUR='sofra-v195';
+ var CUR='sofra-v196';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1358,6 +1358,14 @@ function cmpSet(ref,patch){
  const el0=document.getElementById('cmp-'+ref),t0=el0?el0.getBoundingClientRect().top:null;
  save();draw();
  if(t0!==null){const el1=document.getElementById('cmp-'+ref);if(el1){const dy=el1.getBoundingClientRect().top-t0;if(Math.abs(dy)>0.5)window.scrollBy(0,dy)}}
+ /* الحالة بتتكتب في الشات كرد على الشكوى، فالضابط يشوفها على طول من غير ما يستنى نشر */
+ if(patch.st){try{
+  const row=cmpParse().find(function(x){return x.ref==ref});
+  if(row&&row.id&&typeof rpc==='function'){
+   const txt='الشكوى '+CMPST[c.st]+(c.note?' — '+c.note:'');
+   rpc('send_message',{p_body:txt,p_mentions:[],p_reply_to:row.id}).catch(function(){});
+  }
+ }catch(e){}}
 }
 function cmpReply(ref){
  const c=cmpState(ref);
@@ -4894,6 +4902,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=195"></script>
+<script src="./app-sync.js?v=196"></script>
 </body>
  </html>
