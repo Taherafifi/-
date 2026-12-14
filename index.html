@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='169';
+window.PAGE_V='170';
 (function(){
- var CUR='sofra-v169';
+ var CUR='sofra-v170';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1473,6 +1473,8 @@ function v1(){
 
  <section class="sec"><div class="grp mealing">
   <div class="lr" style="padding:0"><span class="rl">المكونات</span>${infoButton('meal-ingredients','اختار الصنف من القايمة والسعر بيتجاب لوحده، وإنت بتكتب الكمية بس. التكلفة الجاهزة بتتحسب لو مفيش مكونات.')}</div>
+  <div class="lr" style="padding:0"><input id="isearch" placeholder="دوّر على الصنف… (اكتب حرفين وبيقرّب)" oninput="ingSearch(this.value)" autocomplete="off"></div>
+  <div id="ires"></div>
   <div id="irows"></div><div class="mealactions"><button class="compactBtn" onclick="addRow()">إضافة مكوّن</button><label for="mc">تكلفة جاهزة<input id="mc" type="number" value="${p.c}" oninput="calc()"></label></div>
  </div></section>
  <section class="sec"><div class="grp"><div class="lr"><span class="rl">مين أكل</span><span id="meal-count" class="rv" aria-live="polite"></span><button class="compactBtn" onclick="showCompact('meal-eaters',this)">تعديل</button></div></div></section>
@@ -1499,6 +1501,31 @@ function v1(){
  <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
 function ings(){return [...document.querySelectorAll('.ir')].map(r=>({n:r.children[0].value.trim()||'مكوّن',q:num(r.children[1].value),p:num(r.children[2].value),b:r.children[3].value,s:r.children[4].value=='i'?'i':'b'})).filter(x=>x.q&&(x.p||x.s=='i'))}
+function normAr(x){return String(x||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/\u0621/g,'').replace(/\s+/g,' ').trim()}
+function ingList(){
+ const K=stock(),KI=stockI(),out=[];
+ Object.keys(prices()).forEach(k=>out.push({n:k,s:'b',st:stkShort(K[k])}));
+ Object.keys(KI).forEach(k=>{if(!out.some(x=>x.n===k))out.push({n:k,s:'i',st:stkShort(KI[k])})});
+ return out}
+function ingSearch(v){
+ const box=$('ires');if(!box)return;
+ const q=normAr(v);
+ if(!q){box.innerHTML='';return}
+ const hits=ingList().filter(x=>normAr(x.n).indexOf(q)>=0).slice(0,14);
+ box.innerHTML=hits.length?hits.map(x=>`<div class="lr link" onclick="ingPick('${esc(x.n)}','${x.s}')"><span class="rl">${esc(x.n)}</span><span class="rv mu">${esc(x.st)}</span></div>`).join('')
+  :`<div class="lr"><span class="rl mu">مفيش صنف بالاسم ده. لو محتاجه سجّله مشتريات الأول، وبعدها تسجّل الوجبة.</span></div>`;
+}
+function ingPick(n,s){
+ let rows=[...document.querySelectorAll('#irows .ir')];
+ let r=rows.find(x=>x.children[0]&&x.children[0].tagName=='SELECT'&&!x.children[0].value);
+ if(!r){addRow();rows=[...document.querySelectorAll('#irows .ir')];r=rows[rows.length-1]}
+ if(!r)return;
+ const sel=r.children[0];
+ if(sel&&sel.tagName=='SELECT'){sel.value=n;try{pick(sel)}catch(e){}try{fill(sel)}catch(e){}}
+ const box=$('ires');if(box)box.innerHTML='';
+ const si=$('isearch');if(si)si.value='';
+ try{calc()}catch(e){}
+}
 function addRow(){$('irows').insertAdjacentHTML('beforeend',`<div class="ir"><select onchange="pick(this)">${itemOpts()}</select><input type="number" placeholder="الكمية" oninput="calc()"><input type="number" placeholder="سعر الواحدة" oninput="calc()"><select onchange="fill(this)"><option value="u">بالوحدة</option><option value="c">بالقطعة</option></select><select onchange="fill(this)"><option value="b">شراء</option><option value="i">صرف</option></select><div><span>0</span><button class="g" onclick="this.closest('.ir').remove();calc()">×</button></div></div>`)}
 const TN={b:'فطار',l:'غداء',d:'عشاء'},TK=['b','l','d'];
 function stkShort(s){
@@ -1553,6 +1580,8 @@ function calc(){
 }
 function addMeal(){
  let e=[...document.querySelectorAll('.ea:checked')].map(c=>c.value),sub=subOn(),I=ings().map(x=>({...x,use:useOf(x)})),t=I.length?I.reduce((a,x)=>a+x.q*x.p,0):num($('mc').value),gn=Math.floor(num($('gn').value)),gm=$('gm').value,gh=$('gh').value;
+ {const bad=[...new Set(I.filter(x=>!Object.prototype.hasOwnProperty.call(prices(),x.n)&&!Object.prototype.hasOwnProperty.call(stockI(),x.n)).map(x=>x.n))];
+  if(bad.length)return msg('«'+bad[0]+'»'+(bad.length>1?' و'+(bad.length-1)+' صنف كمان':'')+' مش متسجل في المشتريات ولا في المخزن — لازم يتضاف كمشتريات الأول، وبعدها تسجّل الوجبة. السطر سايبه زي ما هو تحت، عدّله أو أضف الصنف.')}
  if(!t&&!I.length&&!S.editM?.gasCents)return vCheck([['mc',el=>!!(I.length||num(el.value)>0),'اكتب مكونات الوجبة أو تكلفتها']]);
  {const need={};I.forEach(x=>{const k=x.s+'|'+x.n;need[k]=(need[k]||0)+x.use});for(const k of Object.keys(need)){const sv=k[0],n=k.slice(2),s=(sv=='i'?stockI():stock())[n];if(s&&typeof s.q=='number'&&need[k]>Math.max(0,s.q)+1e-6)return msg('«'+n+'» المتاح في المخزون '+f(Math.max(0,s.q))+' '+(s.unit||'')+' بس، وإنت مدخّل '+f(need[k])+'. قلّل الكمية أو سجّل مشتريات الأول.')}}
  {const KK=stock(),off={},rows=[];let need2=false;
@@ -4384,6 +4413,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=169"></script>
+<script src="./app-sync.js?v=170"></script>
 </body>
  </html>
