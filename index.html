@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='178';
+window.PAGE_V='179';
 (function(){
- var CUR='sofra-v178';
+ var CUR='sofra-v179';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1592,7 +1592,7 @@ function v1(){
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
  <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
-  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="event.stopPropagation();saveTmpl('${m.id}')">حفظ كقالب</button><button class="g" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>${gasLateIds.has(m.id)?`<div class="li" style="justify-content:flex-end;padding-top:0"><span class="pay" style="font-size:12px">مسجّلة بعد آخر توزيع للغاز — لسه ما اتضمنتش فيه</span></div>`:''}`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
+  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer;display:block"><span class="rl" style="display:block;width:100%"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px;justify-content:flex-start;margin-top:6px"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();saveTmpl('${m.id}')">حفظ كقالب</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>${gasLateIds.has(m.id)?`<div class="li" style="justify-content:flex-end;padding-top:0"><span class="pay" style="font-size:12px">مسجّلة بعد آخر توزيع للغاز — لسه ما اتضمنتش فيه</span></div>`:''}`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
  </details></section>
  <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
@@ -4512,6 +4512,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=178"></script>
+<script src="./app-sync.js?v=179"></script>
 </body>
  </html>
