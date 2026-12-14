@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='165';
+window.PAGE_V='166';
 (function(){
- var CUR='sofra-v165';
+ var CUR='sofra-v166';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -3250,8 +3250,8 @@ function saveHand(){
 }
 
 /* ===== تقفيل اليوم: نفس حساب دفتر الخزنة، مستوى تحت قفل الشهر ===== */
-function dayLines(d){
- const R=ledgerRows().filter(r=>r.k>=0&&String(r.d||'')===d);
+function dayLines(d,noSg){
+ const R=ledgerRows().filter(r=>r.k>=0&&String(r.d||'')===d&&!(noSg&&r.sg&&r.sg===d));
  const inS=R.reduce((a,r)=>a+(+r.i||0),0),outS=R.reduce((a,r)=>a+(+r.o||0),0);
  const rd=x=>Math.round(x*100)/100;
  return {rows:R,inn:rd(inS),out:rd(outS),net:rd(inS-outS)};
@@ -3269,14 +3269,15 @@ function closeDay(cntRaw){
  let exp=null;try{exp=rd(recon().exp)}catch(e){}
  const dg=(cnt!==null&&exp!==null)?rd(cnt-exp):null;
  const SGS=(window.SGD&&window.SGD.d===d)?window.SGD.sgs:null;
- if(dg!==null&&dg<-0.005&&!SGS){
+ if(dg!==null&&Math.abs(dg)>0.005&&!SGS){
   window.SGD={d:d,cnt:cnt,exp:exp,dg:dg,alloc:{}};draw();return;
  }
  if(SGS&&SGS.length){
+  const short=dg<0;
   SGS.forEach(x=>{if(!(x.a>0.005))return;
-   S.cl.push({id:uid(),k:'adv',who:x.who,a:rd(x.a),d:d,note:'عجز عدّ الخزنة',p:S.per,sg:d});
+   S.cl.push({id:uid(),k:(short?'adv':'ret'),who:x.who,a:rd(x.a),d:d,note:(short?'عجز':'زيادة')+' عدّ الخزنة',p:S.per,sg:d});
   });
-  logIt('عجز عدّ الخزنة '+f(rd(Math.abs(dg)))+' جنيه — اتوزّع: '+SGS.map(x=>x.who+' '+f(x.a)).join(' · '));
+  logIt((short?'عجز':'زيادة')+' عدّ الخزنة '+f(rd(Math.abs(dg)))+' جنيه — اتوزّع: '+SGS.map(x=>x.who+' '+f(x.a)).join(' · '));
  }
  if(cnt!==null)S.count=cnt;
  const sd2=closingSides();
@@ -3302,7 +3303,8 @@ function sdConfirm(){
  const who=logWho()||'مسؤول الميس',al=window.SGD.alloc||{},rows=[];
  Object.keys(al).forEach(k=>{const a=num(al[k]);if(a>0.005)rows.push({who:(k=='\u0627\u0644\u0645\u064a\u0633'?who:k),a:Math.round(a*100)/100})});
  if(!rows.length){toast('وزّع العجز على حد الأول');return}
- window.SGD.sgs=rows;
+ const mg={};rows.forEach(r=>{mg[r.who]=Math.round(((mg[r.who]||0)+r.a)*100)/100});
+ window.SGD.sgs=Object.keys(mg).map(w=>({who:w,a:mg[w]}));
  closeDay(String(window.SGD.cnt));
 }
 function stockMove(d){
@@ -3353,11 +3355,11 @@ function vday(){
  const smRows=smk.map(k=>{const x=sm[k],bal=(K2[k]&&typeof K2[k].q==='number')?K2[k].q:null;
    const det=x.lines.map(l=>esc(l.src)+' '+(l.dir==='in'?'+':'−')+f(l.q)+((l.by)?' — '+esc(l.by):' — مش مسجل')).join('<br>');
    return `<details class="li" style="display:block"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}<br><span class="mu">دخل ${f(x.in)}${x.unit?' '+esc(x.unit):''} · خرج ${f(x.out)}</span></span><b>${bal===null?'—':f(bal)}</b></summary><div class="mu" style="margin:6px 0 0;font-size:12px;line-height:1.7">${det}</div></details>`}).join('');
- const changed=rec?rd(m.net-rec.net):0;
- const changedDays=(S.days||[]).filter(x=>{try{const L=dayLines(x.d);return Math.abs(rd(L.net-x.net))>=0.01||Math.abs(rd(L.inn-x.inn))>=0.01||Math.abs(rd(L.out-x.out))>=0.01}catch(e){return false}});
+ const changed=rec?rd(dayLines(d,true).net-rec.net):0;
+ const changedDays=(S.days||[]).filter(x=>{try{const L=dayLines(x.d,true);return Math.abs(rd(L.net-x.net))>=0.01||Math.abs(rd(L.inn-x.inn))>=0.01||Math.abs(rd(L.out-x.out))>=0.01}catch(e){return false}});
  const closed=(S.days||[]).slice(0,10).map(x=>{
   let si=0,so=0;try{const sm2=stockMove(x.d);Object.keys(sm2).forEach(k=>{si+=sm2[k].in;so+=sm2[k].out})}catch(e){}
-  let chg=false;try{const L=dayLines(x.d);chg=Math.abs(rd(L.net-x.net))>=0.01||Math.abs(rd(L.inn-x.inn))>=0.01||Math.abs(rd(L.out-x.out))>=0.01}catch(e){}
+  let chg=false;try{const L=dayLines(x.d,true);chg=Math.abs(rd(L.net-x.net))>=0.01||Math.abs(rd(L.inn-x.inn))>=0.01||Math.abs(rd(L.out-x.out))>=0.01}catch(e){}
   return `<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">دخل ${f(x.inn)} · خرج ${f(x.out)} · كاش ${f(x.cash)}${x.cnt!==null&&x.cnt!==undefined?' · عدّ '+f(x.cnt)+(Math.abs(x.dg)>=0.5?(x.dg<0?' · عجز '+f(Math.abs(x.dg))+(x.sgs&&x.sgs.length?' على '+x.sgs.map(g2=>esc(g2.who)+' '+f(g2.a)).join(' و '):''):' · زيادة '+f(x.dg)):' · مطابق'):' · من غير عدّ'}${Math.abs(x.gap)>=0.5?' · فرق '+f(Math.abs(x.gap)):''}${(si||so)?' · مخزون دخل '+f(rd(si))+' وخرج '+f(rd(so)):''}</span>${chg?`<br><small class="pay">اتغيّر بعد التقفيل — اتقفل على ${f(x.net)}، والسجل دلوقتي ${f(rd(dayLines(x.d).net))}</small>`:''}</span><b>${x.net<0?'−':''}${f(Math.abs(x.net))}</b></div>`}).join('');
  return `<section class="sec"><div class="grp">
   <div class="lr"><span class="rl">اليوم</span><span class="rv">${esc(fmtD(d))}</span></div>
@@ -3378,7 +3380,7 @@ function vday(){
   ${rec?`<p class="mu" style="margin:6px 0 0">اتقفل ${esc(new Date(rec.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))} · دخل ${f(rec.inn)} · خرج ${f(rec.out)}</p>`:''}
   ${window.SGD?(()=>{const g=Math.abs(window.SGD.dg),rem=sdRemain(),al=window.SGD.alloc||{};
     return `<div class="grp" style="margin-top:10px;padding:10px 12px;background:var(--fill);border-radius:12px">
-     <div class="lr" style="padding:0;background:none"><span class="rl"><b>عجز ${f(g)} جنيه</b><small>عدّ ${f(window.SGD.cnt)} · متوقع ${f(window.SGD.exp)} — وزّعه على مين؟</small></span></div>
+     <div class="lr" style="padding:0;background:none"><span class="rl"><b>${window.SGD.dg<0?'عجز':'زيادة'} ${f(g)} جنيه</b><small>عدّ ${f(window.SGD.cnt)} · متوقع ${f(window.SGD.exp)} — ${window.SGD.dg<0?'وزّعه على مين؟':'على حساب مين؟'}</small></span></div>
      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="g" onclick="sdEven()">وزّع بالتساوي</button><button type="button" class="g" onclick="sdAll('\u0627\u0644\u0645\u064a\u0633')">كله على الميس</button></div>
      ${sdNames().map(n=>`<div class="lr" style="padding:4px 0;background:none"><span class="rl">${esc(n)}</span><input type="number" style="width:110px" value="${al[n]!==undefined?al[n]:''}" placeholder="0" onchange="sdSet('${esc(n)}',this.value)"></div>`).join('')}
      <div class="lr" style="padding:6px 0 0;background:none"><span class="rl"><b>${Math.abs(rem)<0.005?'التوزيع مظبوط ✓':'الباقي '+f(Math.abs(rem))+' جنيه'}</b><small>لازم يوصل صفر عشان اليوم يقفل</small></span><span class="rv ${Math.abs(rem)<0.005?'ref':'pay'}"><b>${f(Math.abs(rem))}</b></span></div>
@@ -3388,8 +3390,8 @@ function vday(){
   ${rec&&Math.abs(changed)>=0.01?`<p class="pay" style="margin:6px 0 0">حركة النهارده اتغيّرت بعد التقفيل بـ ${f(Math.abs(changed))} جنيه.</p>`:''}</div>
  ${(()=>{const cd=(S.days||[]).filter(x=>x.cnt!==null&&x.cnt!==undefined);
    const tot=cd.reduce((a,x)=>a+(x.dg||0),0);
-   return `<section class="sec"><h2 class="gh">عجز الخزنة الشهر ده</h2><div class="grp">
-    <div class="lr"><span class="rl"><b>${Math.abs(tot)<0.5?'مفيش عجز مقاس':'عجز '+f(Math.abs(tot))+' جنيه'}</b><small>${cd.length} يوم اتعدّ فيهم من ${(S.days||[]).length} يوم مقفول</small></span><span class="rv ${Math.abs(tot)<0.5?'ref':'pay'}"><b>${Math.abs(tot)<0.5?'✓':f(Math.abs(tot))}</b></span></div>
+   return `<section class="sec"><h2 class="gh">عجز/زيادة الخزنة الشهر ده</h2><div class="grp">
+    <div class="lr"><span class="rl"><b>${Math.abs(tot)<0.5?'مفيش فرق مقاس':(tot<0?'عجز '+f(Math.abs(tot)):'زيادة '+f(tot))+' جنيه'}</b><small>${cd.length} يوم اتعدّ فيهم من ${(S.days||[]).length} يوم مقفول</small></span><span class="rv ${Math.abs(tot)<0.5?'ref':'pay'}"><b>${Math.abs(tot)<0.5?'✓':f(Math.abs(tot))}</b></span></div>
     ${cd.length?cd.slice(0,12).map(x=>`<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">عدّ ${f(x.cnt)} · متوقع ${f(x.exp)}${x.sgs&&x.sgs.length?' · على '+x.sgs.map(g2=>esc(g2.who)+' '+f(g2.a)).join(' و '):''}</span></span><b class="${x.dg<0?'pay':'ref'}">${Math.abs(x.dg)<0.5?'مطابق':(x.dg<0?'عجز '+f(Math.abs(x.dg)):'زيادة '+f(x.dg))}</b></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش يوم اتعدّ فيه لسه. اقفل يوم واكتب اللي في الخزنة عشان يظهر هنا.</span></div>'}
    </div></section>`})()}
  ${changedDays.length?`<section class="sec"><div class="grp"><div class="lr"><span class="rl"><b>${changedDays.length} ${changedDays.length==1?'يوم اتغيّر':'أيام اتغيّرت'} بعد التقفيل</b><small>${changedDays.slice(0,4).map(x=>esc(fmtD(x.d))).join(' · ')}</small></span><span class="rv pay"><b>${changedDays.length}</b></span></div></div></section>`:''}
@@ -3579,7 +3581,7 @@ function ledgerRows(){
  S.pays.forEach(p=>rows.push({d:p.d||'',t:'دفعة من '+nm(p.o)+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''),i:p.a,o:0,k:1}));
  (S.deps||[]).filter(r=>r.cash&&!r.folded&&num(r.a)>0).forEach(r=>rows.push({d:r.d||perFrom,t:(r.kind=='top'?'تكملة أساسي الميس: ':'أساسي الميس دخل الخزنة: ')+nm(r.o),i:num(r.a),o:0,k:1}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' — '+m.name,i:m.g.n*phOf(m),o:0,k:1}));
- (S.cl||[]).filter(x=>(x.p||0)==P&&(x.k=='adv'||x.k=='ret')).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1}));
+ (S.cl||[]).filter(x=>(x.p||0)==P&&(x.k=='adv'||x.k=='ret')).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2,sg:x.sg||''}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1,sg:x.sg||''}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1}));
@@ -4380,6 +4382,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=165"></script>
+<script src="./app-sync.js?v=166"></script>
 </body>
  </html>
