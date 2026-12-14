@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='161';
+window.PAGE_V='162';
 (function(){
- var CUR='sofra-v161';
+ var CUR='sofra-v162';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2578,12 +2578,12 @@ function auditFindings(){
  S.meals.forEach(m=>(m.eaters||[]).forEach(id=>{if(!ros.has(id))(om[id]=om[id]||[]).push(m)}));
  S.pays.forEach(p=>{if(!ros.has(p.o))(op[p.o]=op[p.o]||[]).push(p)});
  Object.keys(om).forEach(id=>{const ms=om[id].slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  add({sev:'bad',title:'ضابط مش في القايمة لسه له '+ms.length+' وجبة مسجلة',day:(ms[ms.length-1]||{}).date||'',where:'الوجبات',who:onm(id),amount:ms.reduce((a,m)=>a+m.total+gasCost(m),0),act:"editMeal('"+ms[0].id+"')",fix:{b:'افتح الوجبة',f:"editMeal('"+ms[0].id+"')"}})});
+  add({sev:'bad',title:'ضابط مش في القايمة لسه له '+ms.length+' وجبة مسجلة',day:(ms[ms.length-1]||{}).date||'',where:'الوجبات',who:onm(id),amount:ms.reduce((a,m)=>a+m.total+gasCost(m),0),act:"editMeal('"+ms[0].id+"')",fix:{b:'افتح الوجبة',f:"editMeal('"+ms[0].id+"')"},agg:1})});
  Object.keys(op).forEach(id=>{const ps=op[id];
   add({sev:'bad',title:'دفعات مسجلة باسم ضابط مش في القايمة ('+ps.length+')',day:(ps[ps.length-1]||{}).d||'',where:'الدفعات',who:onm(id),amount:ps.reduce((a,p)=>a+p.a,0),act:'go(0)',fix:{b:'افتح الضباط',f:'go(0)'}})});
  S.meals.forEach(m=>{const off=(m.eaters||[]).filter(id=>!ros.has(id));if(!off.length)return;
   const w=[...new Set(off.map(onm))].join('، ');
-  add({sev:'bad',title:'وجبة محسوبة على '+w,day:m.date||'',where:'الوجبات',who:w,amount:m.total+gasCost(m),act:"editMeal('"+m.id+"')",fix:{b:'افتح الوجبة',f:"editMeal('"+m.id+"')"}})});
+  add({sev:'bad',title:'وجبة محسوبة على '+w,day:m.date||'',where:'الوجبات',who:w,amount:m.total+gasCost(m),act:"editMeal('"+m.id+"')",fix:{b:'افتح الوجبة',f:"editMeal('"+m.id+"')"},key:'meal:'+m.id})});
  supList().forEach((k,i)=>{let d=null;try{d=supData(k)}catch(e){}if(d&&d.rem<-0.005)
   add({sev:'bad',title:'مورد اتدفع له أكتر من المستحق',day:'',where:'الموردين',who:k,amount:-d.rem,act:'stmtSup('+i+')',fix:{b:'افتح كشف المورد',f:'stmtSup('+i+')'}})});
  [['b',K,'المخزون'],['i',KI,'الصرف']].forEach(z=>{const Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)
@@ -2624,7 +2624,8 @@ function gapAttribution(){
  if(Math.abs(ledD)<0.5)return null;
  const gap=Math.abs(ledD);
  let F=[];try{F=auditFindings()}catch(e){}
- F=F.filter(x=>x.amount>0.005&&['الوجبات','الدفعات','الموردين','المخزون','الصرف'].includes(x.where));
+ F=F.filter(x=>x.amount>0.005&&!x.agg&&['الوجبات','الدفعات','الموردين','المخزون','الصرف'].includes(x.where));
+ const seenK={};F=F.filter(x=>{if(!x.key)return true;if(seenK[x.key])return false;seenK[x.key]=1;return true});
  const byDay={},byWho={};
  F.forEach(x=>{if(x.day)byDay[x.day]=(byDay[x.day]||0)+x.amount;if(x.who)byWho[x.who]=(byWho[x.who]||0)+x.amount});
  const top=(o,n)=>Object.keys(o).map(k=>({k,v:o[k]})).sort((a,b)=>b.v-a.v).slice(0,n);
@@ -4324,6 +4325,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=161"></script>
+<script src="./app-sync.js?v=162"></script>
 </body>
  </html>
