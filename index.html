@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='175';
+window.PAGE_V='176';
 (function(){
- var CUR='sofra-v175';
+ var CUR='sofra-v176';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1143,10 +1143,10 @@ function gasRemState(){const R=S.gasRem||{},th=gasRemTh(),n=gasRemCount();const 
 function gasRemReset(){const R=S.gasRem;if(!R)return;const n=gasRemCount();if(n>=3)R.life=n;R.at=Date.now();R.snooze=0}
 function gasRemCard(){
  const s=gasRemState();if(!s.shown)return '';
- const l2=s.lvl==2,tail=s.L>0?' · آخر أنبوبة عدّت '+s.L+' وجبة':'';
+ const l2=s.lvl==2;
  const wq=gasWaiting().length;
  return `<section class="d1grp"><div class="d1h">الأنبوبة</div>
-  <div class="d1line"><span class="lb">${l2?'الأنبوبة شكلك خلصت':'الأنبوبة قربت تخلص'}<small>عدّت ${s.n} وجبة من آخر أنبوبة اتسجلت${tail}${wq?' · وفيه أنبوبة مستنية جاهزة':''}</small></span><span class="${l2?'warn':'vv'}">${l2?'دلوقتي':'قربت'}</span></div>
+  <div class="d1line"><span class="lb">${l2?'الأنبوبة شكلك خلصت':'الأنبوبة قربت تخلص'}<small>عدّت ${s.n} وجبة على الأنبوبة دي${wq?' · وفيه أنبوبة مستنية جاهزة':''}</small></span><span class="${l2?'warn':'vv'}">${l2?'دلوقتي':'قربت'}</span></div>
   <div class="d1acts"><button type="button" class="prim" onclick="gasRemNudge()">${l2?(wq?(gasActive()&&gasActive().settledPeriod===S.per?'افتح المستنية':'خلصت — استخدم المستنية'):'خلصت — سجّلها'):'خلصت'}</button><button type="button" class="sec" onclick="gasRemLater()">لسه شغالة</button></div>
  </section>`;
 }
@@ -4502,6 +4502,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=175"></script>
+<script src="./app-sync.js?v=176"></script>
 </body>
  </html>
