@@ -148,7 +148,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='145';
+const ASYNC_V='146';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -302,15 +302,83 @@ async function showOfficer(poll){gate.style.display='block';{const ab=document.g
  }catch(e){if(!SN){try{SN=JSON.parse(LS.getItem('mess_snap'))}catch(x){}}SNCACHE=!!SN}snDraw()}
 const snDoc=h=>'<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;margin:8px;font-size:14px;color:#1c2a20}table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}td,th{border:1px solid #bcc7b8;padding:4px;text-align:right}.tot td{font-weight:700;background:#e7efe3}.red{color:#b3261e}.grn{color:#2e7d32}h1{font-size:17px}h2{font-size:15px;margin:12px 0 4px}.hd{display:flex;flex-direction:column;font-size:12px;color:#555}</style><body>'+h;
 let OSHTML='';
+/* ===== صفحة الضابط: هيرو + تاب بار + الأقسام (ترتيب مكان بس، الأرقام والكشف والسداد والشات زي ما هما) ===== */
+let OTAB='acc',OMS=null;
+function oMenuClose(){if(OMS)OMS.style.display='none'}
+function oMenu(){
+ if(!OMS){OMS=document.createElement('div');OMS.id='omenu';OMS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(OMS)}
+ OMS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:8px 0 calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
+  +'<div class="li mrow-tap" onclick="oMenuClose();showOfficer()"><span>تحديث البيانات</span></div>'
+  +'<div class="li mrow-tap" onclick="oMenuClose();acctMenu()"><span>الحساب</span></div>'
+  +'<div class="li mrow-tap" onclick="oMenuClose();doLogout(1)"><span style="color:var(--red)">خروج</span></div>'
+  +'<div style="padding:6px 16px 0"><button class="g" style="width:100%" onclick="oMenuClose()">إغلاق</button></div></div>';
+ OMS.style.display='flex'}
+function oTabSet(t){OTAB=t;
+ var bs=document.querySelectorAll('.otabs .ot');
+ for(var i=0;i<bs.length;i++){var b=bs[i],on=b.getAttribute('data-otab')==t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+ var ps=document.querySelectorAll('.opane');
+ for(var j=0;j<ps.length;j++){var p=ps[j];p.style.display=(p.id=='opane-'+t)?'':'none'}
+ if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){}}}
+function oHero(){
+ const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null,bd=d&&d.bd;
+ const bat=esc((P.battalions||{}).name||''),who=esc(P.display_name||P.name||'');
+ const upd=SN?('آخر تحديث '+fmtDT(SN.updated_at)):'لسه مفيش كشف اتنشر لك';
+ const lbl=b===null?'':(b>0?'المتبقي عليك':(b<0?'ليك عند الميس':'حسابك خالص'));
+ const line=bd?('<span>أكلك <b>'+f(bd.o)+'</b></span><i>+</i><span>نثرياتك <b>'+f(bd.n)+'</b></span>'+(bd.op?'<i>+</i><span>مرحّل <b>'+f(bd.op)+'</b></span>':'')+'<i>−</i><span>اللي دفعته <b>'+f(bd.pd)+'</b></span><i>=</i><b>'+f(b)+'</b>'):'';
+ return '<section class="ohero"><div class="ohtop"><div class="ohid">'+(bat?'<span class="ohb">'+bat+'</span>':'')+'<span class="ohn">أهلاً '+who+'</span></div>'
+  +'<button type="button" class="ohmenu" onclick="oMenu()" aria-label="القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>'
+  +'<div class="ohbl">'+lbl+(SNCACHE?' <span class="ohc">نسخة محفوظة على الجهاز</span>':'')+'</div>'
+  +'<div class="ohbal"><b>'+(b===null?'—':f(Math.abs(b)))+'</b><small>جنيه</small></div>'
+  +(line?'<div class="ohbd">'+line+'</div>':'')
+  +'<div class="ohfoot"><button type="button" class="ohpill" onclick="wcOpen(\'bal\')">في حاجة غلط؟</button><span class="ohup">'+esc(upd)+'</span></div>'
+  +'</section>'}
+function oTabs(){
+ const ic={
+  acc:'<path d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2Z"/><path d="M4.6 20c1.2-3.5 4-5.3 7.4-5.3s6.2 1.8 7.4 5.3"/>',
+  stm:'<path d="M5 5h14M5 10h14M5 15h9M5 20h6"/>',
+  pay:'<rect x="3" y="6.6" width="18" height="10.8" rx="2.6"/><circle cx="12" cy="12" r="2.4"/>',
+  chat:'<path d="M20 12.2c0 3.6-3.6 6.4-8 6.4-.9 0-1.8-.1-2.6-.4L5 20l1.1-3.1C4.8 15.7 4 14 4 12.2 4 8.6 7.6 5.8 12 5.8s8 2.8 8 6.4Z"/>'};
+ return '<div class="otabs">'
+  +'<button type="button" class="ot on" data-otab="acc" onclick="oTabSet(\'acc\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.acc+'</svg><span class="ol">الحساب</span></button>'
+  +'<button type="button" class="ot" data-otab="stm" onclick="oTabSet(\'stm\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.stm+'</svg><span class="ol">كشفي</span></button>'
+  +'<button type="button" class="ot" data-otab="pay" onclick="oTabSet(\'pay\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.pay+'</svg><span class="ol">سداد</span></button>'
+  +'<button type="button" class="ot" onclick="chatOpen()"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.chat+'</svg><span class="ol">الشات</span><span id="ocbd" class="otbd"></span></button>'
+  +'</div>'}
+function oLast(){
+ const d=SN&&SN.data;if(!d)return '<p class="mu">لسه مفيش حاجة حصلت.</p>';
+ const ev=[];
+ (PR.list||[]).forEach(function(x){const st=x.status;
+  ev.push({t:Date.parse(x.created_at)||0,
+   h:'طلب سداد '+f(+x.amount)+' جنيه',
+   s:(st=='confirmed'?(x.confirmed_amount!=null&&Math.abs((+x.confirmed_amount)-(+x.amount))>0.004?'اتأكد بـ'+f(+x.confirmed_amount)+' جنيه':'اتأكد'):st=='rejected'?'اترفض':st=='cancelled'?'اتلغى':'مستني رد المسؤول')+' · '+prDate(x.created_at),
+   ok:st=='confirmed',bad:st=='rejected'})});
+ (d.ml||[]).forEach(function(m){ev.push({t:Date.parse(m.d)||0,h:m.n,s:fmtD(m.d)+' · '+m.t+' · نصيبك '+f(m.a)})});
+ ev.sort(function(a,b){return b.t-a.t});
+ const top=ev.slice(0,3);
+ if(!top.length)return '<p class="mu">لسه مفيش حاجة حصلت.</p>';
+ return top.map(function(x){return '<div class="oev"><span class="oest'+(x.ok?' ok':(x.bad?' bad':''))+'">'+(x.ok?'✓':(x.bad?'✕':'•'))+'</span><span class="oeb"><b>'+esc(x.h)+'</b><small>'+esc(x.s)+'</small></span></div>'}).join('')}
+function oPanes(){
+ const d=SN&&SN.data,meals=(d&&d.ml)||[];
+ const acc='<section class="card"><h2>آخر حاجة حصلت</h2><div id="oLastBox">'+oLast()+'</div></section>'
+  +'<div class="oqa">'
+  +'<button type="button" onclick="oTabSet(\'pay\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><b>اطلب سداد</b></button>'
+  +'<button type="button" onclick="oTabSet(\'stm\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><b>الكشف</b></button>'
+  +'<button type="button" onclick="chatOpen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.2c0 3.6-3.6 6.4-8 6.4-.9 0-1.8-.1-2.6-.4L5 20l1.1-3.1C4.8 15.7 4 14 4 12.2 4 8.6 7.6 5.8 12 5.8s8 2.8 8 6.4Z"/></svg><b>الشات</b></button>'
+  +'</div>'
+  +(meals.length?'<section class="card"><h2>وجباتك ('+meals.length+')</h2><p class="mu" style="margin:0 0 8px">اضغط على أي وجبة تشوف مكوناتها ومين أكل معاك.</p>'+meals.map(function(m,i){return '<div class="li mrow-tap" onclick="mdOpen('+i+')"><span style="min-width:0">'+esc(fmtD(m.d))+' · '+esc(m.t)+'<br><span class="mu">'+esc(m.n)+'</span></span><span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><b>'+f(m.a)+'</b><button type="button" class="g" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" onclick="event.stopPropagation();wcOpen(\'m'+i+'\')">في حاجة غلط؟</button></span></div>'}).join('')+'</section>':'');
+ const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.months||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt"><div class="rpt">'+OSHTML+'</div></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
+ return '<div class="opane" id="opane-acc">'+acc+'</div><div class="opane" id="opane-stm" style="display:none">'+stm+'</div><div class="opane" id="opane-pay" style="display:none">'+prCard()+'</div>'}
 function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.display='none';const d=SN&&SN.data;
  OSHTML=d?((SI<0||!d.months[SI])?(d.cur||''):((d.months[SI]||{}).h||'')):'';
  const __t0=+LS.getItem('mess_snap_at')||0;
  const cacheBar=SNCACHE?('<div class="cachebar"><b>مفيش اتصال بالنت.</b> اللي تحت نسخة محفوظة على الجهاز من '+(__t0?esc(fmtDT(new Date(__t0))):'غير معروف')+'، مش أرقام حالية. <button type="button" class="g" style="min-height:28px;padding:0 8px;font-size:12px;margin-inline-start:6px" onclick="showOfficer()">جرّب تحديث</button></div>'):'';
- gate.innerHTML=`<div style="max-width:560px;margin:0 auto">${cacheBar}<div class="card"><h2>أهلاً ${esc(P.display_name)}</h2><p class="mu">${esc((P.battalions||{}).name||'')}، ${SN?'آخر تحديث: '+fmtDT(SN.updated_at):'لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.'}</p><select onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>${((d||{}).months||[]).map((m,i)=>`<option value="${i}" ${SI==i?'selected':''}>${esc(m.l)}</option>`).join('')}</select> <button class="g" onclick="showOfficer()">تحديث</button> <button class="g" onclick="chatOpen()" style="position:relative">الشات<span id="ocbd" style="display:none;background:var(--red);color:#fff;border-radius:9px;font-size:10.5px;line-height:1;padding:3px 5px;margin-inline-start:4px;vertical-align:middle"></span></button> <button class="g" onclick="doLogout(1)">خروج</button></div>${prCard()}${d?`<div class="card" style="margin-top:10px"><h2>كشفك</h2><div class="ostmt"><div class="rpt">${OSHTML}</div></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button></div>`:''}<div id="snbody"></div></div>`;
- WCLINES=null;stmtTag(document.querySelector('.ostmt .rpt'));
- if(d){const w=document.getElementById('snbody');if(!w)return;
-  if(SI<0&&d.gas)w.insertAdjacentHTML('beforeend','<div style="margin:10px 0"><button class="b" style="width:100%" onclick="gasPanel()">تفاصيل الغاز</button></div>');
-  if(SI<0&&d.ml&&d.ml.length){w.insertAdjacentHTML('beforeend','<div class="card" style="margin-top:10px"><h2>وجباتك ('+d.ml.length+')</h2><p class=\"mu\" style=\"margin:0 0 8px\">اضغط على أي وجبة تشوف مكوناتها ومين أكل معاك.</p>'+d.ml.map(function(m,i){return '<div class="li mrow-tap" onclick="mdOpen('+i+')"><span style="min-width:0">'+esc(fmtD(m.d))+' · '+esc(m.t)+'<br><span class="mu">'+esc(m.n)+'</span></span><span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><b>'+f(m.a)+'</b>'+'<button type="button" class="g" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" onclick="event.stopPropagation();wcOpen(\'m'+i+'\')">في حاجة غلط؟</button>'+'</span></div>'}).join('')+'</div>')}}}
+ const keep=gate.scrollTop||0;
+ gate.innerHTML='<div class="owrap">'+cacheBar+oHero()+oTabs()+oPanes()+'</div>';
+ oTabSet(OTAB);
+ WCLINES=null;try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){}
+ gate.scrollTop=keep;
+ try{chatUnread()}catch(e){}
+ setTimeout(function(){try{prLoad().then(prPaint)}catch(e){}},0)}
 
 setInterval(()=>{if(P&&P.role=='officer')showOfficer(1)},60000);
 const fc=c=>c.replace(/(.{4})/g,'$1-').replace(/-$/,'');
@@ -642,10 +710,9 @@ function prListHtml(){return PR.list.slice(0,10).map(x=>{
  const diff=x.status=='confirmed'&&x.confirmed_amount!=null&&Math.abs((+x.confirmed_amount)-(+x.amount))>0.004;
  const st=diff?'✓ اتأكد بـ'+f(x.confirmed_amount)+' جنيه':(PS[x.status]||'');
  return `<div class="li" style="flex-wrap:wrap"><span>${f(x.amount)} جنيه، ${st}<br><span class="mu">${prDate(x.created_at)}${x.decision_note?'، '+esc(x.decision_note):''}</span></span>${x.status=='pending'?`<button class="g" onclick="prCancel(${x.id})">إلغاء</button>`:''}</div>`}).join('')||'<p class="mu">مفيش طلبات سداد لسه.</p>'}
-function prPaint(){const l=document.getElementById('prl');if(l)l.innerHTML=prListHtml();const n=document.getElementById('prnote');if(n)n.innerHTML=prNoteHtml()}
-function prCard(){PR.nonce='';setTimeout(function(){try{pushOfficerSync()}catch(e){}},0);const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null,bd=d&&d.bd;setTimeout(()=>prLoad().then(prPaint),0);
- const line=bd?('<div class="mubd"><span class="t">أكلك <b>'+f(bd.o)+'</b></span> + <span class="t">نثرياتك <b>'+f(bd.n)+'</b></span>'+(bd.op?' + <span class="t">مرحّل <b>'+f(bd.op)+'</b></span>':'')+' − <span class="t">اللي دفعته <b>'+f(bd.pd)+'</b></span> = <span class="t"><b>'+f(b)+'</b> جنيه</span></div>'):'';
- return `<div class="card"><h2>سداد</h2><div id="prnote">${prNoteHtml()}</div>${pushOfficerRow()}<p class="mu">${SNCACHE&&b!==null?'<span style="color:#8a6d1f">(نسخة محفوظة) </span>':''}${b===null?'':(b>0?'المتبقي عليك: <b>'+f(b)+'</b> جنيه':b<0?'ليك عند الميس: <b>'+f(-b)+'</b> جنيه':'حسابك خالص ✓')+(typeof b==='number'?' <button type="button" class="g" style="min-height:30px;padding:0 9px;font-size:12px;margin-inline-start:6px;white-space:nowrap" onclick="wcOpen(\'bal\')">في حاجة غلط؟</button>':'')}</p>${line}<label class="f">المبلغ اللي حوّلته (كله أو جزء)</label><input id="pra" type="number" inputmode="decimal" placeholder="${b>0?f(b):''}" value="">${b>0?`<button type="button" class="g" style="margin:6px 0 0;min-height:34px;font-size:13px" onclick="document.getElementById('pra').value=${b}">المتبقي كله ${f(b)}</button>`:''}<label class="f">ملاحظة (اختياري)</label><input id="prn" maxlength="200"><label class="f">صورة إثبات التحويل (بتتمسح بعد ٧ أيام)</label><input id="prf" class="filein" type="file" accept="image/*" onchange="prPick(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('prf').click()">اختار صورة الإثبات</button><span id="prflbl" class="mu">مفيش صورة مختارة</span></div><img id="prv" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px"><div id="prm2" class="pay" style="margin:6px 0"></div><button class="b" id="prb" onclick="prSend()">إرسال للمسؤول</button><div id="prl" style="margin-top:12px"></div></div>`}
+function prPaint(){const l=document.getElementById('prl');if(l)l.innerHTML=prListHtml();const n=document.getElementById('prnote');if(n)n.innerHTML=prNoteHtml();const b=document.getElementById('oLastBox');if(b&&typeof oLast=='function')b.innerHTML=oLast()}
+function prCard(){PR.nonce='';setTimeout(function(){try{pushOfficerSync()}catch(e){}},0);const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null;setTimeout(()=>prLoad().then(prPaint),0);
+ return `<div class="card"><h2>سداد</h2><div id="prnote">${prNoteHtml()}</div>${pushOfficerRow()}<p class="mu">${b===null?'':(b>0?'المتبقي عليك: <b>'+f(b)+'</b> جنيه':b<0?'ليك عند الميس: <b>'+f(-b)+'</b> جنيه':'حسابك خالص ✓')}</p><label class="f">المبلغ اللي حوّلته (كله أو جزء)</label><input id="pra" type="number" inputmode="decimal" placeholder="${b>0?f(b):''}" value="">${b>0?`<button type="button" class="g" style="margin:6px 0 0;min-height:34px;font-size:13px" onclick="document.getElementById('pra').value=${b}">المتبقي كله ${f(b)}</button>`:''}<label class="f">ملاحظة (اختياري)</label><input id="prn" maxlength="200"><label class="f">صورة إثبات التحويل (بتتمسح بعد ٧ أيام)</label><input id="prf" class="filein" type="file" accept="image/*" onchange="prPick(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('prf').click()">اختار صورة الإثبات</button><span id="prflbl" class="mu">مفيش صورة مختارة</span></div><img id="prv" style="display:none;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px"><div id="prm2" class="pay" style="margin:6px 0"></div><button class="b" id="prb" onclick="prSend()">إرسال للمسؤول</button><div id="prl" style="margin-top:12px"></div></div>`}
 
 
 /* ===== إشعار الضابط إن طلبه اتأكد (جوه البرنامج) ===== */
@@ -674,6 +741,35 @@ function mdOpen(i){const d=SN&&SN.data,rows=(d&&d.ml)||[],m=rows[i];if(!m)return
   +'<button class="g" onclick="mdClose()" style="margin-top:8px">إغلاق</button></div>';
  MDS.style.display='flex'}
 function mdClose(){if(MDS)MDS.style.display='none'}
+/* ===== تفاصيل الوجبة عند المسؤول (نفس محتوى شيت الضابط، وبيتصرّف منه) ===== */
+let MGO=null;
+function mgrMealClose(){if(MGO)MGO.style.display='none'}
+function mgrMealOpen(id){
+ const list=(typeof S!=='undefined'&&S&&S.meals)||[];
+ const m=list.find(function(x){return String(x.id)===String(id)});
+ if(!m)return;
+ if(!MGO){MGO=document.createElement('div');MGO.id='mgo';MGO.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(MGO)}
+ const ing=m.ings||[];
+ const share=(typeof phOf=='function')?phOf(m):0;
+ const gas=(typeof gasCost=='function')?gasCost(m):0;
+ const eaters=(m.eaters||[]).map(function(x){return (typeof nm=='function'&&nm(x))||'ضابط'});
+ const line=function(a,b){return '<div class="li"><span>'+a+'</span><b>'+b+'</b></div>'};
+ MGO.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
+  +'<h2 style="margin:0 0 4px;font-size:17px">'+esc(m.name)+'</h2>'
+  +'<p class="mu" style="margin:0 0 10px">'+esc(fmtD(m.date))+' · '+esc(TN[m.t]||'')+(m.sub?' · مدعومة':'')+' · نصيب الفرد <b>'+f(share)+'</b> جنيه</p>'
+  +'<h3 style="margin:10px 0 4px;font-size:14px">المكونات وأسعارها</h3>'
+  +(ing.length?'<div class="mdlist">'+ing.map(function(x){const tot=(x.t!=null?x.t:(+x.q||0)*(+x.p||0));return '<div class="li"><span>'+esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')+((+x.p)>0?' × '+f(x.p)+' = <b>'+f(tot)+'</b>':'')+(x.s=='i'?' <span class="mu">(صرف)</span>':'')+'</span></div>'}).join('')+'</div>':'<p class="mu">مفيش تفاصيل مكونات محفوظة للوجبة دي.</p>')
+  +'<h3 style="margin:12px 0 4px;font-size:14px">الحساب</h3><div class="mdlist">'
+  +line('تكلفة الوجبة',f(m.total))
+  +(gas?line('غاز',f(gas)):'')
+  +line('عدد اللي أكلوا',String(eaters.length))
+  +line('نصيب الفرد',f(share))+'</div>'
+  +'<h3 style="margin:12px 0 4px;font-size:14px">مين أكل</h3>'
+  +(eaters.length?'<p style="margin:0">'+eaters.map(esc).join('، ')+'</p>':'<p class="mu">مفيش حد مسجل.</p>')
+  +(m.g&&m.g.n?'<p class="mu" style="margin:6px 0 0">و'+m.g.n+' ضيف.</p>':'')
+  +'<button class="b" style="margin-top:14px" onclick="mgrMealClose();editMeal(\''+m.id+'\')">تعديل الوجبة</button>'
+  +'<button class="g" onclick="mgrMealClose()" style="margin-top:8px">إغلاق</button></div>';
+ MGO.style.display='flex'}
 /* ===== الكشف بحجمه الكامل ===== */
 let OSR=null,OSZ=1,OSSTK=null;
 function osOpen(){if(!OSHTML)return;

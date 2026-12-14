@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='145';
+window.PAGE_V='146';
 (function(){
- var CUR='sofra-v145';
+ var CUR='sofra-v146';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -786,6 +786,58 @@ table.walk tr.t td{font-weight:800;border-top:1.5px solid var(--sep)}
 .pstate{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:13px;line-height:18px;font-weight:600;color:#4F7A3A}
 .pstate .dot{background:#4F7A3A}
 </style>
+<style id="officer-css">
+/* ===== صفحة الضابط ===== */
+.owrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 24px}
+.ohero{margin:0 12px 12px;padding:16px 16px 14px;border-radius:20px;background:var(--burg);color:#FFF6EE;
+ box-shadow:0 10px 26px rgba(74,20,32,.22)}
+.ohtop{display:flex;align-items:flex-start;gap:8px}
+.ohid{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ohb{font-size:11px;font-weight:800;letter-spacing:.3px;background:rgba(255,246,238,.16);border-radius:8px;padding:2px 7px}
+.ohn{font-size:15px;font-weight:700;line-height:20px}
+.ohmenu{flex:none;width:34px;height:34px;border:0;border-radius:11px;background:rgba(255,246,238,.13);color:#FFF6EE;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.ohmenu svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.ohbal{display:flex;align-items:baseline;gap:7px;margin-top:12px}
+.ohbal b{font-size:44px;line-height:46px;font-weight:800;letter-spacing:-1.6px}
+.ohbal small{font-size:13px;font-weight:600;opacity:.82}
+.ohbl{font-size:12.5px;line-height:17px;opacity:.86;margin-top:2px}
+.ohc{background:rgba(255,246,238,.16);border-radius:7px;padding:1px 6px;font-size:11px}
+.ohbd{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;margin-top:10px;font-size:12.5px;line-height:19px;opacity:.94}
+.ohbd i{font-style:normal;opacity:.55}
+.ohbd b{font-weight:800}
+.ohfoot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ohpill{flex:none;border:0;border-radius:999px;padding:0 13px;min-height:32px;font:inherit;font-size:12.5px;font-weight:700;
+ background:rgba(255,246,238,.17);color:#FFF6EE;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ohup{flex:1;min-width:0;text-align:left;font-size:10.5px;line-height:14px;opacity:.6}
+.otabs{position:sticky;top:0;z-index:6;display:flex;gap:4px;padding:6px 10px 5px;background:var(--bg);box-shadow:0 1px 0 var(--sep)}
+.otabs .ot{flex:1;min-width:0;border:0;background:none;color:var(--label2);font:inherit;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 7px;border-radius:14px;position:relative;
+ -webkit-tap-highlight-color:transparent}
+.otabs .ot svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.otabs .ot .ol{font-size:11px;line-height:13px;font-weight:600}
+.otabs .ot.on{color:var(--ac);background:var(--fill)}
+.otabs .ot.on .ol{font-weight:800}
+.otabs .ot.on svg{stroke-width:2.1}
+.otabs .ot.on:after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:2px;background:var(--ac)}
+.otbd{position:absolute;top:3px;left:calc(50% + 5px);background:#E0B84C;color:#4a2b00;font-size:10px;font-weight:800;line-height:1;padding:2px 5px;border-radius:9px;display:none}
+.opane{padding-top:6px}
+.oev{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--sep)}
+.oev:last-child{border-bottom:0;padding-bottom:0}
+.oest{flex:none;width:19px;height:19px;border-radius:10px;background:var(--fill);color:var(--label2);font-size:11px;font-weight:800;
+ display:flex;align-items:center;justify-content:center;margin-top:1px}
+.oest.ok{background:rgba(52,199,89,.18);color:#1f7a34}
+.oest.bad{background:rgba(255,59,48,.16);color:#c62828}
+.oeb{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.oeb b{font-size:14px;line-height:19px;font-weight:600}
+.oeb small{font-size:11.5px;line-height:16px;color:var(--label2)}
+.oqa{display:flex;gap:8px;margin:0 16px 18px}
+.oqa button{flex:1;min-width:0;border:0;border-radius:14px;background:var(--card);color:var(--label);font:inherit;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 10px;box-shadow:inset 0 0 0 1px var(--sep);
+ -webkit-tap-highlight-color:transparent}
+.oqa button svg{width:21px;height:21px;stroke:var(--ac);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.oqa button b{font-size:12px;line-height:15px;font-weight:600}
+</style>
 </head>
 <body>
 <div id="boot" aria-hidden="true">
@@ -1426,7 +1478,7 @@ function v1(){
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
  <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
-  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="editMeal('${m.id}')">تعديل</button><button class="g" onclick="delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
+  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
  </details></section>
  <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
@@ -4141,6 +4193,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=145"></script>
+<script src="./app-sync.js?v=146"></script>
 </body>
  </html>
