@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='152';
+window.PAGE_V='153';
 (function(){
- var CUR='sofra-v152';
+ var CUR='sofra-v153';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1020,7 +1020,7 @@ const guestLine=m=>{const g=m.g||{};if(!g.n)return '';const amt=g.n*phOf(m),who=
  if(g.mode=='c')return 'ضيف'+who+' '+cnt+' دفع كاش '+f(amt)+' — دخلت الخزنة';
  return 'ضيف'+who+' '+cnt+' لسه ما دفعش — '+f(amt)+' على الميس'};
 const onLeave=(id,d)=>(S.leaves||[]).some(l=>l.o==id&&l.from<=d&&d<=l.to);
-function logIt(t){S.log=S.log||[];S.log.push({t:Date.now(),u:S.inchg||'',a:t});if(S.log.length>600)S.log.splice(0,S.log.length-600);
+function logIt(t){S.log=S.log||[];const who=String(((typeof P!=='undefined'&&P&&(P.display_name||P.name))||S.inchg||'')).trim();S.log.push({t:Date.now(),u:who,a:t});if(S.log.length>600)S.log.splice(0,S.log.length-600);
  S.undo=S.undo||[];const top=S.undo[S.undo.length-1];
  if(!(top&&top.st===LASTSAVED)){S.undo.push({a:t,t:Date.now(),st:LASTSAVED});while(S.undo.length>5||(S.undo.length>1&&S.undo.reduce((a,x)=>a+x.st.length,0)>1.5e6))S.undo.shift()}}
 function undoBtn(){const u=(S.undo||[])[(S.undo||[]).length-1];return u?`<p>آخر عملية: <b>${esc(u.a)}</b> <span class="mu">${new Date(u.t).toLocaleString('ar-EG')}</span></p><button class="g" onclick="undoLast()">تراجع عن آخر عملية</button>`:'<p class="mu">مفيش عمليات يتراجع عنها.</p>'}
@@ -4250,6 +4250,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=152"></script>
+<script src="./app-sync.js?v=153"></script>
 </body>
  </html>
