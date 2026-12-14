@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='191';
+window.PAGE_V='192';
 (function(){
- var CUR='sofra-v191';
+ var CUR='sofra-v192';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -959,6 +959,8 @@ const msg=t=>{const m=$('msg');if(m)m.textContent=t};
  document.addEventListener('change',e=>{const el=e.target;if(el&&el._vr)vLive(el)},true);
  document.addEventListener('blur',e=>{const el=e.target;if(el&&el._vr)vLive(el)},true);
 /* ---------- توصيل الزرار بالمكان بالظبط: يفتح الشاشة، ينزل على السطر، وينوّر الخانة ---------- */
+/* أي كود بيتحط جوه onclick لازم يتعمله escape للـ HTML، وإلا أول " بيقطع الزرار ويدوّر عليه ومش بيعمل حاجة */
+function jsq(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function spot(el,sel){if(!el)return;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){try{el.scrollIntoView()}catch(x){}}
  el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},2200);
  if(sel){try{el.focus({preventScroll:true});if(el.select&&el.tagName==='INPUT')el.select()}catch(e){}}}
@@ -1343,6 +1345,8 @@ function cmpSet(ref,patch){
  if(patch.st&&patch.st!=='open'&&!c.closedAt)c.closedAt=Date.now();
  if(patch.st==='open')c.closedAt=0;
  S.cmp[ref]=c;
+ /* اللي بيتقفل بيرجع سطر صغير مطفي — مش يفضل مفتوح */
+ if(patch.st&&patch.st!=='open')window.CMPO=null;
  logIt('شكوى '+ref+': '+CMPST[c.st]+(c.note?' — '+c.note.slice(0,60):''));
  save();draw();
 }
@@ -1388,25 +1392,39 @@ async function cmpLoad(){
  window.CMPLOADING=0;try{draw()}catch(e){}
 }
 const cmpWhen=x=>{if(!x)return '';const d=new Date(x);if(isNaN(d))return String(x);return fmtD(d)+' · '+fmtT(d)};
+function cmpOpen(ref){window.CMPO=(window.CMPO==ref?null:ref);draw()}
 function cmpCard(){
  const rows=cmpParse(),F=window.CMPF||'all';
  const shown=F=='all'?rows:rows.filter(r=>r.st==F);
  const nOpen=rows.filter(r=>r.st=='open').length;
- const btn=(k,l)=>`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px;${F==k?'border-color:var(--ac);font-weight:600':''}" onclick="window.CMPF='${k}';draw()">${l}</button>`;
+ const btn=(k,l)=>`<button class="g" style="font-size:11.5px;min-height:28px;padding:0 7px;${F==k?'border-color:var(--ac);font-weight:600':''}" onclick="window.CMPF='${k}';draw()">${l}</button>`;
+ const brief=r=>{const w=String(r.what||'');const m=/^وجبة\s*(.*)$/.exec(w);if(m&&m[1])return m[1];if(/^الحساب/.test(w))return 'الحساب';return w};
+ const tkind=r=>/^شكوى/.test(r.kind)?'شكوى':'اعتراض';
  return `<div class="card"><h2>سجل الشكاوى والاعتراضات</h2>
- <p class="mu">كل حاجة الضابط بعتها من «في حاجة غلط؟»، ومعاها رد المسؤول وحالتها. الأقدم الأول.</p>
- <div class="sb">${rows.length?`<b class="${nOpen?'pay':'ref'}">${rows.length} شكوى · ${nOpen} مفتوحة</b>`:(window.CMPERR?'<b class="pay">مش قادر أجيب الشات دلوقتي</b>':(window.CMPMSGS?'<b class="ref">مفيش شكاوى لسه</b>':'<b class="mu">بجيب الشكاوى…</b>'))}${window.CMPERR?'<br><span class="mu">'+esc(window.CMPERR)+'</span>':''}</div>
- <div class="lr" style="flex-wrap:wrap;gap:6px;padding-top:8px">${btn('all','الكل')}${btn('open','مفتوحة')}${btn('done','اتحلت')}${btn('rej','اترفضت')}${btn('closed','مقفولة')}<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="window.CMPMSGS=null;cmpLoad()">تحديث</button></div>
- ${shown.length?shown.map(r=>`<div class="li" style="display:block;padding:10px 0;border-top:1px solid var(--ln)">
-   <div style="display:flex;gap:6px;align-items:baseline;flex-wrap:wrap"><b>${esc(r.off)}</b><span class="mu">${esc(r.kind)}</span><span class="${CMPCLS[r.st]}" style="margin-inline-start:auto;font-weight:600">${CMPST[r.st]}</span></div>
-   <div class="mu">${esc(r.day||'')}${r.tm?' · '+esc(r.tm):''} · ${esc(r.what||'')}</div>
-   ${r.note?`<div style="margin-top:4px">«${esc(r.note)}»</div>`:''}
-   <div class="mu" style="margin-top:4px">مرجع الشكوى: <b>${esc(r.ref)}</b>${r.meal?' · مرجع الوجبة: <b>'+esc(r.meal)+'</b> <button class="g" style="font-size:11px;min-height:26px;padding:0 8px" onclick="openMeal('+JSON.stringify(r.meal)+')">افتح الوجبة</button>':''}</div>
-   <div class="mu">اتبعتت: ${esc(cmpWhen(r.sent))}</div>
-   ${(r.reply||r.note2)?`<div class="sb" style="margin-top:6px"><b>رد المسؤول:</b> ${esc(r.note2||r.reply)}${r.by?' — '+esc(r.by):(r.replyBy?' — '+esc(r.replyBy):'')}${(r.at||r.replyAt)?' · '+esc(cmpWhen(r.at||r.replyAt)):''}</div>`:'<div class="mu" style="margin-top:6px">لسه مفيش رد.</div>'}
-   ${r.closedAt?`<div class="mu">اتقفلت: ${esc(cmpWhen(r.closedAt))}</div>`:''}
-   <div class="d1acts" style="margin-top:6px;flex-wrap:wrap"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpReply('${esc(r.ref)}')">رد</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'done'})">اتحلت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'rej'})">اترفضت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'closed'})">اقفل</button>${r.st!='open'?`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'open'})">افتح تاني</button>`:''}</div>
-  </div>`).join(''):`<p class="mu" style="margin-top:8px">${F=='all'?'مفيش شكاوى مسجلة.':'مفيش حاجة بالحالة دي.'}</p>`}
+ <p class="mu">كل حاجة الضابط بعتها من «في حاجة غلط؟». دوس على السطر يفتح تفاصيله. الأقدم الأول.</p>
+ <div class="sb" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rows.length?`<b class="${nOpen?'pay':'ref'}">${rows.length} شكوى · ${nOpen} مفتوحة</b>`:(window.CMPERR?'<b class="pay">مش قادر أجيب الشات دلوقتي</b>':(window.CMPMSGS?'<b class="ref">مفيش شكاوى لسه</b>':'<b class="mu">بجيب الشكاوى…</b>'))}${window.CMPERR?'<br><span class="mu">'+esc(window.CMPERR)+'</span>':''}<button class="g" style="margin-inline-start:auto;font-size:11.5px;min-height:28px;padding:0 7px" onclick="window.CMPMSGS=null;cmpLoad()">تحديث</button></div>
+ <div class="lr" style="flex-wrap:wrap;gap:6px;padding-top:8px">${btn('all','الكل')}${btn('open','مفتوحة')}${btn('done','اتحلت')}${btn('rej','اترفضت')}${btn('closed','مقفولة')}</div>
+ ${shown.length?shown.map(r=>{const ex=window.CMPO===r.ref,isOpen=r.st=='open';
+  const mb=r.meal?` · مرجع الوجبة: <b>${esc(r.meal)}</b> <button class="g" style="font-size:11px;min-height:26px;padding:0 8px" onclick="${jsq('openMeal('+JSON.stringify(r.meal)+')')}">افتح الوجبة</button>`:'';
+  return `<div class="cmpr" style="border-top:1px solid var(--ln);${isOpen?'':'opacity:.6'}">
+   <div onclick="cmpOpen('${esc(r.ref)}')" style="display:flex;align-items:center;gap:6px;padding:8px 0;cursor:pointer;min-height:36px">
+    <span class="${CMPCLS[r.st]}" style="font-size:11px;font-weight:600;flex:0 0 auto">${CMPST[r.st]}</span>
+    <b style="font-size:14px;flex:0 0 auto">${esc(r.off)}</b>
+    <span class="mu" style="font-size:11px;flex:0 0 auto">${tkind(r)}</span>
+    <span class="mu" style="font-size:12px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(brief(r))}</span>
+    <span class="mu" style="font-size:11px;flex:0 0 auto">${esc(r.day||'')}</span>
+    <svg class="chev" viewBox="0 0 24 24" style="flex:0 0 auto;width:16px;height:16px;${ex?'transform:rotate(90deg)':''}"><use href="#i-chev"/></svg>
+   </div>
+   ${ex?`<div style="padding:0 0 10px">
+    <div class="mu">${esc(r.kind)}${r.what?' · '+esc(r.what):''}${r.tm?' · '+esc(r.tm):''}</div>
+    ${r.note?`<div style="margin-top:4px">«${esc(r.note)}»</div>`:''}
+    <div class="mu" style="margin-top:4px">مرجع الشكوى: <b>${esc(r.ref)}</b>${mb}</div>
+    <div class="mu">اتبعتت: ${esc(cmpWhen(r.sent))}</div>
+    ${(r.reply||r.note2)?`<div class="sb" style="margin-top:6px"><b>رد المسؤول:</b> ${esc(r.note2||r.reply)}${r.by?' — '+esc(r.by):(r.replyBy?' — '+esc(r.replyBy):'')}${(r.at||r.replyAt)?' · '+esc(cmpWhen(r.at||r.replyAt)):''}</div>`:'<div class="mu" style="margin-top:6px">لسه مفيش رد.</div>'}
+    ${r.closedAt?`<div class="mu">اتقفلت: ${esc(cmpWhen(r.closedAt))}</div>`:''}
+    <div class="d1acts" style="margin-top:6px;flex-wrap:wrap"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpReply('${esc(r.ref)}')">رد</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'done'})">اتحلت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'rej'})">اترفضت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'closed'})">اقفل</button>${r.st!='open'?`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'open'})">افتح تاني</button>`:''}</div>
+   </div>`:''}
+  </div>`}).join(''):`<p class="mu" style="margin-top:8px">${F=='all'?'مفيش شكاوى مسجلة.':'مفيش حاجة بالحالة دي.'}</p>`}
  </div>`;
 }
 /* ---------- الضباط ---------- */
@@ -2158,7 +2176,7 @@ function closingCard(r,inp){
   const C=closingCand(g),W=closingWhy(g).walk;
   h+=`<h3 style='margin:12px 0 4px;font-size:15px'>الفرق ${f(Math.abs(g))}${C.length?' — بنود محسوبة تستاهل تشوفها':' — حركة مش مسجلة'}</h3>`;
   h+=`<p class='mu' style='margin:0 0 4px'>الفرق مش جاي من سطر في المعادلة: كل سطورها مسجلة. يعني حركة اتحركت وماتسجلتش، أو سطر متسجل غلط.${C.length?' البنود اللي تحت مبلغها بيساوي الفرق بالظبط، فلو واحد منها متسجل غلط هتلاقي السبب من هنا.':''}</p>`;
-  if(C.length)h+=`<p class='mu' style='margin:0 0 4px'>بنود مبلغها بيساوي الفرق بالظبط:</p>`+C.map(x=>`<div class="lr link" onclick="${x.act}"><span class="rl"><b class='pay'>${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><span class='rv'>${f(x.v)}</span><button type="button" class="ngo" aria-label="روح للسبب" onclick="event.stopPropagation();${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>`).join('');
+  if(C.length)h+=`<p class='mu' style='margin:0 0 4px'>بنود مبلغها بيساوي الفرق بالظبط:</p>`+C.map(x=>`<div class="lr link" onclick="${jsq(x.act)}"><span class="rl"><b class='pay'>${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><span class='rv'>${f(x.v)}</span><button type="button" class="ngo" aria-label="روح للسبب" onclick="event.stopPropagation();${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>`).join('');
   else h+=`<p class='mu' style='margin:0 0 6px'>الفرق مش في أي سطر متسجل: مفيش بند في البرنامج مبلغه بيساوي ${f(Math.abs(g))}. يعني حركة اتحركت وماتسجلتش. سجّلها من هنا:</p>
    <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button type="button" class="g" onclick="go(24)">سجّل عهدة</button>
@@ -2166,7 +2184,7 @@ function closingCard(r,inp){
     <button type="button" class="g" onclick="go(4)">سجّل ضيوف</button>
     <button type="button" class="g" onclick="go(9)">سجّل مصروف نقدي</button>
    </div>`;
-  h+=`<div class='tw' style='margin-top:8px'><table class='walk'>${W.map(x=>`<tr class='${x.cls||''}'><td>${esc(x.t)}${x.sub?`<br><span class='mu'>${esc(x.sub)}</span>`:''}</td><td class='amt'>${x.v<0?'−':''}${f(Math.abs(x.v))}</td><td style='width:34px'>${x.act&&x.cls!='start'?`<button type="button" class="ngo" aria-label="روح للسبب" onclick="${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>`:''}</td></tr>`).join('')}
+  h+=`<div class='tw' style='margin-top:8px'><table class='walk'>${W.map(x=>`<tr class='${x.cls||''}'><td>${esc(x.t)}${x.sub?`<br><span class='mu'>${esc(x.sub)}</span>`:''}</td><td class='amt'>${x.v<0?'−':''}${f(Math.abs(x.v))}</td><td style='width:34px'>${x.act&&x.cls!='start'?`<button type="button" class="ngo" aria-label="روح للسبب" onclick="${jsq(x.act)}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>`:''}</td></tr>`).join('')}
   <tr class='sub'><td>= المفروض يكون كاش في الخزنة</td><td>${f(bs.rc.exp)}</td><td></td></tr>
   ${(()=>{const used=bs.rc.act===null?cash():bs.rc.act,dd=rd(bs.rc.exp-used);
    return `<tr><td>− ${bs.rc.act===null?'المسجل في الدفتر':'العدّ الفعلي'}</td><td>${f(used)}</td><td></td></tr>
@@ -2786,7 +2804,7 @@ function vmon(){
   <p class="mu">${esc(f.why)}</p>
   <div class="sb"><b>الحل المقترح:</b> ${esc(f.fix)}</div>
   ${f.act?'':`<div class="mu" style="margin-top:6px">الحل هنا محتاج قرار منك.</div>`}
-  ${(f.nav||(f.act&&open!==f.id))?`<div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${f.nav.js}">${esc(f.nav.b)}</button>`:''}${f.act&&open!==f.id?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>`:''}
+  ${(f.nav||(f.act&&open!==f.id))?`<div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${jsq(f.nav.js)}">${esc(f.nav.b)}</button>`:''}${f.act&&open!==f.id?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>`:''}
   ${open===f.id&&f.act?monPreview(f):''}</div>`).join('')}`;
 }
 function vhome(){
@@ -2800,7 +2818,7 @@ function vhome(){
  const bkl=(function(){const days=S.bkAt?Math.floor((Date.now()-S.bkAt)/864e5):null,lim=S.bkDays||3;
   const when=days===null?'لسه ما اتعملتش':days<=0?'النهارده':days==1?'امبارح':'من '+days+' أيام';
   return {late:days===null||days>lim,when:when}})();
- const notes=(arr,empty)=>arr.length?arr.slice(0,15).map(x=>`<div class="d1note"${x.n?` onclick="${x.n}"`:''}><span class="dot ${x.l=='bad'?'r':'o'}"></span><span>${x.t}</span>${x.a?`<button type="button" class="nfix" onclick="event.stopPropagation();${x.a.f}">${x.a.b}</button>`:''}</div>`).join(''):`<div class="d1note">${empty}</div>`;
+ const notes=(arr,empty)=>arr.length?arr.slice(0,15).map(x=>`<div class="d1note"${x.n?` onclick="${jsq(x.n)}"`:''}><span class="dot ${x.l=='bad'?'r':'o'}"></span><span>${x.t}</span>${x.a?`<button type="button" class="nfix" onclick="${jsq('event.stopPropagation();'+x.a.f)}">${x.a.b}</button>`:''}</div>`).join(''):`<div class="d1note">${empty}</div>`;
  const hero=`<section class="hero"><div class="hl">رصيد الخزنة</div><div class="hv">${f(cash())}<small>جنيه</small></div>
   <div class="hrow2"><div class="hcell"><span>متبقي على الضباط</span><b>${f(owe)}</b></div><div class="hcell"><span>مستحقات للموردين</span><b>${f(debt)}</b></div></div></section>`;
  const mealBlock=`<div class="mseg">${TK.map(t=>`<button type="button" class="${t==tab?'on':''}" onclick="setMealTab('${t}')">${TN[t]}</button>`).join('')}</div>
@@ -3029,7 +3047,7 @@ function gapHtml(){
   parts.push(`<div class='sb'><b class='${ledD>0?'ref':'pay'}'>${ledD>0?'زيادة':'عجز'} ${f(Math.abs(ledD))} جنيه</b> بين دفتر الخزنة (${f(rc.led)}) ومعادلة التقفيل (${f(rc.exp)}).</div>`);
   if(C.length){
    parts.push(`<p class='mu'>دي السجلات اللي بتعمل فرق زي ده. افتح أي واحد وظبّطه:</p>`);
-   C.forEach(sec=>{parts.push(`<h3 style='margin:10px 0 2px;font-size:14px'>${sec.title}</h3>`+sec.rows.map(r=>`<div class="lr link" onclick="${r.act}"><span class="rl">${r.t}<br><small>${r.sub}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`).join(''))});
+   C.forEach(sec=>{parts.push(`<h3 style='margin:10px 0 2px;font-size:14px'>${sec.title}</h3>`+sec.rows.map(r=>`<div class="lr link" onclick="${jsq(r.act)}"><span class="rl">${r.t}<br><small>${r.sub}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`).join(''))});
   }else{
    const depOnly=rc.base>0.005&&Math.abs(Math.abs(ledD)-rc.base)<0.5;
    parts.push(`<p class='mu'>${depOnly?'الفرق كله أساسي الميس للضباط ('+f(rc.base)+') اللي معادلة التقفيل بتحسبها في الخزنة، ومفيش لها حركة مسجلة في دفتر الخزنة. سجّلها كرصيد افتتاحي أو كدفعة.':'اتفحص التأمين المسجل مقابل المتحصل، والوجبات والدفعات لناس مش في القائمة، ومدفوعات الموردين، والمخزون بالسالب، ومفيش حاجة منهم طابقت الفرق. شوف «أسباب الفرق من السجلات» فوق، والباقي حركة محتاجة مراجعة يدوية.'}</p>`);
@@ -3403,9 +3421,9 @@ function vrev(){
  const keys=Object.keys(gs).sort((a,b)=>(tot(gs[b])-tot(gs[a]))||(gs[b].length-gs[a].length));
  const seg=(k,t)=>`<button class='${G==k?'b':'g'}' onclick="revSet('${k}')">${t}</button>`;
  const bad=F.filter(x=>x.sev=='bad').length,all=tot(F);
- const row=x=>{const b=x.sev=='bad';return `<div class="lr link rvrow ${b?'bad':'warn'}" onclick="${x.act}"><span class="rl"><b>${esc(x.title)}</b>${x.red?`<span class="rvflag">${esc(x.who)}: ${esc(x.note||'')}</span>`:''}<span class="rvline"><span class="rvbadge ${b?'bad':'warn'}">${b?'خطأ':'ملاحظة'}</span>${x.fix?`<button type="button" class="nfix" onclick="event.stopPropagation();${x.fix.f}">${x.fix.b}</button>`:''}<button type="button" class="ngo" aria-label="روح لمكان الملاحظة" onclick="event.stopPropagation();${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><small>${esc([x.day,x.where,x.who,(x.amount>0.005?f(x.amount)+' جنيه':'')].filter(Boolean).join(' · '))}</small></span></span></div>`};
+ const row=x=>{const b=x.sev=='bad';return `<div class="lr link rvrow ${b?'bad':'warn'}" onclick="${jsq(x.act)}"><span class="rl"><b>${esc(x.title)}</b>${x.red?`<span class="rvflag">${esc(x.who)}: ${esc(x.note||'')}</span>`:''}<span class="rvline"><span class="rvbadge ${b?'bad':'warn'}">${b?'خطأ':'ملاحظة'}</span>${x.fix?`<button type="button" class="nfix" onclick="event.stopPropagation();${x.fix.f}">${x.fix.b}</button>`:''}<button type="button" class="ngo" aria-label="روح لمكان الملاحظة" onclick="event.stopPropagation();${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><small>${esc([x.day,x.where,x.who,(x.amount>0.005?f(x.amount)+' جنيه':'')].filter(Boolean).join(' · '))}</small></span></span></div>`};
  return `<div class='card'><h2>المراجع (${F.length})</h2><p class='mu'>فحص لكل البيانات بقواعد ثابتة جوه البرنامج. اضغط أي ملاحظة تفتح السجل نفسه.</p>
- <div class='sb link' style='cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap' onclick="${(F.find(x=>x.sev=='bad')||F[0]).act}"><span class='rvbadge bad'>${bad} خطأ</span><span class='rvbadge warn'>${F.length-bad} ملاحظة</span><span class='mu'>${all>0.005?'بإجمالي '+f(all)+' جنيه · ':''}دوس تروح لمكانها</span></div>
+ <div class='sb link' style='cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap' onclick="${jsq((F.find(x=>x.sev=='bad')||F[0]).act)}"><span class='rvbadge bad'>${bad} خطأ</span><span class='rvbadge warn'>${F.length-bad} ملاحظة</span><span class='mu'>${all>0.005?'بإجمالي '+f(all)+' جنيه · ':''}دوس تروح لمكانها</span></div>
  <div style='display:flex;gap:6px;margin-top:8px;flex-wrap:wrap'>${seg('day','باليوم')}${seg('who','بالشخص')}${seg('where','بالقسم')}</div></div>`
  +keys.map(k=>{const L=gs[k].slice().sort((a,b)=>(b.sev=='bad'?1:0)-(a.sev=='bad'?1:0)),sa=tot(L),nb=L.filter(x=>x.sev=='bad').length;
   return `<div class='card'><h3 style='margin:0 0 4px;font-size:15px'>${esc(k)} <span class='mu' style='font-weight:400'>(${L.length}${nb?' · <b class="pay">'+nb+' خطأ</b>':''}${sa>0.005?' · '+f(sa)+' جنيه':''})</span></h3>${L.map(row).join('')}</div>`}).join('');
@@ -4041,7 +4059,7 @@ function vaudit(){
  const a=audit(),bad=a.rows.filter(x=>!x.ok);
  return `<div class='card'><h2>مراجعة الأرقام</h2><p class='mu'>بيراجع الأرقام من الأول ويقارنها باللي ظاهر لك. أي اختلاف معناه إن في تسجيلة غريبة أو خطأ في الحساب، وبيبان لك هنا.</p>
  <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}</div>
- <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr${x.act?` onclick="${x.act}" style="cursor:pointer"`:''}><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div></div>`;
+ <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr${x.act?` onclick="${jsq(x.act)}" style="cursor:pointer"`:''}><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div></div>`;
 }
 /* ---------- نمط الوجبات / دفتر الخزنة / جرد موجّه / حاسبة / صوت / سلة / بنود التسليم ---------- */
 const patOf=(o,t)=>!(o&&o.pat&&o.pat[t]===false);
@@ -4856,6 +4874,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=191"></script>
+<script src="./app-sync.js?v=192"></script>
 </body>
  </html>
