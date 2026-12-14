@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='158';
+window.PAGE_V='159';
 (function(){
- var CUR='sofra-v158';
+ var CUR='sofra-v159';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1296,7 +1296,7 @@ async function bkLoad(){
 }
 async function bkFile(){try{const p=await bkPayload(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([p.text],{type:'application/json'}));a.download='sofra-backup-'+todayStr()+(p.enc?'.enc':'')+'.json';a.click();markBk();msg(p.enc?'اتنزّلت نسخة مشفّرة ✓':'')}catch(e){msg(e.message||'تعذّر عمل النسخة')}}
 function bkRead(el){const lb=$('bkfilelbl');if(lb)lb.textContent=el.files[0]?el.files[0].name:'مفيش ملف مختار';const r=new FileReader();r.onload=()=>{$('bk').value=r.result;bkLoad()};if(el.files[0])r.readAsText(el.files[0])}
-function bphLbl(inp){const n=(inp.files||[]).length,l=$('bphlbl');if(l)l.textContent=n?(n==1?'صورة واحدة مختارة':n+' صور مختارة'):'مفيش صور مختارة'}
+function bphLbl(inp){const n=(inp.files||[]).length,l=$('bphlbl');if(l)l.textContent=n?(Math.min(n,PHMAX)+' من '+PHMAX+' صور مختارة'+(n>PHMAX?' — الحد الأقصى '+PHMAX:'')):('مفيش صور مختارة (الحد الأقصى '+PHMAX+')')}
 function offTog(id){window.OFFO=window.OFFO===id?null:id;draw()}
 function depLine(o){
  const d=dep(o),c=depCash(o);
@@ -1407,7 +1407,7 @@ function vb(){
  ${DAY.length>12?`<div class="lr"><button class="g" style="margin:8px auto" onclick="window.BALLD=!window.BALLD;draw()">${window.BALLD?'اعرض الأحدث بس':'عرض كل الأيام ('+DAY.length+')'}</button></div>`:''}
  </div></section>`;
 }
-function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small>${(b.ph&&b.ph.length)?`<img data-ph="${b.ph[0]}" alt="صورة الإيصال" title="صورة الإيصال" style="display:block;margin-top:6px;width:68px;height:68px;border-radius:9px;object-fit:cover;cursor:pointer;background:var(--ac2);border:1px solid var(--ac3)" onclick="openPh('${b.ph[0]}')">`:''}</span><span class="wacts"><button class="g" onclick="togPh('${b.id}')">فاتورة ${(b.ph&&b.ph.length)?'('+b.ph.length+')':''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span>`}
+function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small>${(b.ph&&b.ph.length)?`<img data-ph="${b.ph[0]}" alt="صورة الإيصال" title="صورة الإيصال" style="display:block;margin-top:6px;width:68px;height:68px;border-radius:9px;object-fit:cover;cursor:pointer;background:var(--ac2);border:1px solid var(--ac3)" onclick="openPh('${b.ph[0]}')">`:''}</span><span class="wacts"><button class="g" onclick="togPh('${b.id}')">فاتورة${(b.ph&&b.ph.length)?' '+b.ph.length+' من '+PHMAX:''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span>`}
 function editBuy(id){const b=S.buys.find(x=>x.id==id);if(b?.k==='gas')return toast('حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}window.EB=id;draw();window.scrollTo(0,0)}
 function cancelEB(){window.EB=null;draw()}
 function prefillBuy(){const b=S.buys.find(x=>x.id==window.EB);if(!b){window.EB=null;return}
@@ -1429,7 +1429,7 @@ function addBuy(){
  if(pm=='p'&&!(p>0&&p<t))return vCheck([['bp',el=>{const x=num(el.value);return x>0&&x<num($('bt').value)},'اكتب المبلغ المدفوع (أقل من الإجمالي)']]);
  if(p<t&&!who)return vCheck([['bw',vReq,'اختار المورد (آجل) أو اكتب اسمه']]);
  if(window.EB){const b1=S.buys.find(x=>x.id==window.EB);if(b1&&isLk(b1))return msg(LKMSG)}
- const fl=[...((($('bph')||{}).files)||[])];
+ let fl=[...((($('bph')||{}).files)||[])];if(fl.length>PHMAX){toast(phPartMsg(PHMAX));fl=fl.slice(0,PHMAX)}
  const rec={d:$('bd').value,item,unit:$('bu').value.trim()||'وحدة',qty:q,cnt:num($('bn').value),total:t,who,paid:p,k:$('bkind').value,cu};
  let rid;
  if(window.EB){const b0=S.buys.find(x=>x.id==window.EB);if(b0)Object.assign(b0,rec);rid=window.EB;logIt('تعديل مشتريات '+item+' '+f(t));window.EB=null}
@@ -2473,7 +2473,7 @@ function phGallery(b){
 async function loadThumbs(){const els=[...document.querySelectorAll('img[data-ph]')];for(const im of els){try{const b=await idbGet(im.getAttribute('data-ph'));if(b)im.src=URL.createObjectURL(b);else im.alt='الصورة مش موجودة'}catch(e){im.alt='تعذّر التحميل'}}}
 async function openPh(id){try{const b=await idbGet(id);if(!b)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px';const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='max-width:100%;max-height:100%;border-radius:8px';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)}catch(e){toast('تعذّر فتح الصورة')}}
 function delPh(bid,id){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}b.ph=(b.ph||[]).filter(x=>x!=id);idbDel(id).catch(()=>{});S.log.push({t:Date.now(),u:logWho(),a:'حذف صورة فاتورة '+b.item});save();draw()}
-function addPhTo(bid,inp){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}const fl=[...(inp.files||[])];if(!fl.length)return;savePhotos(fl).then(ids=>{b.ph=(b.ph||[]).concat(ids);S.log=S.log||[];S.log.push({t:Date.now(),u:logWho(),a:'صورة فاتورة لـ '+b.item});save();draw()}).catch(()=>toast('تعذّر حفظ الصورة'))}
+const PHMAX=3;function phRoom(b){return Math.max(0,PHMAX-((b&&b.ph&&b.ph.length)||0))}function phFullMsg(){return 'المشتريات دي فيها '+PHMAX+' صور فاتورة خلاص — الحد الأقصى '+PHMAX+'. امسح صورة الأول لو عايز تحط غيرها.'}function phPartMsg(n){return 'اتحفظ '+n+' بس — الحد الأقصى '+PHMAX+' صور للفاتورة.'}function addPhTo(bid,inp){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}let fl=[...(inp.files||[])];if(!fl.length)return;const room=phRoom(b);if(room<=0){try{inp.value=''}catch(e){}toast(phFullMsg());return}const extra=fl.length>room;fl=fl.slice(0,room);if(extra)toast(phPartMsg(fl.length));savePhotos(fl).then(ids=>{b.ph=(b.ph||[]).concat(ids);S.log=S.log||[];S.log.push({t:Date.now(),u:logWho(),a:'صورة فاتورة لـ '+b.item});save();draw()}).catch(()=>toast('تعذّر حفظ الصورة'))}
 /* مساعد البحث عن العجز */
 function gapEvents(){
  const ev=[],P=S.per;
@@ -4258,6 +4258,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=158"></script>
+<script src="./app-sync.js?v=159"></script>
 </body>
  </html>
