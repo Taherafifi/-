@@ -148,7 +148,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='146';
+const ASYNC_V='147';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -318,7 +318,7 @@ function oTabSet(t){OTAB=t;
  for(var i=0;i<bs.length;i++){var b=bs[i],on=b.getAttribute('data-otab')==t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  var ps=document.querySelectorAll('.opane');
  for(var j=0;j<ps.length;j++){var p=ps[j];p.style.display=(p.id=='opane-'+t)?'':'none'}
- if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){}}}
+ if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){};try{oStmtList()}catch(e){}}}
 function oHero(){
  const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null,bd=d&&d.bd;
  const bat=esc((P.battalions||{}).name||''),who=esc(P.display_name||P.name||'');
@@ -366,8 +366,34 @@ function oPanes(){
   +'<button type="button" onclick="chatOpen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.2c0 3.6-3.6 6.4-8 6.4-.9 0-1.8-.1-2.6-.4L5 20l1.1-3.1C4.8 15.7 4 14 4 12.2 4 8.6 7.6 5.8 12 5.8s8 2.8 8 6.4Z"/></svg><b>الشات</b></button>'
   +'</div>'
   +(meals.length?'<section class="card"><h2>وجباتك ('+meals.length+')</h2><p class="mu" style="margin:0 0 8px">اضغط على أي وجبة تشوف مكوناتها ومين أكل معاك.</p>'+meals.map(function(m,i){return '<div class="li mrow-tap" onclick="mdOpen('+i+')"><span style="min-width:0">'+esc(fmtD(m.d))+' · '+esc(m.t)+'<br><span class="mu">'+esc(m.n)+'</span></span><span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><b>'+f(m.a)+'</b><button type="button" class="g" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" onclick="event.stopPropagation();wcOpen(\'m'+i+'\')">في حاجة غلط؟</button></span></div>'}).join('')+'</section>':'');
- const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.months||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt"><div class="rpt">'+OSHTML+'</div></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
+ const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.months||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt" id="oStmt" style="display:none"><div class="rpt">'+OSHTML+'</div></div><div id="oStmtList" class="olist"></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
  return '<div class="opane" id="opane-acc">'+acc+'</div><div class="opane" id="opane-stm" style="display:none">'+stm+'</div><div class="opane" id="opane-pay" style="display:none">'+prCard()+'</div>'}
+/* ===== كشف الضابط في الكارت: تلات أعمدة بس — التاريخ / الأكلة / نصيبه ===== */
+function oStmtRows(){const d=(SN&&SN.data)||{},ml=d.ml||[],out=[];
+ const root=document.querySelector('.ostmt .rpt');if(!root)return out;
+ const tbl=mealTable(root);if(!tbl)return out;
+ const used={};
+ for(const tr of tbl.rows){
+  if(tr.querySelector('th'))continue;
+  if(String(tr.className).indexOf('tot')>-1)continue;
+  const c=tr.cells;if(!c||c.length<6)continue;
+  const date=(c[0].textContent||'').trim();
+  const nameEl=c[1].querySelector('b');
+  const name=((nameEl&&nameEl.textContent)||'').trim();
+  const amount=(c[5].textContent||'').trim();
+  let idx=-1;
+  for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name||f(m.a)!==amount)continue;idx=i;break}
+  if(idx<0)for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name)continue;idx=i;break}
+  if(idx>=0)used[idx]=1;
+  out.push({date:date,name:name,amount:amount,idx:idx});
+ }
+ return out}
+function oStmtList(){const box=document.getElementById('oStmtList');if(!box)return;
+ const rows=oStmtRows();
+ if(!rows.length){box.innerHTML='<p class="mu" style="padding:6px 0">مفيش وجبات في الكشف ده.</p>';return}
+ box.innerHTML='<div class="othd"><span>التاريخ</span><span>الأكلة</span><span>نصيبه</span></div>'
+  +rows.map(function(r){return '<div class="orow'+(r.idx>=0?' mrow-tap':'')+'"'+(r.idx>=0?' onclick="mdOpen('+r.idx+')"':'')+'><span class="od">'+esc(r.date)+'</span><span class="on">'+esc(r.name)+'</span><span class="oa">'+esc(r.amount)+'</span></div>'}).join('')
+  +'<div class="onote">اضغط على أي وجبة تشوف مكوناتها وأسعارها كاملة. الكشف الكامل بالستة أعمدة من الزرار اللي تحت.</div>'}
 function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.display='none';const d=SN&&SN.data;
  OSHTML=d?((SI<0||!d.months[SI])?(d.cur||''):((d.months[SI]||{}).h||'')):'';
  const __t0=+LS.getItem('mess_snap_at')||0;
@@ -375,7 +401,7 @@ function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.
  const keep=gate.scrollTop||0;
  gate.innerHTML='<div class="owrap">'+cacheBar+oHero()+oTabs()+oPanes()+'</div>';
  oTabSet(OTAB);
- WCLINES=null;try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){}
+ WCLINES=null;try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){};try{oStmtList()}catch(e){}
  gate.scrollTop=keep;
  try{chatUnread()}catch(e){}
  setTimeout(function(){try{prLoad().then(prPaint)}catch(e){}},0)}
