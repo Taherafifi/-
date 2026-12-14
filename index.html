@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='148';
+window.PAGE_V='149';
 (function(){
- var CUR='sofra-v148';
+ var CUR='sofra-v149';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2287,7 +2287,7 @@ function gapExplain(){
  return out;
 }
 function checks(){
- const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const f=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(/.test(f)?f:'go(11)'},add=(l,t,a,nav)=>out.push({l,t,a:a||null,n:nav||navOf(a)});
+ const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(/.test(act)?act:'go(11)'},add=(l,t,a,nav)=>out.push({l,t,a:a||null,n:nav||navOf(a)});
  S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(m.date||'بدون تاريخ')+')';
   if(!(m.eaters||[]).length&&!m.sub)add('bad','وجبة '+tag+' من غير آكلين',{b:'حدّد الآكلين',f:"go(4)"});
   if(!m.total&&!(m.ings||[]).length)add('bad','وجبة '+tag+' تكلفتها صفر ومفيهاش مكونات',{b:'افتح الوجبة',f:"go(4)"});
@@ -2631,10 +2631,10 @@ const bkNm = a => String(a).replace('ضابط:', '').replace('عهد:', 'عهد�
 function bkFlow(e) {
   const dr = (e.dr || []).filter(x => x[0] !== 'حق الميس'), cr = (e.cr || []).filter(x => x[0] !== 'حق الميس');
   const has = (L, acc) => L.some(x => x[0] === acc);
-  const nm = L => L.map(x => bkNm(x[0]) + ' ' + f(x[1])).join(' · ');
-  if (has(cr, BKA.cash)) return { from: 'الخزنة ' + f((cr.find(x => x[0] === BKA.cash) || [0, 0])[1]), to: nm(dr) };
-  if (has(dr, BKA.cash)) return { from: nm(cr), to: 'الخزنة ' + f((dr.find(x => x[0] === BKA.cash) || [0, 0])[1]) };
-  return { from: nm(cr), to: nm(dr) };
+  const lab = L => L.map(x => bkNm(x[0]) + ' ' + f(x[1])).join(' · ');
+  if (has(cr, BKA.cash)) return { from: 'الخزنة ' + f((cr.find(x => x[0] === BKA.cash) || [0, 0])[1]), to: lab(dr) };
+  if (has(dr, BKA.cash)) return { from: lab(cr), to: 'الخزنة ' + f((dr.find(x => x[0] === BKA.cash) || [0, 0])[1]) };
+  return { from: lab(cr), to: lab(dr) };
 }
 const bkArr = () => (S.books && Array.isArray(S.books.entries)) ? S.books.entries : [];
 const bkSum = (rows, k) => Math.round(rows.reduce((t, x) => t + num(x[k]), 0) * 100) / 100;
@@ -4207,6 +4207,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=148"></script>
+<script src="./app-sync.js?v=149"></script>
 </body>
  </html>
