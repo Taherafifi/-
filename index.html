@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='181';
+window.PAGE_V='183';
 (function(){
- var CUR='sofra-v181';
+ var CUR='sofra-v183';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2487,45 +2487,92 @@ function monChecks(){
    why:'المعتاد إن الأنبوبة تخلص بعد '+s.t2+' وجبة، فاتأكد إنها خلصت ولا لسه فيها.',
    fix:'من «النثريات»: لو خلصت اضغط «الأنبوبة خلصت»، ولو فيها باقي اكتبه ووزّع.',
    nav:{b:'روح للأنبوبة',js:'go(9)'}})}
-  const zero=S.meals.filter(m=>(m.ings||[]).length&&!(m.total>0.005));
-  if(zero.length)push({id:'zero',t:zero.length+' وجبة فيها مكونات وسعرها صفر',
-   why:'المكونات متسجلة من غير سعر، فتكلفة الوجبة طالعة صفر ونصيب الضباط منها ناقص.',
-   fix:'افتح الوجبة واكتب سعر المكونات.',
-   nav:{b:'افتح الوجبة',js:"editMeal('"+zero[0].id+"')"}});
+  /* تكلفة صفر مش خطأ في حالتين: وجبة مدعومة (sub)، أو وجبة كل مكوناتها صرف — الصرف بيتسجل من غير سعر أصلًا.
+     اللي بيتحاسب عليه: مكوّن من المشتريات من غير سعر، لأنه بيتشال من التكلفة ونصيب الضباط يطلع أقل من الحقيقة. */
+  const npr=S.meals.filter(m=>!m.sub&&(m.ings||[]).some(x=>x.s!='i'&&!(x.p>0)));
+  if(npr.length)push({id:'noprice',t:npr.length+' وجبة فيها مكوّن من المشتريات من غير سعر',
+   why:'المكوّن ده مش داخل في تكلفة الوجبة، فنصيب الضباط منها طالع أقل من الحقيقة. الوجبة المدعومة واللي كلها صرف مش داخلة هنا — صفرهم صح.',
+   fix:'افتح الوجبة واكتب سعر المكوّن.',
+   nav:{b:'افتح الوجبة',js:"monFixMeal('"+npr[0].id+"')"}});
   let g=null;try{g=gapAttribution()}catch(e){}
-  if(g&&g.rest>0.5)push({id:'gap',sev:'bad',t:'فرق خزنة '+f(g.rest)+' جنيه مش منسوب لحد',
-   why:'الخزنة فيها فرق '+f(g.gap)+' جنيه، والسجلات فسّرت '+f(g.sum)+' جنيه، فاضل '+f(g.rest)+' جنيه من غير سبب معروف.',
-   fix:'افتح عدّ الخزنة واربط الفرق بعجز أو زيادة على اسم.',
-   nav:{b:'روح للخزنة',js:'go(19)'}});
+  const gapOn=!!(g&&g.rest>0.5);
+  let ledD=0;try{const rc=recon();ledD=Math.round((rc.led-rc.exp)*100)/100}catch(e){}
+  if(gapOn)push({id:'gap',sev:'bad',t:'دفتر الخزنة ومعادلة التقفيل فرقهم '+f(g.gap)+' جنيه',
+   why:'الاتنين بيحسبوا نفس الخزنة بطريقتين: الدفتر بيجمع كل حركة اتسجلت، والمعادلة بتحسب اللي دخل ناقص اللي اتحوّل بضاعة ونثريات وعهد. الفرق معناه حركة مسجلة في طرف ومش في التاني — مش فلوس ضايعة.'+(g.sum>0.5?' السجلات اللي ليها سبب معروف بتفسّر '+f(g.sum)+' جنيه، فاضل '+f(g.rest)+'.':''),
+   fix:ledD<0?'هسجل الفرق عجز على الاسم اللي تختاره، فيبقى طرفي التقفيل متساويين. مفيش فلوس بتتحرك من الخزنة.':'افتح دفتر الخزنة وطابق الحركات مع بنود المعادلة.',
+   nav:{b:'روح للخزنة',js:'go(19)'},act:ledD<0?{b:'وزّعها على اسم',plan:()=>monPlanGap(ledD)}:null});
   const dOpen=Math.floor((Date.now()-new Date((S.perStart||todayStr())+'T00:00:00').getTime())/864e5);
   if(S.officers.length&&dOpen>=1)push({id:'open',t:'الفترة مفتوحة من '+dOpen+' يوم',
    why:'من غير قفل، أرصدة الضباط والمخزون والنثريات بتتنقل غلط للشهر الجاي.',
    fix:'افتح معالج قفل الشهر وخلّص خطواته.',
    nav:{b:'روح للقفل',js:'go(13)'}});
   let A=null;try{A=audit()}catch(e){}
-  if(A&&!A.ok){const bad=A.rows.filter(x=>!x.ok);
-   push({id:'eq',sev:'bad',t:bad.length+' بند في مراجعة الأرقام مش متسق',
+  if(A&&!A.ok){
+   /* سطر «دفتر الخزنة مقابل معادلة التقفيل» هو نفسه فرق الخزنة فوق — مبيتقالش مرتين */
+   const bad=A.rows.filter(x=>!x.ok).filter(x=>!(gapOn&&String(x.n).indexOf('دفتر الخزنة (المسجل)')===0));
+   if(bad.length)push({id:'eq',sev:'bad',t:bad.length+' بند في مراجعة الأرقام مش متسق',
     why:'البرنامج بيحسب نفس البند مرتين وبيطلع رقمين مختلفين: '+bad.slice(0,3).map(x=>x.n).join('، ')+'.',
     fix:'افتح مراجعة الأرقام وشوف الفرق في كل بند.',
     nav:{b:'روح للمراجعة',js:'go(22)'}})}
  }catch(e){}
  return F;
 }
-function monAsk(id){window.MONP=id;draw()}
-function monCancel(){window.MONP=null;draw()}
+function monAsk(id){window.MONP=id;window.MONGN='';draw()}
+function monCancel(){window.MONP=null;window.MONGN='';draw()}
+function monPick(v){window.MONGN=v||'';draw()}
+/* أسماء تتسجل عليها الفروق — من غير اختيار افتراضي */
+function monNames(){
+ const out=[];
+ (S.officers||[]).forEach(o=>out.push(o.name));
+ try{(typeof custList=='function'?custList():[]).forEach(w=>out.push(w))}catch(e){}
+ try{(typeof supList=='function'?supList():[]).forEach(w=>out.push(w))}catch(e){}
+ if(S.inchg)out.push(S.inchg);
+ const seen={};return out.filter(x=>{const k=String(x||'').trim();if(!k||seen[k])return false;seen[k]=1;return true});
+}
+/* توزيع فرق الخزنة عجز على اسم: نفس دفتر العجز اللي في التطبيق، والمعادلة تتساوى */
+function monPlanGap(ledD){
+ const rc=recon(),amt=Math.abs(Math.round(Number(ledD||0)*100)/100),who=window.MONGN||'';
+ return {pick:true,pickLabel:'مين اللي هيتسجل عليه العجز؟',names:monNames(),
+  do:'هسجل '+f(amt)+' جنيه عجز على '+(who||'الاسم اللي تختاره')+'، فطرفي التقفيل يتساووا. مفيش فلوس بتتحرك من الخزنة.',
+  ch:[['الفرق بين الدفتر والمعادلة',f(amt)+' جنيه'],
+      ['هيتسجل عجز على',who||'لسه ما اخترتش'],
+      ['الفرق بعد التنفيذ','0 جنيه'],
+      ['رصيد الخزنة',f(rc.led)+' جنيه — زي ما هو'],
+      ['معادلة التقفيل',f(rc.exp)+' ← '+f(Math.round((rc.exp-amt)*100)/100)+' جنيه'],
+      ['الرجوع','من «تراجع عن آخر عملية» في الرئيسية']],
+  run:(name)=>{const w=String(name||'').trim();if(!w)return;
+   S.short=S.short||[];
+   S.short.push({id:uid(),d:todayStr(),per:S.per,from:w,to:'',kind:'cash',items:[],total:amt,pays:[],got:[],reason:'فرق الخزنة اللي البرنامج لقاه في المراقبة'})}};
+}
+/* وجبة سعرها ناقص: يفتحها ويوقف على خانة السعر */
+function monFixMeal(id){
+ window.MONP=null;window.MONGN='';
+ try{editMeal(id)}catch(e){return}
+ setTimeout(()=>{
+  const rows=[...document.querySelectorAll('#irows .ir')];let hit=null;
+  rows.forEach(r=>{const p=num(r.children[2].value),s=(r.children[4]||{}).value;if(!hit&&!(p>0)&&s!='i')hit=r});
+  if(!hit)return;
+  const pi=hit.children[2];
+  try{hit.scrollIntoView({block:'center'})}catch(e){}
+  if(pi&&!pi.readOnly){try{pi.focus();pi.select&&pi.select()}catch(e){}pi.style.outline='2px solid var(--red)'}
+  else toast('سعر الصنف ده جاي من المشتريات. سجّل مشتريات للصنف بسعر، والسعر هيتحدّث في الوجبة.');
+ },450);
+}
 function monPreview(f){
- const p=f.act.plan();
+ const p=f.act.plan(),need=!!(p.pick&&!window.MONGN);
  return `<div class="sb" style="margin-top:8px"><b>هيحصل إيه:</b> ${esc(p.do)}</div>
+  ${p.pick?`<label class="f">${esc(p.pickLabel||'على اسم مين؟')}</label><select onchange="monPick(this.value)">${[''].concat(p.names||[]).map(v=>`<option value="${esc(v)}"${v===(window.MONGN||'')?' selected':''}>${esc(v||'اختار الاسم')}</option>`).join('')}</select>`:''}
   <div class="tw" style="margin-top:6px"><table>${p.ch.map(r=>`<tr><td>${esc(String(r[0]))}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table></div>
-  <div class="d1acts" style="margin-top:8px"><button type="button" class="prim" onclick="monRun('${f.id}')">نفّذ</button><button type="button" class="sec" onclick="monCancel()">إلغاء</button></div>`;
+  <div class="d1acts" style="margin-top:8px">${need?'':`<button type="button" class="prim" onclick="monRun('${f.id}')">نفّذ</button>`}<button type="button" class="sec" onclick="monCancel()">إلغاء</button></div>`;
 }
 function monRun(id){
  const f=monChecks().find(x=>x.id===id);
  if(!f||!f.act)return;
  const p=f.act.plan();
- logIt('المراقبة: '+f.act.b+' — '+f.t);
- p.run();
- window.MONP=null;save();draw();toast('اتعمل ✓ — ينفع تتراجع من الرئيسية');
+ if(p.pick&&!window.MONGN)return;
+ logIt('المراقبة: '+f.act.b+(p.pick?' ('+window.MONGN+')':'')+' — '+f.t);
+ p.run(window.MONGN);
+ window.MONP=null;window.MONGN='';save();draw();toast('اتعمل ✓ — ينفع تتراجع من الرئيسية');
 }
 function monHomeCard(){
  const F=monChecks();if(!F.length)return '';
@@ -2539,6 +2586,7 @@ function vmon(){
  ${F.map(f=>`<div class="card"><h2><span class="${f.sev=='bad'?'pay':'warn'}">${f.sev=='bad'?'●':'○'}</span> ${esc(f.t)}</h2>
   <p class="mu">${esc(f.why)}</p>
   <div class="sb"><b>الحل المقترح:</b> ${esc(f.fix)}</div>
+  ${f.act?'':`<div class="mu" style="margin-top:6px">الحل هنا محتاج قرار منك.</div>`}
   ${(f.nav||(f.act&&open!==f.id))?`<div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${f.nav.js}">${esc(f.nav.b)}</button>`:''}${f.act&&open!==f.id?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>`:''}
   ${open===f.id&&f.act?monPreview(f):''}</div>`).join('')}`;
 }
@@ -3769,7 +3817,7 @@ function audit(){
  const nm1=S.meals.filter(m=>!m.sub),per=m=>m.total/Math.max(1,(m.eaters||[]).length+((m.g&&m.g.n)||0));
  add('تكلفة الوجبات = اللي اتحسب على الضباط + الضيوف',sum(nm1,m=>m.total)+sum(S.meals,gasCost),sum(AA.rows,r=>r.own)+sum(nm1.filter(m=>m.g&&(m.g.mode=='c'||m.g.mode=='f')),m=>m.g.n*per(m)),'لو فيه فرق: وجبة من غير آكلين أو ضيف على ضابط اتمسح');
  add('إجمالي النثريات (التطبيق مقابل المراجعة)',A.TI,AA.TI);
- add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc),AA.por?AA.TI:0);
+ add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc-r.gas),AA.TI,'الطرف الشمال نصيب النثريات بس — حصة الغاز بتتحسب لوحدها في نصيب الضابط، واليمين إجمالي النثريات');
  [['b',stock()],['i',stockI()]].forEach(([src,K])=>{const I=auditStock(src),bad=Object.keys(I).filter(k=>!K[k]||Math.abs(K[k].q-I[k].q)>0.001),x=add('أرصدة '+(src=='b'?'المخزون':'الصرف')+' (المجموع)',sum(Object.keys(K),k=>K[k].q),sum(Object.keys(I),k=>I[k].q),'',src=='b'?'go(3)':'go(2)');if(bad.length){x.ok=false;x.det='اختلاف في: '+bad.join('، ')}});
  add('فحص داخلي: رصيد دفتر الخزنة = دالة الخزنة',ledgerRows().slice(-1)[0].bal,cash());
  const D={};(S.odebt||[]).forEach(x=>{if(x.who)D[x.who]=(D[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
@@ -4609,6 +4657,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=181"></script>
+<script src="./app-sync.js?v=183"></script>
 </body>
  </html>
