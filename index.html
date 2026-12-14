@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='154';
+window.PAGE_V='155';
 (function(){
- var CUR='sofra-v154';
+ var CUR='sofra-v155';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1460,7 +1460,8 @@ function v1(){
  const p=S.pre||{n:'',c:''};S.pre=null;const FL=window.FLASH||'';window.FLASH='';
  const today=todayStr(),P=prices(),ed=S.editM,cylinder=gasActive(),gasOld=ed?.gasCylinder,gasSettled=ed?.gasCents!=null,gasEditable=!ed||ed.gasTracked===true||!!gasOld;
  if(!S.officers.length)return `<div class="card">ضيف الضباط الأول من تبويب «الضباط».</div>`;
- return `<div class="mealform">${FL?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${esc(FL)}</span></div></div></section>`:''}
+ const TPL=(!ed&&S.tmpl&&S.tmpl.length)?`<section class="sec"><div class="grp"><div class="lr"><span class="rl"><b>وجبات محفوظة</b><small>دوس على وحدة تفتح وجبة جديدة بنفس المكونات والأسعار، وتعدّل اللي تحبه قبل الحفظ</small></span></div><div class="lr" style="flex-wrap:wrap;gap:6px">${S.tmpl.map(t=>`<span style="display:flex;gap:4px;align-items:center"><button class="g" onclick="fromTmpl(\`${t.id}\`)">${esc(t.name)}</button><button class="g" onclick="delTmpl(\`${t.id}\`)" title="حذف القالب">×</button></span>`).join("")}</div></div></section>`:"";
+ return `<div class="mealform">${TPL}${FL?`<section class="sec"><div class="grp"><div class="lr"><span class="rl ref">${esc(FL)}</span></div></div></section>`:''}
  <section class="sec mealpinned"><div class="grp">
   <label class="f" for="md">التاريخ</label><input id="md" type="date" value="${p.d||today}" onchange="refEat()">
   <select id="mt" aria-label="نوع الوجبة" onchange="refEat()">${TK.map(v=>`<option value="${v}"${(p.t||'l')==v?' selected':''}>${TN[v]}</option>`).join('')}</select>
@@ -1492,7 +1493,7 @@ function v1(){
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
  <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
-  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
+  ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer"><span class="rl"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px"><button class="g" onclick="event.stopPropagation();saveTmpl('${m.id}')">حفظ كقالب</button><button class="g" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
  </details></section>
  <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
 }
@@ -1585,7 +1586,7 @@ function prefillMeal(m){
  {const sb=$('msub');if(sb)sb.checked=!!m.sub}
  calc();
 }
-function delMeal(id){const m=S.meals.find(x=>x.id==id);if(m&&(m.gasCents!=null||m.gasCylinder&&gasFind(m.gasCylinder)?.settledPeriod===S.per))return toast('غاز الوجبة اتوزّع. راجع التوزيع قبل حذفها.');if(m)trashPush('meal','وجبة '+m.name+' '+m.date,m);S.meals=S.meals.filter(x=>x.id!=id);logIt('حذف وجبة '+(m?m.name+' '+m.date:''));save();draw()}
+function saveTmpl(id){const m=S.meals.find(x=>x.id==id);if(!m)return;S.tmpl=S.tmpl||[];const t={id:'t'+Date.now().toString(36),name:m.name,t:m.t||'l',ings:(m.ings||[]).map(x=>({n:x.n,q:x.q,p:x.p,b:x.b,s:x.s})),eaters:(m.eaters||[]).slice()};S.tmpl=S.tmpl.filter(x=>x.name!==t.name);S.tmpl.push(t);logIt('حفظ وجبة كقالب: '+t.name);save();draw();toast('«'+t.name+'» اتحفظت كقالب. سجّلها تاني من غير ما تكتبها.')} function fromTmpl(tid){const t=(S.tmpl||[]).find(x=>x.id==tid);if(!t)return;if(S.editM)S.meals.push(S.editM);S.editM={id:'m'+Date.now().toString(36),date:todayStr(),t:t.t||'l',name:t.name,ings:(t.ings||[]).map(x=>({...x})),eaters:(t.eaters||[]).slice(),total:(t.ings||[]).reduce((a,x)=>a+x.q*x.p,0),sub:false,g:null};save();go(4);window.scrollTo(0,0);toast('قالب «'+t.name+'» — عدّل الكميات والأسعار اللي تحبها وبعدين احفظ.')} function delTmpl(tid){S.tmpl=(S.tmpl||[]).filter(x=>x.id!=tid);logIt('حذف قالب وجبة');save();draw()} function delMeal(id){const m=S.meals.find(x=>x.id==id);if(m&&(m.gasCents!=null||m.gasCylinder&&gasFind(m.gasCylinder)?.settledPeriod===S.per))return toast('غاز الوجبة اتوزّع. راجع التوزيع قبل حذفها.');if(m)trashPush('meal','وجبة '+m.name+' '+m.date,m);S.meals=S.meals.filter(x=>x.id!=id);logIt('حذف وجبة '+(m?m.name+' '+m.date:''));save();draw()}
 /* ---------- الحساب ---------- */
 function accSet(m){accV=m;draw()}
 function togOff(id){const O=window.OPENOFF||(window.OPENOFF={});if(O[id]){delete O[id];if(ST==id)ST=null}else O[id]=1;draw()}
@@ -4250,6 +4251,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=154"></script>
+<script src="./app-sync.js?v=155"></script>
 </body>
  </html>
