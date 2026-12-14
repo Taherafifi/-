@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='153';
+window.PAGE_V='154';
 (function(){
- var CUR='sofra-v153';
+ var CUR='sofra-v154';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -998,7 +998,7 @@ function draw0(){
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
- if(window.PHV)loadThumbs();
+ if(window.PHV||document.querySelector('img[data-ph]'))loadThumbs();
  enhanceUI();try{chipsGuard()}catch(e){}
  if(attOpen&&$('att-sheet'))showCompact('att-sheet',document.querySelector('[onclick*="att-sheet"]'));
 }
@@ -1406,7 +1406,7 @@ function vb(){
  ${DAY.length>12?`<div class="lr"><button class="g" style="margin:8px auto" onclick="window.BALLD=!window.BALLD;draw()">${window.BALLD?'اعرض الأحدث بس':'عرض كل الأيام ('+DAY.length+')'}</button></div>`:''}
  </div></section>`;
 }
-function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small></span><span class="wacts"><button class="g" onclick="togPh('${b.id}')">فاتورة ${(b.ph&&b.ph.length)?'('+b.ph.length+')':''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span>`}
+function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b><small>${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''} · الوحدة ${f(b.total/b.qty)}${b.k=='m'?' · نثريات':b.k=='mm'?' · نثريات على الوجبة':b.k==='gas'?' · أنبوبة غاز':''}${b.cu?' · من عهدة '+esc(b.cu):''}${b.who?' · '+esc(b.who):''}${b.paid<b.total?' · متبقي '+f(b.total-b.paid):''}</small>${(b.ph&&b.ph.length)?`<img data-ph="${b.ph[0]}" alt="صورة الإيصال" title="صورة الإيصال" style="display:block;margin-top:6px;width:68px;height:68px;border-radius:9px;object-fit:cover;cursor:pointer;background:var(--ac2);border:1px solid var(--ac3)" onclick="openPh('${b.ph[0]}')">`:''}</span><span class="wacts"><button class="g" onclick="togPh('${b.id}')">فاتورة ${(b.ph&&b.ph.length)?'('+b.ph.length+')':''}</button><button class="g" onclick="editBuy('${b.id}')">تعديل</button><button class="g" onclick="delBuy('${b.id}')">حذف</button></span>`}
 function editBuy(id){const b=S.buys.find(x=>x.id==id);if(b?.k==='gas')return toast('حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}window.EB=id;draw();window.scrollTo(0,0)}
 function cancelEB(){window.EB=null;draw()}
 function prefillBuy(){const b=S.buys.find(x=>x.id==window.EB);if(!b){window.EB=null;return}
@@ -4250,6 +4250,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=153"></script>
+<script src="./app-sync.js?v=154"></script>
 </body>
  </html>
