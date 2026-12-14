@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='160';
+window.PAGE_V='161';
 (function(){
- var CUR='sofra-v160';
+ var CUR='sofra-v161';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1795,7 +1795,7 @@ function addWaste(){
  logIt('هالك '+item+' '+q+' ('+f(val)+' جنيه)');save();draw();
 }
 function delWaste(i){const w=S.waste[i];if(w&&isLk(w)){toast(LKMSG);return}if(w)trashPush('waste','هالك '+w.item,w);S.waste.splice(i,1);logIt('حذف هالك '+(w?w.item:''));save();draw()}
-function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;S.adj[k]=(S.adj[k]||0)+num(a)-stock()[k].q;logIt('جرد مخزون '+k+' = '+a);save();draw()}
+function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;const cur=(stock()[k]||{}).q||0,delta=Math.round((num(a)-cur)*100)/100;S.adj[k]=(S.adj[k]||0)+delta;S.sadj=S.sadj||[];S.sadj.push({id:uid(),d:todayStr(),item:k,unit:(stock()[k]||{}).unit||'',qty:delta,note:'جرد',by:logWho()});logIt('جرد مخزون '+k+' = '+a);save();draw()}
 /* ---------- التقفيل ---------- */
 function recon(){
  const A=acc(),K=stock(),D=debts();
@@ -2634,11 +2634,19 @@ function gapAttribution(){
 function gapRankText(){
  const g=gapAttribution();if(!g)return '';
  const line=x=>'• '+esc(x.k)+' — '+f(x.v)+' جنيه';
+ const rd=x=>Math.round(x*100)/100;
  let h='';
- h+=g.days.length?'<div style="margin-top:6px"><b>أكثر الأيام</b><br>'+g.days.map(line).join('<br>')+'</div>':'';
- h+=g.people.length?'<div style="margin-top:6px"><b>أكثر الأشخاص</b><br>'+g.people.map(line).join('<br>')+'</div>':'';
- h+=g.sum>0.005?`<div style="margin-top:6px">إجمالي السجلات اللي ليها علاقة: ${f(g.sum)} جنيه، والفرق نفسه ${f(g.gap)} جنيه.</div>`:'';
- h+=g.rest>0.5?`<div style="margin-top:4px">الباقي ${f(g.rest)} جنيه مش متفسر من أي سجل، محتاج مراجعة يدوية للحركة.</div>`:`<div style="margin-top:4px">الفرق كله ليه سجلات في القايمة اللي فوق.</div>`;
+ if(g.days.length)h+='<div style="margin-top:6px"><b>أكثر الأيام</b><br>'+g.days.map(line).join('<br>')+'</div>';
+ if(g.people.length)h+='<div style="margin-top:6px"><b>أكثر الأشخاص</b><br>'+g.people.map(line).join('<br>')+'</div>';
+ if(g.days.length||g.people.length)h+='<div class="mu" style="margin-top:4px">اليوم والشخص تقطيعين لنفس السجلات، مش مبلغين بيتجمعوا.</div>';
+ const sm=rd(g.sum),gp=rd(g.gap);
+ if(Math.abs(sm-gp)<0.5){
+  h+='<div style="margin-top:6px">مجموع السجلات اللي في القايمة '+f(sm)+' جنيه، والفرق '+f(gp)+' جنيه — متساويين.</div>';
+ }else if(sm<gp){
+  h+='<div style="margin-top:6px">مجموع السجلات اللي في القايمة '+f(sm)+' من '+f(gp)+' جنيه. الباقي '+f(rd(gp-sm))+' جنيه مش له سجل في القايمة، ومحتاج مراجعة يدوية.</div>';
+ }else{
+  h+='<div style="margin-top:6px">مجموع السجلات اللي في القايمة '+f(sm)+' جنيه، وهو أكبر من الفرق نفسه ('+f(gp)+' جنيه) بـ '+f(rd(sm-gp))+' — يعني مش كلها سبب في الفرق.</div>';
+ }
  return h;
 }
 /* ================= الحساب الجديد: قيد مزدوج — كل جنيه له طرفان ================= */
@@ -3318,7 +3326,9 @@ function vday(){
   <div class="lr"><span class="rl"><b>الصافي</b></span><span class="rv"><b>${m.net<0?'−':''}${f(Math.abs(m.net))}</b></span></div>
   <div class="lr"><span class="rl">الكاش في الخزنة دلوقتي</span><span class="rv"><b>${f(cs)}</b></span></div></div></section>
  <section class="sec"><h2 class="gh">حركة اليوم من دفتر الخزنة</h2><div class="grp">${list}</div></section>
- <section class="sec"><h2 class="gh">حركة المخزون النهارده</h2><div class="grp">${smk.length?smRows+`<div class="lr"><span class="rl"><b>الإجمالي</b><small>${smk.length} صنف اتحرك · الكميات مش فلوس</small></span><span class="rv"><b>دخل ${f(smIn)} · خرج ${f(smOut)}</b></span></div>`:'<div class="lr"><span class="rl mu">مفيش حركة مخزون النهارده.</span></div>'}</div></section>
+ <section class="sec"><h2 class="gh">حركة المخزون النهارده</h2><div class="grp">${smk.length?smRows+`<div class="lr"><span class="rl"><b>الإجمالي</b><small>${smk.length} صنف اتحرك · الكميات مش فلوس</small></span><span class="rv"><b>دخل ${f(smIn)} · خرج ${f(smOut)}</b></span></div>${(function(){const bare=Object.keys(S.adj||{}).filter(k=>Math.abs(num(S.adj[k]))>0.005&&!(S.sadj||[]).some(function(x){return x.item===k}));
+  if(!bare.length)return '';
+  return `<div class="lr"><span class="rl"><b>تسويات بدون تاريخ</b><small>${bare.slice(0,6).map(function(k){return esc(k)+' '+(num(S.adj[k])>0?'+':'−')+f(Math.abs(num(S.adj[k])))}).join(' · ')}${bare.length>6?' و'+(bare.length-6)+' كمان':''}</small></span><span class="rv mu">مش متحسبة في يوم</span></div>`})()}`:'<div class="lr"><span class="rl mu">مفيش حركة مخزون النهارده.</span></div>'}</div></section>
  <section class="sec"><h2 class="gh">الميزان</h2><div class="grp">
   ${Math.abs(gap)<0.5?'<div class="lr"><span class="rl">الأصول والمصادر متساويين</span><span class="rv" style="color:var(--green)">✓</span></div>':
    `<div class="lr"><span class="rl"><b>ناقص ${f(Math.abs(gap))} جنيه</b><small>الفرق بين اللي في الإيد واللي المفروض يكون</small></span><span class="rv pay"><b>${f(Math.abs(gap))}</b></span></div>${why}`}
@@ -4314,6 +4324,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=160"></script>
+<script src="./app-sync.js?v=161"></script>
 </body>
  </html>
