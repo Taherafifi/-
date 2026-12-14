@@ -1,4 +1,4 @@
-const C='sofra-v75';
+const C='sofra-v145';
 const A=['./','./app-sync.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./logo-icon.png','./logo-wordmark-light.png','./logo-wordmark-dark.png'];
 const L=['./html2canvas.min.js','./jspdf.umd.min.js'];
 const HOME=new URL('./',self.location).href;
@@ -22,6 +22,7 @@ self.addEventListener('install',e=>{
  e.waitUntil(caches.open(C).then(async c=>{await fill(c,A);await fill(c,L)}).catch(()=>{}));
  self.skipWaiting();
 });
+self.addEventListener('message',e=>{if(e&&e.data&&e.data.t=='SKIP_WAITING'){try{self.skipWaiting()}catch(x){}}});
 self.addEventListener('activate',e=>{
  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
 });
@@ -44,6 +45,14 @@ self.addEventListener('fetch',e=>{
    const cached=await caches.match(HOME);
    if(cached&&!cached.redirected)return cached;
    return offline();
+  })());
+  return;
+ }
+ if(/\.js$/.test(u.pathname)){
+  /* السكربتات شبكة الأول: مينفعش نسخة قديمة تفضل شغالة بعد نشر جديد */
+  e.respondWith((async()=>{
+   try{const res=await fetch(e.request);if(storable(res)){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}return res}
+   catch(x){const c=await caches.match(e.request);if(c)return c;return offline()}
   })());
   return;
  }
@@ -82,7 +91,7 @@ self.addEventListener('notificationclick',e=>{
  const url=(e.notification.data&&e.notification.data.url)||'./';
  e.waitUntil((async()=>{
   try{const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-   for(const c of cs){if(c.url&&c.url.indexOf(self.location.origin)===0){await c.focus();return}}}catch(x){}
+   for(const c of cs){if(c.url&&c.url.indexOf(self.location.origin)===0){await c.focus();try{c.postMessage({type:'open',url:url})}catch(x){};return}}}catch(x){}
   try{if(self.clients.openWindow)await self.clients.openWindow(url)}catch(x){}
  })());
 });
