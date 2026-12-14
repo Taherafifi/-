@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='180';
+window.PAGE_V='181';
 (function(){
- var CUR='sofra-v180';
+ var CUR='sofra-v181';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2539,7 +2539,7 @@ function vmon(){
  ${F.map(f=>`<div class="card"><h2><span class="${f.sev=='bad'?'pay':'warn'}">${f.sev=='bad'?'●':'○'}</span> ${esc(f.t)}</h2>
   <p class="mu">${esc(f.why)}</p>
   <div class="sb"><b>الحل المقترح:</b> ${esc(f.fix)}</div>
-  <div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${f.nav.js}">${esc(f.nav.b)}</button>`:''}${f.act?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>
+  ${(f.nav||(f.act&&open!==f.id))?`<div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${f.nav.js}">${esc(f.nav.b)}</button>`:''}${f.act&&open!==f.id?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>`:''}
   ${open===f.id&&f.act?monPreview(f):''}</div>`).join('')}`;
 }
 function vhome(){
@@ -4609,6 +4609,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=180"></script>
+<script src="./app-sync.js?v=181"></script>
 </body>
  </html>
