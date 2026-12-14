@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='179';
+window.PAGE_V='180';
 (function(){
- var CUR='sofra-v179';
+ var CUR='sofra-v180';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -905,7 +905,7 @@ const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pay
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة','تقفيل اليوم'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة','تقفيل اليوم','المراقبة'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -995,7 +995,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew,vday][view]();
+ $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew,vday,vmon][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -2445,6 +2445,103 @@ function checks(){
 }
 function regToday(t){S.pre={n:'',c:'',d:todayStr(),t};go(4)}
 function setMealTab(t){window.MTAB=t;window.AT=t;draw()}
+/* ---------- المراقبة الذكية ---------- */
+function monPlanClearTag(ms,lab){
+ return {do:'هشيل علامة «استخدمت غاز» من '+ms.length+' وجبة، لأن '+lab+'.',
+  ch:[['الوجبات المتأثرة',ms.length+' وجبة'],['المبلغ اللي هيتغيّر','صفر جنيه — الوجبات دي ما اتوزّعش عليها غاز أصلًا'],['رصيد الأنبوبة','زي ما هو'],['الرجوع','من «تراجع عن آخر عملية» في الرئيسية']],
+  run:()=>{ms.forEach(m=>{delete m.gasCylinder;delete m.gasCents;delete m.gasShares})}};
+}
+function monPlanDelMeals(ms,lab){
+ return {do:'هحذف '+ms.length+' وجبة ('+lab+') وأحطها في سلة المحذوفات.',
+  ch:[['الوجبات اللي هتتحذف',ms.length],['اللي هيطلع من إجمالي الوجبات',f(ms.reduce((a,m)=>a+(m.total||0),0))+' جنيه'],['الفلوس والخزنة','زي ما هي'],['الرجوع','من السلة أو «تراجع عن آخر عملية»']],
+  run:()=>{ms.forEach(m=>{trashPush('meal',(m.name||'وجبة')+' · '+(m.date||''),m)});const ids=new Set(ms.map(m=>m.id));S.meals=S.meals.filter(x=>!ids.has(x.id))}};
+}
+function monChecks(){
+ const F=[],push=o=>F.push(Object.assign({sev:'warn',id:'',t:'',why:'',fix:'',nav:null,act:null},o));
+ try{
+  const byC={};
+  S.meals.forEach(m=>{if(m.gasCylinder&&m.gasCents==null){const c=gasFind(m.gasCylinder);if(!c||c.closed)(byC[m.gasCylinder]=byC[m.gasCylinder]||[]).push(m)}});
+  Object.keys(byC).forEach(id=>{const ms=byC[id],c=gasFind(id),lab=c?('الأنبوبة #'+id.slice(-4)+' خلصت'):('الأنبوبة #'+id.slice(-4)+' مش موجودة في السجل');
+   push({id:'tag:'+id,sev:'bad',t:ms.length+' وجبة لسه عليها «استخدمت غاز» من '+(c?'أنبوبة خلصت':'أنبوبة مش موجودة'),
+    why:lab+'، فمفيش حاجة تتوزّع عليها. الوجبات دي معلّمة بالغلط وبتبان كأنها مستنية توزيع.',
+    fix:'هشيل العلامة من الوجبات دي. مفيش مبلغ هيتغيّر لأنها ما اتوزّعتش أصلًا.',
+    nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'شيل العلامة',plan:()=>monPlanClearTag(ms,lab)}})});
+  const noP=S.meals.filter(m=>!(m.total>0.005)&&!(m.ings||[]).length);
+  if(noP.length)push({id:'noprice0',sev:'bad',t:noP.length+' وجبة متسجلة من غير مبلغ ومن غير مكونات',
+   why:'سعرها صفر ومفيش فيها مكونات، فغالبًا اتسجلت بالغلط أو قبل ما تكمّلها.',
+   fix:'هحذفها وأحطها في السلة. مفيش فلوس هتتغيّر لأنها بصفر.',
+   nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'احذفها',plan:()=>monPlanDelMeals(noP,'سعر صفر ومفيش مكونات')}});
+  const seen={},dups=[];
+  S.meals.forEach(m=>{const k=[m.date,m.t||'',String(m.name||'').trim(),Math.round((m.total||0)*100),(m.eaters||[]).slice().sort().join('+'),(m.ings||[]).length].join('|');if(seen[k])dups.push(m);else seen[k]=m.id});
+  if(dups.length)push({id:'dup',t:dups.length+' وجبة مكررة بالحرف',
+   why:'نفس اليوم ونفس النوع ونفس الاسم ونفس المبلغ ونفس الآكلين — أغلب الظن اتسجلت مرتين.',
+   fix:'هسيب أول نسخة وأحذف الباقي للسلة.',
+   nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'احذف المكرر',plan:()=>monPlanDelMeals(dups,'نسخ مكررة')}});
+  const late=gasLateMeals();
+  if(late.length)push({id:'late',t:late.length+' وجبة اتسجلت بعد آخر توزيع للغاز',
+   why:'الوجبات دي اتسجلت بعد ما الغاز اتوزّع في الفترة دي، فمش داخلة في التوزيع وتوزيع الغاز على الوجبات مش متساوي.',
+   fix:'افتح الأنبوبة، اكتب فاضل كام جنيه فيها، ووزّع على الوجبات دي.',
+   nav:{b:'روح للأنبوبة',js:'go(9)'}});
+  const gc=gasActive();
+  if(gc){const s=gasRemState();if(s.lvl>0)push({id:'cyl',t:'الأنبوبة عدّت '+s.n+' وجبة',
+   why:'المعتاد إن الأنبوبة تخلص بعد '+s.t2+' وجبة، فاتأكد إنها خلصت ولا لسه فيها.',
+   fix:'من «النثريات»: لو خلصت اضغط «الأنبوبة خلصت»، ولو فيها باقي اكتبه ووزّع.',
+   nav:{b:'روح للأنبوبة',js:'go(9)'}})}
+  const zero=S.meals.filter(m=>(m.ings||[]).length&&!(m.total>0.005));
+  if(zero.length)push({id:'zero',t:zero.length+' وجبة فيها مكونات وسعرها صفر',
+   why:'المكونات متسجلة من غير سعر، فتكلفة الوجبة طالعة صفر ونصيب الضباط منها ناقص.',
+   fix:'افتح الوجبة واكتب سعر المكونات.',
+   nav:{b:'افتح الوجبة',js:"editMeal('"+zero[0].id+"')"}});
+  let g=null;try{g=gapAttribution()}catch(e){}
+  if(g&&g.rest>0.5)push({id:'gap',sev:'bad',t:'فرق خزنة '+f(g.rest)+' جنيه مش منسوب لحد',
+   why:'الخزنة فيها فرق '+f(g.gap)+' جنيه، والسجلات فسّرت '+f(g.sum)+' جنيه، فاضل '+f(g.rest)+' جنيه من غير سبب معروف.',
+   fix:'افتح عدّ الخزنة واربط الفرق بعجز أو زيادة على اسم.',
+   nav:{b:'روح للخزنة',js:'go(19)'}});
+  const dOpen=Math.floor((Date.now()-new Date((S.perStart||todayStr())+'T00:00:00').getTime())/864e5);
+  if(S.officers.length&&dOpen>=1)push({id:'open',t:'الفترة مفتوحة من '+dOpen+' يوم',
+   why:'من غير قفل، أرصدة الضباط والمخزون والنثريات بتتنقل غلط للشهر الجاي.',
+   fix:'افتح معالج قفل الشهر وخلّص خطواته.',
+   nav:{b:'روح للقفل',js:'go(13)'}});
+  let A=null;try{A=audit()}catch(e){}
+  if(A&&!A.ok){const bad=A.rows.filter(x=>!x.ok);
+   push({id:'eq',sev:'bad',t:bad.length+' بند في مراجعة الأرقام مش متسق',
+    why:'البرنامج بيحسب نفس البند مرتين وبيطلع رقمين مختلفين: '+bad.slice(0,3).map(x=>x.n).join('، ')+'.',
+    fix:'افتح مراجعة الأرقام وشوف الفرق في كل بند.',
+    nav:{b:'روح للمراجعة',js:'go(22)'}})}
+ }catch(e){}
+ return F;
+}
+function monAsk(id){window.MONP=id;draw()}
+function monCancel(){window.MONP=null;draw()}
+function monPreview(f){
+ const p=f.act.plan();
+ return `<div class="sb" style="margin-top:8px"><b>هيحصل إيه:</b> ${esc(p.do)}</div>
+  <div class="tw" style="margin-top:6px"><table>${p.ch.map(r=>`<tr><td>${esc(String(r[0]))}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table></div>
+  <div class="d1acts" style="margin-top:8px"><button type="button" class="prim" onclick="monRun('${f.id}')">نفّذ</button><button type="button" class="sec" onclick="monCancel()">إلغاء</button></div>`;
+}
+function monRun(id){
+ const f=monChecks().find(x=>x.id===id);
+ if(!f||!f.act)return;
+ const p=f.act.plan();
+ logIt('المراقبة: '+f.act.b+' — '+f.t);
+ p.run();
+ window.MONP=null;save();draw();toast('اتعمل ✓ — ينفع تتراجع من الرئيسية');
+}
+function monHomeCard(){
+ const F=monChecks();if(!F.length)return '';
+ return `<div class="card" onclick="go(34)" style="cursor:pointer"><h2>المراقبة <span class="pay">${F.length}</span></h2><p class="mu">${esc(F[0].t)}${F.length>1?'، و'+(F.length-1)+' غيرها':''}</p><button class="g" onclick="event.stopPropagation();go(34)">افتح المراقبة</button></div>`;
+}
+function vmon(){
+ const F=monChecks(),open=window.MONP;
+ return `<div class="card"><h2>المراقبة</h2><p class="mu">بتراجع البرنامج لوحدها، وبتقولك اللي محتاج انتباهك ومعاه حل مقترح. مفيش حاجة بتتنفذ غير لما توافق.</p>
+ <div class="sb">${F.length?`<b class="pay">${F.length} حاجة محتاجة انتباه</b>`:`<b class="ref">✓ مفيش حاجة محتاجة انتباهك دلوقتي</b>`}</div>
+ <button class="g" style="margin-top:8px" onclick="window.MONP=null;draw()">راجع تاني</button></div>
+ ${F.map(f=>`<div class="card"><h2><span class="${f.sev=='bad'?'pay':'warn'}">${f.sev=='bad'?'●':'○'}</span> ${esc(f.t)}</h2>
+  <p class="mu">${esc(f.why)}</p>
+  <div class="sb"><b>الحل المقترح:</b> ${esc(f.fix)}</div>
+  <div class="d1acts" style="margin-top:8px">${f.nav?`<button type="button" class="sec" onclick="${f.nav.js}">${esc(f.nav.b)}</button>`:''}${f.act?`<button type="button" class="prim" onclick="monAsk('${f.id}')">${esc(f.act.b)}</button>`:''}</div>
+  ${open===f.id&&f.act?monPreview(f):''}</div>`).join('')}`;
+}
 function vhome(){
  if(!S.officers.length)return `${tourCard()}<div class='card'><h2>أهلاً بيك</h2><p>ابدأ بإضافة الضباط من تبويب «الضباط»، وبعدها سجّل المشتريات والوجبات.</p><button class='b' onclick='go(0)'>إضافة الضباط</button></div>`;
  const today=todayStr(),A=acc(),ck=checks(),al=alerts(),tm=S.meals.filter(m=>m.date==today),away=S.officers.filter(o=>onLeave(o.id,today));
@@ -2464,7 +2561,7 @@ function vhome(){
    ?`<div class="mnm">${esc(mm.name)}</div><div class="msub">${f(phOf(mm))} للفرد · ${portions(mm)} آكل${mm.sub?' · مدعومة':''}</div><div class="mstate">اتسجلت ✓</div>`
    :`<div class="mnm todo">${TN[tab]} لسه ما اتسجلش</div><div class="msub">سجّل الوجبة عشان تتخصم من المخزون وتتحسب على اللي أكل</div><button type="button" class="mgo" onclick="regToday('${tab}')">سجّل ${TN[tab]}</button>`}</div>`;
  gasRemInit();
- return `${typeof prAlertSlot=='function'?prAlertSlot():''}${tourCard()}${typeof demoBanner=='function'?demoBanner():''}
+ return `${typeof prAlertSlot=='function'?prAlertSlot():''}${typeof monHomeCard=='function'?monHomeCard():''}${tourCard()}${typeof demoBanner=='function'?demoBanner():''}
  ${hero}
  ${gasRemCard()}
  <section class="d1grp first">
@@ -4512,6 +4609,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=179"></script>
+<script src="./app-sync.js?v=180"></script>
 </body>
  </html>
