@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='151';
+window.PAGE_V='152';
 (function(){
- var CUR='sofra-v151';
+ var CUR='sofra-v152';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -904,7 +904,7 @@ const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pay
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
-let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة'];
+let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة','تقفيل اليوم'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
 const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
@@ -994,7 +994,7 @@ function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
- $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew][view]();
+ $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew,vday][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
  if(view==2&&window.EI!=null)prefillIss();
@@ -3222,6 +3222,49 @@ function saveHand(){
  window.HVF=null;window.HVT=null;save();window.TOAST='تم تسجيل التسليم ✓';go(26);
 }
 
+/* ===== تقفيل اليوم: نفس حساب دفتر الخزنة، مستوى تحت قفل الشهر ===== */
+function dayLines(d){
+ const R=ledgerRows().filter(r=>r.k>=0&&String(r.d||'')===d);
+ const inS=R.reduce((a,r)=>a+(+r.i||0),0),outS=R.reduce((a,r)=>a+(+r.o||0),0);
+ const rd=x=>Math.round(x*100)/100;
+ return {rows:R,inn:rd(inS),out:rd(outS),net:rd(inS-outS)};
+}
+function dayRec(d){return (S.days||[]).find(x=>x.d===d)||null}
+function closeDay(){
+ const d=todayStr(),m=dayLines(d),sd=closingSides(),cs=cash(),rd=x=>Math.round(x*100)/100;
+ S.days=S.days||[];
+ const rec={d:d,at:Date.now(),inn:m.inn,out:m.out,net:m.net,cash:rd(cs),gap:rd(sd.gap),n:m.rows.length};
+ const i=S.days.findIndex(x=>x.d===d);
+ if(i>=0)S.days[i]=rec;else S.days.unshift(rec);
+ if(S.days.length>120)S.days=S.days.slice(0,120);
+ save();try{toast(i>=0?'اتحدّث تقفيل اليوم':'اليوم اتقفل')}catch(e){}
+ draw()
+}
+function vday(){
+ const d=todayStr(),m=dayLines(d),cs=cash(),sd=closingSides(),rec=dayRec(d),rd=x=>Math.round(x*100)/100;
+ const gap=rd(sd.gap);
+ let why='';
+ if(Math.abs(gap)>=0.5){const w=closingWhy(gap),rows=((w&&w.walk)||[]).filter(x=>Math.abs(x.v)>=0.5).slice(0,4);
+  why=rows.map(x=>`<div class="li"><span>${esc(x.t)}${x.sub?`<br><span class="mu">${esc(x.sub)}</span>`:''}</span><b class="${x.v<0?'pay':''}">${f(x.v)}</b></div>`).join('')}
+ const list=m.rows.slice(-12).reverse().map(r=>`<div class="li"><span>${esc(r.t)}</span><b class="${r.i?'':'pay'}">${r.i?'+':'−'}${f(r.i||r.o)}</b></div>`).join('')||'<p class="mu">مفيش حركة على الخزنة النهارده.</p>';
+ const changed=rec?rd(m.net-rec.net):0;
+ const closed=(S.days||[]).slice(0,10).map(x=>`<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">دخل ${f(x.inn)} · خرج ${f(x.out)} · كاش ${f(x.cash)}${Math.abs(x.gap)>=0.5?' · فرق '+f(Math.abs(x.gap)):''}</span></span><b>${x.net<0?'−':''}${f(Math.abs(x.net))}</b></div>`).join('');
+ return `<section class="sec"><div class="grp">
+  <div class="lr"><span class="rl">اليوم</span><span class="rv">${esc(fmtD(d))}</span></div>
+  <div class="lr"><span class="rl">دخل النهارده</span><span class="rv" style="color:var(--green)">+${f(m.inn)}</span></div>
+  <div class="lr"><span class="rl">خرج النهارده</span><span class="rv" style="color:var(--red)">−${f(m.out)}</span></div>
+  <div class="lr"><span class="rl"><b>الصافي</b></span><span class="rv"><b>${m.net<0?'−':''}${f(Math.abs(m.net))}</b></span></div>
+  <div class="lr"><span class="rl">الكاش في الخزنة دلوقتي</span><span class="rv"><b>${f(cs)}</b></span></div></div></section>
+ <section class="sec"><h2 class="gh">حركة اليوم من دفتر الخزنة</h2><div class="grp">${list}</div></section>
+ <section class="sec"><h2 class="gh">الميزان</h2><div class="grp">
+  ${Math.abs(gap)<0.5?'<div class="lr"><span class="rl">الأصول والمصادر متساويين</span><span class="rv" style="color:var(--green)">✓</span></div>':
+   `<div class="lr"><span class="rl"><b>ناقص ${f(Math.abs(gap))} جنيه</b><small>الفرق بين اللي في الإيد واللي المفروض يكون</small></span><span class="rv pay"><b>${f(Math.abs(gap))}</b></span></div>${why}`}
+  <div class="lr link" onclick="go(13)"><span class="rl">قفل الشهر</span><span class="rv">${f(sd.sA)} = ${f(sd.sB)}</span></div></div></section>
+ <div class="card"><button class="b" onclick="closeDay()">${rec?'حدّث تقفيل اليوم':'اقفل اليوم'}</button>
+  ${rec?`<p class="mu" style="margin:6px 0 0">اتقفل ${esc(new Date(rec.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))} · دخل ${f(rec.inn)} · خرج ${f(rec.out)}</p>`:''}
+  ${rec&&Math.abs(changed)>=0.01?`<p class="pay" style="margin:6px 0 0">حركة النهارده اتغيّرت بعد التقفيل بـ ${f(Math.abs(changed))} جنيه.</p>`:''}</div>
+ ${closed?`<section class="sec"><h2 class="gh">الأيام المقفولة</h2><div class="grp">${closed}</div></section>`:''}`;
+}
 function vmore(){
  const profile=typeof P==='undefined'?null:P;
  const profileName=typeof profile?.display_name==='string'?profile.display_name.trim():'';
@@ -3232,7 +3275,7 @@ function vmore(){
  const grp=(title,rows)=>`<section class="sec">${title?`<h2 class="gh">${title}</h2>`:''}<div class="grp">${rows}</div></section>`;
  return `<section class="sec"><div class="grp"><div class="lr tall link" onclick="go(10)"><span class="av">${esc(initial)}</span><span class="rl"><b>${esc(title)}</b>${battalion?`<small>${esc(battalion)}</small>`:''}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
  ${grp('الحساب الجديد',row(32,'cart','o')+row(30,'wallet','g')+row(31,'chart','t'))}
- ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
+ ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(33,'chart','g')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
  ${grp('الضباط والتسليم',row(28,'spark','t')+row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
@@ -4207,6 +4250,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=151"></script>
+<script src="./app-sync.js?v=152"></script>
 </body>
  </html>
