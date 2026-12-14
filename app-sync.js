@@ -77,7 +77,11 @@ function stmtLines(root){const ml=(SN&&SN.data&&SN.data.ml)||[],out=[];
    if(tr.querySelector('th'))continue;
    if(String(tr.className).indexOf('tot')>-1)continue;
    const c=tr.cells;if(!c||c.length<6)continue;
-   const date=(c[0].textContent||'').trim();
+   const raw=(c[0].textContent||'').trim();
+   /* خانة اليوم في الكشف فيها التاريخ وتحته الوقت — بنفصلهم، وإلا الاتنين يلزقوا في الرسالة */
+   const dm=raw.match(/\d{1,2}\/\d{1,2}\/\d{4}/)||raw.match(/\d{4}-\d{1,2}-\d{1,2}/);
+   const date=dm?dm[0]:raw;
+   const restT=dm?raw.replace(dm[0],'').trim():'';
    const nameEl=c[1].querySelector('b');
    const name=((nameEl&&nameEl.textContent)||'').trim();
    const amount=(c[5].textContent||'').trim();
@@ -85,7 +89,9 @@ function stmtLines(root){const ml=(SN&&SN.data&&SN.data.ml)||[],out=[];
    for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name||f(m.a)!==amount)continue;idx=i;break}
    if(idx<0)for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name)continue;idx=i;break}
    if(idx>=0)used[idx]=1;
-   out.push({k:'s'+out.length,desc:'وجبة '+name,date:date,id:(idx>=0&&ml[idx].id)||''});
+   const mm=idx>=0?ml[idx]:null;
+   const tm=(mm&&mm.at)?fmtT(mm.at):(/^\d{1,2}:\d{2}/.test(restT)?restT:'');
+   out.push({k:'s'+out.length,desc:'وجبة '+name+(mm&&mm.t?' ('+mm.t+')':''),date:date,time:tm,id:(mm&&mm.id)||''});
   }}
  return out}
 function stmtTag(root,lines){
@@ -118,10 +124,10 @@ function stmtTag(root,lines){
   if(f2){const w=document.createElement('span');w.style.cssText='flex:0 0 auto';w.appendChild(mk(ln));f2.appendChild(w)}
  }}
 function wcRows(){const d=(SN&&SN.data)||{},rows=[];const b=d.bal;
- if(typeof b==='number')rows.push({k:'bal',desc:(b>0?'الحساب — المتبقي عليك '+f(b)+' جنيه':b<0?'الحساب — ليك عند الميس '+f(-b)+' جنيه':'الحساب — حسابك خالص'),date:fmtD(new Date())});
+ if(typeof b==='number')rows.push({k:'bal',desc:(b>0?'الحساب — المتبقي عليك '+f(b)+' جنيه':b<0?'الحساب — ليك عند الميس '+f(-b)+' جنيه':'الحساب — حسابك خالص'),date:fmtD(new Date()),time:'',id:''});
  const st=WCLINES||[];
  if(st.length)rows.push.apply(rows,st);
- else (d.ml||[]).forEach(function(m,i){rows.push({k:'m'+i,desc:'وجبة '+m.n+' ('+m.t+')',date:fmtD(m.d),id:m.id||''})});
+ else (d.ml||[]).forEach(function(m,i){rows.push({k:'m'+i,desc:'وجبة '+m.n+' ('+m.t+')',date:fmtD(m.d),time:m.at?fmtT(m.at):'',id:m.id||''})});
  return rows}
 function wcOpen(key){const rows=wcRows();if(!rows.length)return;
  if(!WCS){WCS=document.createElement('div');WCS.id='wcsheet';WCS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(WCS)}
@@ -129,12 +135,21 @@ function wcOpen(key){const rows=wcRows();if(!rows.length)return;
  WCS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)"><h2 style="margin:0 0 6px;font-size:17px">في حاجة غلط في إيه؟</h2><p class="mu" style="margin:0 0 10px">اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.</p><label class="f">السطر الغلط</label><select id="wcLine" style="font-size:13px">'+rows.map(function(r){return '<option value="'+r.k+'"'+(r.k==sel?' selected':'')+'>'+esc(r.date)+' — '+esc(r.desc)+'</option>'}).join('')+'</select><label class="f">السبب</label><textarea id="wcWhy" rows="3" maxlength="400" placeholder="اكتب اللي شايفه غلط..."></textarea><div id="wcMsg" class="pay"></div><div style="display:flex;gap:8px;align-items:stretch;margin-top:8px">'+(snWa()?'<button class="b" id="wcGoWa" onclick="wcSend(\'wa\')" style="flex:1 1 0;min-width:0;font-size:13px;padding:0 8px">إرسال على واتساب</button>':'')+'<button class="b" id="wcGoChat" onclick="wcSend(\'chat\')" style="flex:1 1 0;min-width:0;font-size:13px;padding:0 8px">إرسال في شات البرنامج</button><button class="g" onclick="wcClose()" style="flex:0 0 auto;font-size:13px;padding:0 12px">إلغاء</button></div></div>';
  WCS.style.display='flex';setTimeout(function(){const t=document.getElementById('wcWhy');if(t)t.focus()},80)}
 function wcClose(){if(WCS)WCS.style.display='none'}
+function wcRef(){return 'WC-'+Date.now().toString(36).slice(-4).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase()}
+function wcWhen(r){return 'يوم '+(r.date||'')+(r.time?' الساعة '+r.time:' — الوقت مش مسجل')}
+function wcMsg(r,why,cid){
+ const nm=(P&&(P.display_name||P.name))||'';
+ return 'السلام عليكم، أنا '+nm+'. في حاجة غلط في '+r.desc+' '+wcWhen(r)+'.'
+  +(r.id?'\nمرجع الوجبة: '+r.id:'')
+  +'\nمرجع الشكوى: '+cid
+  +'\n\nكلامي:\n'+why;
+}
 function wcSend(via){const rows=wcRows(),el=document.getElementById('wcLine'),t=document.getElementById('wcWhy'),m=document.getElementById('wcMsg');
  const why=((t&&t.value)||'').trim(),key=(el&&el.value)||'',r=rows.find(function(x){return x.k==key})||rows[0];
  if(!why){if(m)m.textContent='اكتب السبب الأول.';return}
  if(!r){if(m)m.textContent='اختار السطر الأول.';return}
- const nm=(P&&(P.display_name||P.name))||'';
- const msg='السلام عليكم، أنا '+nm+'. في حاجة غلط في '+r.desc+' يوم '+r.date+':\n'+why+(r.id?'\nمرجع الوجبة: '+r.id:'');
+ const cid=wcRef();
+ const msg=wcMsg(r,why,cid);
  const to=snWa();
  if((via||(to?'wa':'chat'))=='wa'){
   if(!to)return;
@@ -150,7 +165,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='185';
+const ASYNC_V='186';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -447,7 +462,10 @@ function oStmtRows(){const d=(SN&&SN.data)||{},ml=d.ml||[],out=[];
   if(tr.querySelector('th'))continue;
   if(String(tr.className).indexOf('tot')>-1)continue;
   const c=tr.cells;if(!c||c.length<6)continue;
-  const date=(c[0].textContent||'').trim();
+  const raw=(c[0].textContent||'').trim();
+  const dm=raw.match(/\d{1,2}\/\d{1,2}\/\d{4}/)||raw.match(/\d{4}-\d{1,2}-\d{1,2}/);
+  const date=dm?dm[0]:raw;
+  const restT=dm?raw.replace(dm[0],'').trim():'';
   const nameEl=c[1].querySelector('b');
   const name=((nameEl&&nameEl.textContent)||'').trim();
   const amount=(c[5].textContent||'').trim();
@@ -455,14 +473,16 @@ function oStmtRows(){const d=(SN&&SN.data)||{},ml=d.ml||[],out=[];
   for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name||f(m.a)!==amount)continue;idx=i;break}
   if(idx<0)for(let i=0;i<ml.length;i++){if(used[i])continue;const m=ml[i];if(fmtD(m.d)!==date||String(m.n||'')!==name)continue;idx=i;break}
   if(idx>=0)used[idx]=1;
-  out.push({date:date,name:name,amount:amount,idx:idx});
+  const mm=idx>=0?ml[idx]:null;
+  const tm=(mm&&mm.at)?fmtT(mm.at):(/^\d{1,2}:\d{2}/.test(restT)?restT:'');
+  out.push({date:date,time:tm,name:name,amount:amount,idx:idx});
  }
  return out}
 function oStmtList(){const box=document.getElementById('oStmtList');if(!box)return;
  const rows=oStmtRows();
  if(!rows.length){box.innerHTML='<p class="mu" style="padding:6px 0">مفيش وجبات في الكشف ده.</p>';return}
  box.innerHTML='<div class="othd"><span>التاريخ</span><span>الأكلة</span><span>نصيبه</span></div>'
-  +rows.map(function(r){return '<div class="orow'+(r.idx>=0?' mrow-tap':'')+'"'+(r.idx>=0?' onclick="mdOpen('+r.idx+')"':'')+'><span class="od">'+esc(r.date)+'</span><span class="on">'+esc(r.name)+'</span><span class="oa">'+esc(r.amount)+'</span></div>'}).join('')
+  +rows.map(function(r){return '<div class="orow'+(r.idx>=0?' mrow-tap':'')+'"'+(r.idx>=0?' onclick="mdOpen('+r.idx+')"':'')+'><span class="od">'+esc(r.date)+(r.time?'<br><span class="mu" style="font-size:10.5px">'+esc(r.time)+'</span>':'')+'</span><span class="on">'+esc(r.name)+'</span><span class="oa">'+esc(r.amount)+'</span></div>'}).join('')
   +'<div class="onote">اضغط على أي وجبة تشوف مكوناتها وأسعارها كاملة. الكشف الكامل بالستة أعمدة من الزرار اللي تحت.</div>'}
 function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.display='none';const d=SN&&SN.data;
  OSHTML=d?((SI<0||!d.months[SI])?(d.cur||''):((d.months[SI]||{}).h||'')):'';
