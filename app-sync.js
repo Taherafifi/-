@@ -165,7 +165,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='192';
+const ASYNC_V='193';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -359,7 +359,7 @@ window.addEventListener('online',async()=>{if(OFFSTART){OFFSTART=false;try{await
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&!demoMode()&&LS.getItem('mess_dirty'))push()});
 /* ===== لقطات الضباط + الدعوات ===== */
 const sf=fn=>{try{return fn()}catch(e){return ''}};
-function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id,data:{wa:String(S.wa||'').replace(/\D/g,''),ml:(function(){const rows=[];S.meals.forEach(m=>{if((m.eaters||[]).includes(o.id))rows.push({id:m.id,d:m.date,t:TN[m.t]||'',n:m.name,at:m.at||null,a:Math.round(phOf(m)*100)/100,ing:(m.ings||[]).map(function(i){return {n:esc(i.n),q:i.q,p:Math.round((i.p||0)*100)/100,t:Math.round(i.q*i.p*100)/100,c:i.b=='c'?1:0,s:i.s=='i'?1:0}}),en:(m.eaters||[]).map(function(id){const x=S.officers.find(function(y){return y.id==id});return x?x.name:'ضابط'}),g:(m.g&&m.g.n)?m.g.n:0});if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub){const ga=Math.round(m.g.n*phOf(m)*100)/100;if(ga>0)rows.push({d:m.date,t:'ضيوف',n:'ضيوف على حسابك ('+m.g.n+')',at:m.at||null,a:ga})}});rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));return rows})(),gas:(function(){const ms=S.meals.filter(m=>m.eaters.includes(o.id)&&gasOfficer(m,o.id)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));const tot=ms.reduce((a,m)=>a+gasOfficer(m,o.id),0);if(!(tot>0.004))return null;const cyls=[...new Set(ms.map(m=>m.gasCylinder).filter(Boolean))].map(id=>{const c=gasFind(id);return c?{id:c.id,cost:Math.round(c.costCents)/100,rem:Math.round(c.remainingCents)/100}:{id:id}});return {n:ms.length,t:Math.round(tot*100)/100,rows:ms.map(m=>({d:m.date,t:TN[m.t]||'',n:m.name,a:Math.round(gasOfficer(m,o.id)*100)/100})),cyls:cyls}})(),name:o.name,at:Date.now(),sh:(function(){const rows=[];(S.cl||[]).forEach(function(x){if(!x.sg)return;if(String(x.who)!==o.name)return;if((x.p||0)!=S.per)return;rows.push({d:x.d||'',a:Math.round((+x.a||0)*100)/100,k:x.k=='adv'?'short':'sur',by:x.by||'',n:x.note||''})});rows.sort(function(a,b){return String(b.d).localeCompare(String(a.d))});return rows})(),lp:(function(){const ps=S.pays.filter(function(p){return p.o==o.id});if(!ps.length)return null;const l=ps[ps.length-1];return {a:Math.round((+l.a||0)*100)/100,d:l.d||'',at:l.at||null}})(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,bd:(function(){const r=AA&&AA.rows?AA.rows.find(x=>x.o.id==o.id):null;if(!r)return null;return {o:Math.round(r.own*100)/100,n:Math.round(r.nc*100)/100,op:Math.round(r.op*100)/100,pd:Math.round(r.paid*100)/100}})(),cur:sf(()=>repHtml(o.id)),months:(S.months||[]).slice(-12).map(e=>({l:'الفترة '+(e.n+1)+' ('+fmtD(e.from||'؟')+' ← '+fmtD(e.to||'؟')+')',h:sf(()=>repHtmlM(e,o.id))})).filter(x=>x.h&&!/^<p>كشف الضابط ده/.test(x.h))}}))}
+function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id,data:{wa:String(S.wa||'').replace(/\D/g,''),cmp:(function(){try{var me=String(o.name||'').trim();if(!me)return [];return cmpParse().filter(function(r){return String(r.off||'').trim()==me}).slice(-40).map(function(r){return {ref:r.ref,kind:r.kind,what:r.what,day:r.day||'',tm:r.tm||'',meal:r.meal||'',note:r.note||'',sent:r.sent||'',st:r.st||'open',reply:r.note2||r.reply||'',replyBy:r.by||r.replyBy||'',replyAt:r.at||r.replyAt||0,closedAt:r.closedAt||0}})}catch(e){return []}})(),ml:(function(){const rows=[];S.meals.forEach(m=>{if((m.eaters||[]).includes(o.id))rows.push({id:m.id,d:m.date,t:TN[m.t]||'',n:m.name,at:m.at||null,a:Math.round(phOf(m)*100)/100,ing:(m.ings||[]).map(function(i){return {n:esc(i.n),q:i.q,p:Math.round((i.p||0)*100)/100,t:Math.round(i.q*i.p*100)/100,c:i.b=='c'?1:0,s:i.s=='i'?1:0}}),en:(m.eaters||[]).map(function(id){const x=S.officers.find(function(y){return y.id==id});return x?x.name:'ضابط'}),g:(m.g&&m.g.n)?m.g.n:0});if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub){const ga=Math.round(m.g.n*phOf(m)*100)/100;if(ga>0)rows.push({d:m.date,t:'ضيوف',n:'ضيوف على حسابك ('+m.g.n+')',at:m.at||null,a:ga})}});rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));return rows})(),gas:(function(){const ms=S.meals.filter(m=>m.eaters.includes(o.id)&&gasOfficer(m,o.id)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));const tot=ms.reduce((a,m)=>a+gasOfficer(m,o.id),0);if(!(tot>0.004))return null;const cyls=[...new Set(ms.map(m=>m.gasCylinder).filter(Boolean))].map(id=>{const c=gasFind(id);return c?{id:c.id,cost:Math.round(c.costCents)/100,rem:Math.round(c.remainingCents)/100}:{id:id}});return {n:ms.length,t:Math.round(tot*100)/100,rows:ms.map(m=>({d:m.date,t:TN[m.t]||'',n:m.name,a:Math.round(gasOfficer(m,o.id)*100)/100})),cyls:cyls}})(),name:o.name,at:Date.now(),sh:(function(){const rows=[];(S.cl||[]).forEach(function(x){if(!x.sg)return;if(String(x.who)!==o.name)return;if((x.p||0)!=S.per)return;rows.push({d:x.d||'',a:Math.round((+x.a||0)*100)/100,k:x.k=='adv'?'short':'sur',by:x.by||'',n:x.note||''})});rows.sort(function(a,b){return String(b.d).localeCompare(String(a.d))});return rows})(),lp:(function(){const ps=S.pays.filter(function(p){return p.o==o.id});if(!ps.length)return null;const l=ps[ps.length-1];return {a:Math.round((+l.a||0)*100)/100,d:l.d||'',at:l.at||null}})(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,bd:(function(){const r=AA&&AA.rows?AA.rows.find(x=>x.o.id==o.id):null;if(!r)return null;return {o:Math.round(r.own*100)/100,n:Math.round(r.nc*100)/100,op:Math.round(r.op*100)/100,pd:Math.round(r.paid*100)/100}})(),cur:sf(()=>repHtml(o.id)),months:(S.months||[]).slice(-12).map(e=>({l:'الفترة '+(e.n+1)+' ('+fmtD(e.from||'؟')+' ← '+fmtD(e.to||'؟')+')',h:sf(()=>repHtmlM(e,o.id))})).filter(x=>x.h&&!/^<p>كشف الضابط ده/.test(x.h))}}))}
 async function publishSnaps(){if(!P||P.role=='officer')return;try{await rpc('publish_snapshots_v2',{p_base:ver,p_items:buildSnaps()})}catch(e){if(e.message!='version_conflict'){markErr((e&&e.message)||'publish');try{pill()}catch(x){}}if(e.message=='version_conflict'){window.CONFLICT&&CONFLICT.show('الكشوف اتعدّلت من جهاز تاني. جرّب تاني بعد المزامنة.')}}}
 let SN=null,SI=-1,SNCACHE=false;
 async function showOfficer(poll){gate.style.display='block';{const ab=document.getElementById('admb');if(ab)ab.style.display='none'}try{const q='officer_ref=eq.'+encodeURIComponent(P.officer_ref||'');
@@ -411,6 +411,7 @@ function oTabs(){
   +'<button type="button" class="ot on" data-otab="acc" onclick="oTabSet(\'acc\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.acc+'</svg><span class="ol">الحساب</span></button>'
   +'<button type="button" class="ot" data-otab="stm" onclick="oTabSet(\'stm\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.stm+'</svg><span class="ol">كشفي</span></button>'
   +'<button type="button" class="ot" data-otab="pay" onclick="oTabSet(\'pay\')"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.pay+'</svg><span class="ol">سداد</span></button>'
+  +'<button type="button" class="ot" data-otab="cmp" onclick="oTabSet(\'cmp\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 20 7.8v8.4L12 20.4 4 16.2V7.8Z"/><path d="M12 9v4.4M12 15.9v.1"/></svg><span class="ol">شكاوي</span></button>'
   +'<button type="button" class="ot" onclick="chatOpen()"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic.chat+'</svg><span class="ol">الشات</span><span id="ocbd" class="otbd"></span></button>'
   +'</div>'}
 function oLast(){
@@ -441,6 +442,50 @@ function shBlock(){
   +'<div class="li"><span><b>الإجمالي لك</b></span><b class="ref">'+f(tot(sur))+'</b></div>'
   +'<button class="g" style="width:100%;margin-top:8px" onclick="wcOpen(\'bal\')">مش مقتنع — كلّم المسؤول</button></section>';
  return h}
+/* ===== شكاوى واعتراضات الضابط: نفس السجل اللي المسؤول شايفه، مقصوص عليه، قراءة بس ===== */
+function oCmpOpen(ref){
+ const row=document.getElementById('ocmp-'+ref);if(!row)return;
+ const det=row.querySelector('.ocdet');if(!det)return;
+ const open=det.style.display==='none';
+ const top=row.getBoundingClientRect().top;
+ det.style.display=open?'':'none';
+ const ch=row.querySelector('.occhev');if(ch)ch.style.transform=open?'rotate(90deg)':'';
+ const dy=row.getBoundingClientRect().top-top;
+ if(Math.abs(dy)>0.5)window.scrollBy(0,dy);
+}
+function oCmpPane(){
+ const d=SN&&SN.data,rows=(d&&d.cmp)||[];
+ const ST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'},CL={open:'pay',done:'ref',rej:'pay',closed:'mu'};
+ const head='<h2>شكاوى واعتراضات</h2>';
+ if(!rows.length)return '<section class="card">'+head+'<p class="mu">مفيش حاجة بعتها لسه. لو في حاجة غلط في وجبة أو في حسابك، ابعت من «في حاجة غلط؟» في أول الصفحة، وهتلاقيها هنا بحالتها ورد المسؤول.</p></section>';
+ const nOpen=rows.filter(function(r){return r.st=='open'}).length;
+ const brief=function(r){const w=String(r.what||'');const m=/^وجبة\s*(.*)$/.exec(w);if(m&&m[1])return m[1];if(/^الحساب/.test(w))return 'الحساب';return w};
+ const tkind=function(r){return /^شكوى/.test(r.kind||'')?'شكوى':'اعتراض'};
+ return '<section class="card">'+head
+  +'<p class="mu" style="margin:0 0 8px">كل حاجة بعتها من «في حاجة غلط؟» ومعاها حالة الشكوى ورد المسؤول. دوس على السطر يفتح تفاصيله.</p>'
+  +'<div class="sb" style="margin-bottom:6px"><b class="'+(nOpen?'pay':'ref')+'">'+rows.length+' شكوى · '+nOpen+' مفتوحة</b></div>'
+  +rows.map(function(r){
+    const isOpen=r.st=='open';
+    const ref=esc(r.ref);
+    return '<div class="cmpr" id="ocmp-'+ref+'" style="border-top:1px solid var(--ln);'+(isOpen?'':'opacity:.6')+'">'
+     +'<div onclick="oCmpOpen(\''+ref+'\')" style="display:flex;align-items:center;gap:6px;padding:8px 0;cursor:pointer;min-height:36px">'
+      +'<span class="'+(CL[r.st]||'mu')+'" style="font-size:11px;font-weight:600;flex:0 0 auto">'+(ST[r.st]||ST.open)+'</span>'
+      +'<span class="mu" style="font-size:11px;flex:0 0 auto">'+tkind(r)+'</span>'
+      +'<span style="font-size:13px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(brief(r))+'</span>'
+      +'<span class="mu" style="font-size:11px;flex:0 0 auto">'+esc(r.day||'')+'</span>'
+      +'<svg class="chev occhev" viewBox="0 0 24 24" style="flex:0 0 auto;width:16px;height:16px"><use href="#i-chev"/></svg>'
+     +'</div>'
+     +'<div class="ocdet" style="display:none;padding:0 0 10px">'
+      +'<div class="mu">'+esc(r.kind||'')+(r.what?' · '+esc(r.what):'')+(r.tm?' · '+esc(r.tm):'')+'</div>'
+      +(r.note?'<div style="margin-top:4px">«'+esc(r.note)+'»</div>':'')
+      +'<div class="mu" style="margin-top:4px">مرجع الشكوى: <b>'+ref+'</b>'+(r.meal?' · مرجع الوجبة: <b>'+esc(r.meal)+'</b>':'')+'</div>'
+      +'<div class="mu">اتبعتت: '+esc(r.sent?cmpWhen(r.sent):'')+'</div>'
+      +((r.reply)?'<div class="sb" style="margin-top:6px"><b>رد المسؤول:</b> '+esc(r.reply)+(r.replyBy?' — '+esc(r.replyBy):'')+(r.replyAt?' · '+esc(cmpWhen(r.replyAt)):'')+'</div>':'<div class="mu" style="margin-top:6px">لسه مفيش رد من المسؤول.</div>')
+      +(r.closedAt?'<div class="mu">اتقفلت: '+esc(cmpWhen(r.closedAt))+'</div>':'')
+     +'</div>'
+    +'</div>';
+  }).join('')
+ +'</section>'}
 function oPanes(){
  const d=SN&&SN.data,meals=(d&&d.ml)||[];
  const acc='<section class="card"><h2>آخر حاجة حصلت</h2><div id="oLastBox">'+oLast()+'</div></section>'
@@ -452,7 +497,7 @@ function oPanes(){
   +'</div>'
   +(meals.length?'<section class="card"><h2>وجباتك ('+meals.length+')</h2><p class="mu" style="margin:0 0 8px">اضغط على أي وجبة تشوف مكوناتها ومين أكل معاك.</p>'+meals.map(function(m,i){return '<div class="li mrow-tap" onclick="mdOpen('+i+')"><span style="min-width:0">'+esc(fmtD(m.d))+' · '+esc(m.t)+'<br><span class="mu">'+esc(m.n)+'</span></span><span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><b>'+f(m.a)+'</b><button type="button" class="g" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" onclick="event.stopPropagation();wcOpen(\'m'+i+'\')">في حاجة غلط؟</button></span></div>'}).join('')+'</section>':'');
  const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.months||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt" id="oStmt" style="display:none"><div class="rpt">'+OSHTML+'</div></div><div id="oStmtList" class="olist"></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
- return '<div class="opane" id="opane-acc">'+acc+'</div><div class="opane" id="opane-stm" style="display:none">'+stm+'</div><div class="opane" id="opane-pay" style="display:none">'+prCard()+'</div>'}
+ return '<div class="opane" id="opane-acc">'+acc+'</div><div class="opane" id="opane-stm" style="display:none">'+stm+'</div><div class="opane" id="opane-pay" style="display:none">'+prCard()+'</div><div class="opane" id="opane-cmp" style="display:none">'+oCmpPane()+'</div>'}
 /* ===== كشف الضابط في الكارت: تلات أعمدة بس — التاريخ / الأكلة / نصيبه ===== */
 function oStmtRows(){const d=(SN&&SN.data)||{},ml=d.ml||[],out=[];
  const root=document.querySelector('.ostmt .rpt');if(!root)return out;

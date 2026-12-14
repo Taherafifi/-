@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='192';
+window.PAGE_V='193';
 (function(){
- var CUR='sofra-v192';
+ var CUR='sofra-v193';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1051,16 +1051,19 @@ function safeExport(){try{const a=document.createElement('a');a.href=URL.createO
 function safeUndo(){try{undoLast()}catch(e){try{$('app').innerHTML+='<div class="card pay">التراجع مش نافع هنا. نزّل بياناتك وابعت النسخة لمسؤول الميس.</div>'}catch(x){}}}
 function draw0(){
  const attOpen=view==11&&$('att-sheet')&&!$('att-sheet').hidden;
+ /* نفس الشاشة؟ نرجّع المكان اللي هو واقف فيه بالظبط بعد ما نرسم من جديد */
+ const keepY=window.scrollY,keepV=view;
  $('nav').innerHTML=navBar();$('ht').textContent=view==11?'سُفرة':TABS[view];$('hb').style.display=view==11?'none':'flex';
  document.body.classList.toggle('hasfoot',view==1||view==4);
  $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew,vday,vmon][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
- if(view==0&&!window.CMPMSGS&&!window.CMPLOADING){try{cmpLoad()}catch(e){}}
+ if(!window.CMPMSGS&&!window.CMPLOADING&&typeof sel==='function'&&!(typeof P!=='undefined'&&P&&P.role=='officer')){try{cmpLoad()}catch(e){}}
  if(view==2&&window.EI!=null)prefillIss();
  if(window.PHV||document.querySelector('img[data-ph]'))loadThumbs();
  enhanceUI();try{chipsGuard()}catch(e){}
  if(attOpen&&$('att-sheet'))showCompact('att-sheet',document.querySelector('[onclick*="att-sheet"]'));
+ if(keepV===view&&Math.abs(window.scrollY-keepY)>1){try{window.scrollTo(0,keepY)}catch(e){}}
 }
 [0,400,1200,3000,6000].forEach(ms=>setTimeout(()=>{try{chipsGuard()}catch(e){}},ms));
 /* ---------- حسابات مشتركة ---------- */
@@ -1348,7 +1351,10 @@ function cmpSet(ref,patch){
  /* اللي بيتقفل بيرجع سطر صغير مطفي — مش يفضل مفتوح */
  if(patch.st&&patch.st!=='open')window.CMPO=null;
  logIt('شكوى '+ref+': '+CMPST[c.st]+(c.note?' — '+c.note.slice(0,60):''));
+ /* بنحافظ على مكان السطر على الشاشة بعد إعادة الرسم */
+ const el0=document.getElementById('cmp-'+ref),t0=el0?el0.getBoundingClientRect().top:null;
  save();draw();
+ if(t0!==null){const el1=document.getElementById('cmp-'+ref);if(el1){const dy=el1.getBoundingClientRect().top-t0;if(Math.abs(dy)>0.5)window.scrollBy(0,dy)}}
 }
 function cmpReply(ref){
  const c=cmpState(ref);
@@ -1357,7 +1363,7 @@ function cmpReply(ref){
  cmpSet(ref,{note:String(t||'').trim(),by:S.inchg||'',at:Date.now()});
 }
 function cmpParse(){
- const all=window.CMPMSGS||[];
+ const all=window.CMPMSGS||((typeof CH!=='undefined'&&CH&&CH.msgs)||[]);
  const msgs=all.filter(m=>!m.deleted_at&&/في حاجة غلط/.test(String(m.body||'')));
  const out=[];
  msgs.forEach(m=>{
@@ -1388,11 +1394,22 @@ function cmpParse(){
 async function cmpLoad(){
  if(window.CMPLOADING)return;window.CMPLOADING=1;
  try{const r=await sel('messages?select=id,user_id,sender_name,body,created_at,deleted_at,reply_to&order=id.asc&limit=800');window.CMPMSGS=r||[];window.CMPERR=''}
- catch(e){window.CMPERR=(e&&e.message)||'مش قادر أجيب الشات';window.CMPMSGS=window.CMPMSGS||[]}
+ catch(e){window.CMPERR=(e&&e.message)||'مش قادر أجيب الشات';if(!window.CMPMSGS)window.CMPMSGS=null}
  window.CMPLOADING=0;try{draw()}catch(e){}
 }
 const cmpWhen=x=>{if(!x)return '';const d=new Date(x);if(isNaN(d))return String(x);return fmtD(d)+' · '+fmtT(d)};
-function cmpOpen(ref){window.CMPO=(window.CMPO==ref?null:ref);draw()}
+function cmpOpen(ref){
+ /* بنفتح السطر في مكانه: مفيش إعادة رسم للصفحة، والسطر بيفضل تحت الصباع بالظبط */
+ const row=document.getElementById('cmp-'+ref);if(!row)return;
+ const det=row.querySelector('.cmpdet');if(!det)return;
+ const open=det.style.display=='none';
+ const top=row.getBoundingClientRect().top;
+ det.style.display=open?'':'none';
+ const ch=row.querySelector('.cmpchev');if(ch)ch.style.transform=open?'rotate(90deg)':'';
+ window.CMPO=open?ref:null;
+ const dy=row.getBoundingClientRect().top-top;
+ if(Math.abs(dy)>0.5)window.scrollBy(0,dy);
+}
 function cmpCard(){
  const rows=cmpParse(),F=window.CMPF||'all';
  const shown=F=='all'?rows:rows.filter(r=>r.st==F);
@@ -1406,16 +1423,16 @@ function cmpCard(){
  <div class="lr" style="flex-wrap:wrap;gap:6px;padding-top:8px">${btn('all','الكل')}${btn('open','مفتوحة')}${btn('done','اتحلت')}${btn('rej','اترفضت')}${btn('closed','مقفولة')}</div>
  ${shown.length?shown.map(r=>{const ex=window.CMPO===r.ref,isOpen=r.st=='open';
   const mb=r.meal?` · مرجع الوجبة: <b>${esc(r.meal)}</b> <button class="g" style="font-size:11px;min-height:26px;padding:0 8px" onclick="${jsq('openMeal('+JSON.stringify(r.meal)+')')}">افتح الوجبة</button>`:'';
-  return `<div class="cmpr" style="border-top:1px solid var(--ln);${isOpen?'':'opacity:.6'}">
+  return `<div class="cmpr" id="cmp-${esc(r.ref)}" style="border-top:1px solid var(--ln);${isOpen?'':'opacity:.6'}">
    <div onclick="cmpOpen('${esc(r.ref)}')" style="display:flex;align-items:center;gap:6px;padding:8px 0;cursor:pointer;min-height:36px">
     <span class="${CMPCLS[r.st]}" style="font-size:11px;font-weight:600;flex:0 0 auto">${CMPST[r.st]}</span>
     <b style="font-size:14px;flex:0 0 auto">${esc(r.off)}</b>
     <span class="mu" style="font-size:11px;flex:0 0 auto">${tkind(r)}</span>
     <span class="mu" style="font-size:12px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(brief(r))}</span>
     <span class="mu" style="font-size:11px;flex:0 0 auto">${esc(r.day||'')}</span>
-    <svg class="chev" viewBox="0 0 24 24" style="flex:0 0 auto;width:16px;height:16px;${ex?'transform:rotate(90deg)':''}"><use href="#i-chev"/></svg>
+    <svg class="chev cmpchev" viewBox="0 0 24 24" style="flex:0 0 auto;width:16px;height:16px;${ex?'transform:rotate(90deg)':''}"><use href="#i-chev"/></svg>
    </div>
-   ${ex?`<div style="padding:0 0 10px">
+   <div class="cmpdet" style="display:${ex?'':'none'};padding:0 0 10px">
     <div class="mu">${esc(r.kind)}${r.what?' · '+esc(r.what):''}${r.tm?' · '+esc(r.tm):''}</div>
     ${r.note?`<div style="margin-top:4px">«${esc(r.note)}»</div>`:''}
     <div class="mu" style="margin-top:4px">مرجع الشكوى: <b>${esc(r.ref)}</b>${mb}</div>
@@ -1423,7 +1440,7 @@ function cmpCard(){
     ${(r.reply||r.note2)?`<div class="sb" style="margin-top:6px"><b>رد المسؤول:</b> ${esc(r.note2||r.reply)}${r.by?' — '+esc(r.by):(r.replyBy?' — '+esc(r.replyBy):'')}${(r.at||r.replyAt)?' · '+esc(cmpWhen(r.at||r.replyAt)):''}</div>`:'<div class="mu" style="margin-top:6px">لسه مفيش رد.</div>'}
     ${r.closedAt?`<div class="mu">اتقفلت: ${esc(cmpWhen(r.closedAt))}</div>`:''}
     <div class="d1acts" style="margin-top:6px;flex-wrap:wrap"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpReply('${esc(r.ref)}')">رد</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'done'})">اتحلت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'rej'})">اترفضت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'closed'})">اقفل</button>${r.st!='open'?`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'open'})">افتح تاني</button>`:''}</div>
-   </div>`:''}
+   </div>
   </div>`}).join(''):`<p class="mu" style="margin-top:8px">${F=='all'?'مفيش شكاوى مسجلة.':'مفيش حاجة بالحالة دي.'}</p>`}
  </div>`;
 }
@@ -4874,6 +4891,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=192"></script>
+<script src="./app-sync.js?v=193"></script>
 </body>
  </html>
