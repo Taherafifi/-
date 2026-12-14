@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='176';
+window.PAGE_V='177';
 (function(){
- var CUR='sofra-v176';
+ var CUR='sofra-v177';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1044,6 +1044,8 @@ const gasLabel=c=>c?(c.source==='i'?'أنبوبة صرف':'أنبوبة شراء
 const gasBadge=c=>c?`${gasLabel(c)} · <bdi dir="ltr">#${esc(c.id.slice(-4))}</bdi>`:gasLabel(c);
 window.GASFLAGS=window.GASFLAGS||{enrolled:false,enabled:false};
 const gasCanWrite=()=>window.GASFLAGS?.enrolled===true&&window.GASFLAGS?.enabled===true;
+const GASDONE_MSG='الأنبوبة خلصت — ابدأ المستنية من «النثريات»، وبعدها علّم «استخدمت غاز» في الوجبة.';
+function gasNoneMsg(){return (S.gasCylinders||[]).length?GASDONE_MSG:'مفيش أنبوبة مسجلة — سجّل أنبوبة الغاز من «المشتريات» الأول.'}
 const gasActive=()=>gasCanWrite()?(S.gasCylinders||[]).find(c=>!c.closed&&!c.waiting):null;
 const gasWaiting=()=>(S.gasCylinders||[]).filter(c=>!c.closed&&c.waiting);
 function applyGasFlags(){const o=document.querySelector('#bkind option[value=gas]');if(o)o.hidden=!gasCanWrite();if(!gasCanWrite()&&$('meal-gas'))$('meal-gas').checked=false};
@@ -1065,8 +1067,7 @@ function gasWaitNote(){
  return confirm('فيه أنبوبة شغالة دلوقتي. الأنبوبة الجديدة هتتسجل «مستنية دورها» — مقفولة زي ما هي، ومفيش أي مبلغ هيتحسب منها على وجبات لحد ما تبدأها.\n\nتسجلها مستنية؟');
 }
 function gasPlan(c,percent,empty){
- if(!c||c.closed)return {error:'مفيش أنبوبة شغالة.'};
- if(c.settledPeriod===S.per)return {error:'غاز الفترة دي اتوزّع بالفعل.'};
+ if(!c||c.closed)return {error:gasNoneMsg()};
  if(S.editM)return {error:'احفظ أو الغِ تعديل الوجبة الأول.'};
  if(!Number.isFinite(percent)||percent<0||percent>c.percent)return {error:'الباقي في الأنبوبة مينفعش يزيد عن '+f(Math.round(c.costCents*c.percent/100)/100)+' جنيه، وده آخر تقدير مسجل.'};
  const remaining=empty?0:Math.round(c.costCents*percent/100),cost=c.remainingCents-remaining;
@@ -1078,7 +1079,7 @@ function gasPlan(c,percent,empty){
  return {remaining,cost,percent,empty,meals,base,extra};
 }
 function gasCommit(c,plan){
- if(!plan||plan.error||!(plan.cost>0)||!plan.meals.length||c!==gasActive()||c.settledPeriod===S.per)return false;
+ if(!plan||plan.error||!(plan.cost>0)||!plan.meals.length||c!==gasActive())return false;
  const before={period:S.per,remainingCents:c.remainingCents,percent:c.percent,mealIds:plan.meals.map(m=>m.id)};
  logIt('توزيع غاز الأنبوبة: '+f(plan.cost/100)+' جنيه على '+plan.meals.length+' وجبة، مرحّل '+f(plan.remaining/100)+' جنيه');
  plan.meals.forEach((m,i)=>{m.gasCents=plan.base+(i<plan.extra?1:0);const ids=[...new Set(m.eaters||[])].sort();m.gasShares=ids.map((id,j)=>({id,cents:Math.floor(m.gasCents/ids.length)+(j<m.gasCents%ids.length?1:0)}));});
@@ -1131,7 +1132,7 @@ function gasPromptCommit(empty){
 function gasCloseAllowed(){
  const c=gasActive();
  if(S.editM){alert('احفظ أو الغِ تعديل الوجبة قبل القفل.');return false;}
- if(c&&c.settledPeriod!==S.per&&gasUses(c).length){alert('في '+gasUses(c).length+' وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. افتح «النثريات» أو خطوة الغاز في معالج القفل، اكتب فاضل كام جنيه في الأنبوبة، وراجع الكشوف بعد التوزيع.');return false;}
+ if(c&&gasUses(c).length){alert('في '+gasUses(c).length+' وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر.');return false;}
  return true;
 }
 /* ---------- تذكير الأنبوبة ---------- */
@@ -1147,7 +1148,7 @@ function gasRemCard(){
  const wq=gasWaiting().length;
  return `<section class="d1grp"><div class="d1h">الأنبوبة</div>
   <div class="d1line"><span class="lb">${l2?'الأنبوبة شكلك خلصت':'الأنبوبة قربت تخلص'}<small>عدّت ${s.n} وجبة على الأنبوبة دي${wq?' · وفيه أنبوبة مستنية جاهزة':''}</small></span><span class="${l2?'warn':'vv'}">${l2?'دلوقتي':'قربت'}</span></div>
-  <div class="d1acts"><button type="button" class="prim" onclick="gasRemNudge()">${l2?(wq?(gasActive()&&gasActive().settledPeriod===S.per?'افتح المستنية':'خلصت — استخدم المستنية'):'خلصت — سجّلها'):'خلصت'}</button><button type="button" class="sec" onclick="gasRemLater()">لسه شغالة</button></div>
+  <div class="d1acts"><button type="button" class="prim" onclick="gasRemNudge()">${l2?(wq?(gasActive()&&!gasUses(gasActive()).length?'افتح المستنية':'خلصت — استخدم المستنية'):'خلصت — سجّلها'):'خلصت'}</button><button type="button" class="sec" onclick="gasRemLater()">لسه شغالة</button></div>
  </section>`;
 }
 function gasRemDone(){
@@ -1167,15 +1168,13 @@ function gasRemLater(){
 function gasCharged(c){return S.meals.filter(m=>m.gasCylinder===c.id&&m.gasCents!=null)}
 function gasCardLine(c){
  const charged=gasCharged(c),sum=charged.reduce((a,m)=>a+(m.gasCents||0),0)/100,pending=gasUses(c).length;
- const carry=(c.remainingCents>0&&typeof c.settledPeriod==='number'&&c.settledPeriod<S.per)?'الباقي مرحّل من الشهر اللي فات · ':'';
- if(c.settledPeriod===S.per)return charged.length?'اتحسب على '+charged.length+' وجبة بمبلغ '+f(sum)+' جنيه':'مفيش وجبة اتحسب عليها الغاز';
- if(charged.length)return carry+'اتحسب على '+charged.length+' وجبة بمبلغ '+f(sum)+' جنيه'+(pending?' · '+pending+' وجبة لسه ما اتحسبش عليها':'');
+ const fromOld=((typeof c.settledPeriod==='number'&&c.settledPeriod<S.per)||((c.fromPeriod||0)<S.per));
+ const carry=(c.remainingCents>0&&fromOld)?'الباقي مرحّل من الشهر اللي فات · ':'';
+ const ch=charged.length?'اتحسب على '+charged.length+' وجبة بمبلغ '+f(sum)+' جنيه':'';
+ if(ch&&pending)return carry+ch+' · '+pending+' وجبة لسه ما اتحسبش';
  if(pending)return carry+pending+' وجبة لسه ما اتحسبش عليها الغاز';
+ if(ch)return carry+ch;
  return carry+'مفيش وجبة متعلّم عليها استخدام الأنبوبة';
-}
-function gasLockedLine(c){
- if(gasCharged(c).length)return 'اتوزّع غاز الفترة دي. اقفل الفترة قبل تسجيل استخدام جديد.';
- return gasReverseCheck(c)?'التوزيع ده محمّلش أي مبلغ على وجبة. اضغط «إلغاء التوزيع» تحت، وعلّم «استخدمت غاز» في وجبة الأول.':'التوزيع ده محمّلش أي مبلغ على وجبة، والباقي زي ما هو في الأنبوبة. علّم «استخدمت غاز» في وجبة الأول قبل أي توزيع جديد.';
 }
 function gasWaitingRows(){
  const ws=gasWaiting();if(!ws.length)return '';
@@ -1197,7 +1196,7 @@ function gasParkSwitch(){
 function gasFinishSwitch(){
  const c=gasActive(),w=gasWaiting()[0];
  if(!c||!w)return false;
- if(!gasUses(c).length||c.settledPeriod===S.per)return gasParkSwitch();
+ if(!gasUses(c).length)return gasParkSwitch();
  const p=gasPlan(c,0,true);
  if(p.error)return toast(p.error),false;
  if(!confirm('هيتوزع '+f(p.cost/100)+' جنيه على '+p.meals.length+' وجبة (الأنبوبة خلصت)، وبعدها هتبدأ الأنبوبة '+w.id.slice(-4)+'.\nتأكيد؟'))return false;
@@ -1214,7 +1213,7 @@ function gasPromptPark(){
  const c=gasActive(),w=gasWaiting()[0];
  if(!c)return toast('مفيش أنبوبة شغالة. ابدأ المستنية من تحت.');
  if(!w)return toast('مفيش أنبوبة مستنية.');
- if(!(c.costCents>0)||c.settledPeriod===S.per||!gasUses(c).length){
+ if(!(c.costCents>0)||!gasUses(c).length){
   if(!confirm('هتقفل الأنبوبة '+c.id.slice(-4)+' على الباقي اللي فيها ('+f(c.remainingCents/100)+' جنيه) وتستخدم الأنبوبة '+w.id.slice(-4)+' بدالها.\nمفيش مبلغ هيتحسب على وجبات.\n\nتكمّل؟'))return;
   return gasParkSwitch();
  }
@@ -1233,8 +1232,7 @@ function gasCard(){
  if(!gasCanWrite())return "";
  const c=gasActive(),reviews=gasReviewRows();
  if(!c)return `<section class="sec"><h2 class="gh">أنبوبة الغاز</h2><div class="grp"><div class="lr"><span class="rl">مفيش أنبوبة شغالة في النظام الجديد<small>ابدأ من أول أنبوبة جديدة. الغاز اللي اتسجّل قبل كده مش هيتغيّر.</small></span></div><div class="lr"><button class="compactBtn" onclick="go(1)">سجّل مشتريات</button><button class="compactBtn" onclick="go(2)">سجّل أنبوبة صرف</button></div>${reviews}</div></section>${gasWaitingRows()}`;
- const locked=c.settledPeriod===S.per;
- return `<section class="sec"><h2 class="gh">أنبوبة الغاز</h2><div class="grp"><div class="lr tall"><span class="rl"><b>${gasBadge(c)}</b><small>${gasCardLine(c)}</small></span><span class="rv">${f(c.remainingCents/100)} جنيه باقي</span></div>${locked?`<div class="lr"><span class="rl">${gasLockedLine(c)}</span></div>${gasWaiting().length?`<div class="lr"><button class="compactBtn" onclick="gasPromptPark()">اقفلها على الباقي واستخدم المستنية</button></div>`:''}`:`<div class="lr"><button class="compactBtn" onclick="gasPromptCommit(true)">الأنبوبة خلصت</button>${gasUses(c).length?`<button class="compactBtn" onclick="gasPromptCommit(false)">حدّد الباقي لقفل الفترة</button>`:''}${gasWaiting().length?`<button class="compactBtn" onclick="gasPromptPark()">اقفلها على الباقي واستخدم المستنية</button>`:''}</div>${gasUses(c).length?'':'<div class="lr"><span class="rl">مفيش وجبة متعلّم عليها استخدام الغاز الفترة دي، فمفيش حاجة تتوزّع. الفاضل هيفضل في الأنبوبة ويستخدم في الشهر الجاي.</span></div>'}`}${reviews}</div></section>${gasWaitingRows()}`;
+ return `<section class="sec"><h2 class="gh">أنبوبة الغاز</h2><div class="grp"><div class="lr tall"><span class="rl"><b>${gasBadge(c)}</b><small>${gasCardLine(c)}</small></span><span class="rv">${f(c.remainingCents/100)} جنيه باقي</span></div><div class="lr">${gasUses(c).length?`<button class="compactBtn" onclick="gasPromptCommit(false)">وزّع الغاز على ${gasUses(c).length} وجبة</button>`:''}<button class="compactBtn" onclick="gasPromptCommit(true)">الأنبوبة خلصت</button>${gasWaiting().length?`<button class="compactBtn" onclick="gasPromptPark()">اقفلها على الباقي واستخدم المستنية</button>`:''}</div>${gasUses(c).length?'':'<div class="lr"><span class="rl">مفيش وجبة لسه ما اتحسبش عليها الغاز. علّم «استخدمت غاز» في أي وجبة جديدة ووزّع لما تحب — الباقي في الأنبوبة زي ما هو.</span></div>'}${reviews}</div></section>${gasWaitingRows()}`;
 }
 
 const wasteDist=()=>(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0);
@@ -1575,9 +1573,9 @@ function v1(){
  </div></details></section>
  <section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">وجبة مدعومة</span>${infoButton('meal-subsidy','ببلاش على اللي أكلها. تكلفتها بتتوزع بالتساوي على كل الضباط، مش على اللي أكلوا بس.\n\nاستخدمها لما الأكل يبقى على الكتيبة: وجبة عيد، ضيوف، أو يوم شغل الكل فيه موجود.\n\nولو كل الضباط أكلوا، مفيش فرق. الفرق بيبان لما ناس ماكلتش — وساعتها اللي ماكلش بيدفع نصيب اللي أكل.')}<input type="checkbox" id="msub" onchange="calc()"></div></div></section>
 
- ${(cylinder&&gasEditable)||gasOld?(()=>{const gc=(gasFind(gasOld)||cylinder),lockP=gc&&gc.settledPeriod===S.per,lock=gasSettled||lockP;
-   const why=gasSettled?'غاز الوجبة دي اتوزّع خلاص — مينفعش يتغيّر من هنا.':(lockP?'غاز الفترة دي اتوزّع على الوجبات — مفيش غاز يتضاف لوجبة جديدة.':'');
-   return `<section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">استخدمت غاز<small>${gasBadge(gc)}${gasSettled?' · الغاز اتوزّع':gc?.source==='i'?' · بدون تكلفة':''}${!lock?' · شغّلها لو الوجبة دي استهلكت من الأنبوبة':''}</small></span><input type="checkbox" id="meal-gas" ${gasOld?'checked':''} ${lock?'disabled':''} data-why="${esc(why)}"></div>${lock?`<div class="lr" style="padding-top:0"><span class="rl mu" style="font-size:12px">${esc(why)}</span></div>`:''}</div></section>`})():''}
+ ${((cylinder&&gasEditable)||gasOld||(gasCanWrite()&&(S.gasCylinders||[]).length))?(()=>{const gc=(gasFind(gasOld)||cylinder),lock=gasSettled||!gc;
+   const why=gasSettled?'غاز الوجبة دي اتوزّع خلاص — مينفعش يتغيّر من هنا.':(!gc?gasNoneMsg():'');
+   return `<section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">استخدمت غاز<small>${gc?gasBadge(gc):''}${gasSettled?' · الغاز اتوزّع':gc?.source==='i'?' · بدون تكلفة':''}${!lock?' · شغّلها لو الوجبة دي استهلكت من الأنبوبة':''}</small></span><input type="checkbox" id="meal-gas" ${gasOld?'checked':''} ${lock?'disabled':''} data-why="${esc(why)}"></div>${lock?`<div class="lr" style="padding-top:0"><span class="rl mu" style="font-size:12px">${esc(why)}</span></div>`:''}</div></section>`})():''}
  <section class="sec"><div id="stock-warn" class="mealwarn pay" role="status"></div><div id="msg" class="mealwarn pay" role="status"></div></section>
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
@@ -1677,7 +1675,7 @@ function addMeal(){
  if(gn&&gm=='o'&&!gh)return vCheck([['gh',el=>!!el.value,'اختار الضابط المضيف']]);
  const ed=S.editM,c=gasActive(),settled=ed?.gasCents!=null,useGas=!!$('meal-gas')?.checked;
  if(settled&&($('md').value!==ed.date||e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))))return msg('غاز الوجبة اتوزّع. تقدر تعدّل تفاصيل الأكل، لكن التاريخ والحضور ثابتين.');
- if(!settled&&useGas&&(!c||c.settledPeriod===S.per))return msg('مفيش أنبوبة متاحة للوجبة دي.');
+ if(!settled&&useGas&&!c)return msg(gasCanWrite()?gasNoneMsg():'حساب الغاز لسه مقفول.');
  if(!settled&&useGas&&$('md').value<c.date)return msg('تاريخ الوجبة قبل تسجيل الأنبوبة.');
  const gasFields=settled?{gasCylinder:ed.gasCylinder,gasCents:ed.gasCents,gasShares:ed.gasShares}:useGas?{gasCylinder:c.id}:{};
  const m={...gasFields,...(((!ed&&c)||(ed?.gasTracked&&useGas))?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
@@ -3849,7 +3847,7 @@ function trashPush(k,l,d){S.trash=S.trash||[];S.trash.push({id:uid(),t:Date.now(
 function trashClean(){S.trash=(S.trash||[]).filter(x=>{if(x.k=='off')return !S.officers.some(o=>o.id==x.d.o.id);const c=TCOL[x.k];return !(S[c]||[]).some(z=>z.id==x.d.id)})}
 function trashRestore(id){
  const x=(S.trash||[]).find(y=>y.id==id);if(!x)return;const d=x.d;
- if(x.k==='meal'&&d.gasCylinder&&(!gasActive()||gasActive().id!==d.gasCylinder||gasActive().settledPeriod===S.per))return toast('الأنبوبة المرتبطة بالوجبة اتوزّعت. راجع التكلفة قبل الاسترجاع.');
+ if(x.k==='meal'&&d.gasCylinder&&(!gasActive()||gasActive().id!==d.gasCylinder))return toast('الأنبوبة المرتبطة بالوجبة مش شغالة دلوقتي. راجع التكلفة قبل الاسترجاع.');
  if(['buy','sp','iss','waste','cl'].includes(x.k)&&isLk(d)){toast(LKMSG);return}
  if(x.k=='off'){if(!S.officers.some(o=>o.id==d.o.id))S.officers.push(d.o);d.pays.forEach(p=>{if(!S.pays.some(z=>z.id==p.id))S.pays.push(p)});if(d.open)S.open[d.o.id]=d.open;d.meals.forEach(mid=>{const m=S.meals.find(z=>z.id==mid);if(m&&!m.eaters.includes(d.o.id))m.eaters.push(d.o.id)})}
  else{const c=TCOL[x.k];if(!S[c].some(z=>z.id==d.id))S[c].push(d)}
@@ -3950,7 +3948,7 @@ function vwiz(){
  const bkOk=!!S.bkAt&&Date.now()-S.bkAt<6*36e5,cashOk=S.count!==''&&S.count!==undefined&&S.count!==null,sentAll=S.officers.length>0&&S.officers.every(o=>(S.sent||{})[o.id]);
  const st=[
   {t:'جرد المخزون والنثريات المتبقية',ok:!!W.s1,b:`${neg.length?`<p class='pay'>أرصدة سالبة: ${neg.map(esc).join('، ')}</p>`:''}${unent.length?`<p class='mu'>نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها): ${unent.map(k=>esc(I[k].item)).join('، ')}</p>`:''}<p class='mu'>راجع الأرصدة بالعدّ الفعلي واعمل «جرد» للي مختلف، واكتب المتبقي من النثريات.</p><button class='g' onclick='go(3)'>المخزون</button> <button class='g' onclick='go(9)'>النثريات</button><br><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.s1?'checked':''} onchange='wizSet("s1",this.checked)'>خلّصت الجرد</label>`},
-  ...(gasActive()?[{t:'غاز الأنبوبة',ok:gasActive().settledPeriod===S.per?gasCharged(gasActive()).length>0:!gasUses(gasActive()).length,b:gasCard()}]:[]),
+  ...(gasActive()?[{t:'غاز الأنبوبة',ok:!gasUses(gasActive()).length,b:gasCard()}]:[]),
   {t:'عجز الاستلام والتسليم',ok:true,b:shortCard()+shWiz()},
   {t:'عدّ الخزنة',ok:cashOk,b:rcHtml(rc,true)+gapHtml()},
   {t:'مراجعة البيانات',ok:!bad.length&&audit().ok,b:auditBrief()+(bad.length?bad.slice(0,10).map(x=>`<div class='li'><span class='pay'>⚠ ${x.t}</span></div>`).join('')+`<button class='g' onclick='go(11)'>الرئيسية (التفاصيل)</button>`:`<p class='ref'>✓ مفيش مشاكل مهمة${ck.length?' ('+ck.length+' ملاحظة عادية)':''}.</p>`)},
@@ -4502,6 +4500,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=176"></script>
+<script src="./app-sync.js?v=177"></script>
 </body>
  </html>
