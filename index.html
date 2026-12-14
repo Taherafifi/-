@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='167';
+window.PAGE_V='168';
 (function(){
- var CUR='sofra-v167';
+ var CUR='sofra-v168';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1946,9 +1946,9 @@ function offReport(c){
  const r=c.r,id=c.id,ms=c.meals.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const mrows=ms.map(m=>{const ph=phOf(m);const k2=m.sub?'مدعومة، موزعة على الكل':kind(m),t1=TN[m.t]||'',sub=[t1,(k2&&k2!==t1)?k2:''].filter(Boolean).join(' · ');
   const ing=(m.ings||[]).map(i=>esc(i.n)+' '+i.q+(i.b=='c'?' قطعة':'')+(i.s=='i'?' (صرف)':' × '+f(i.p)+' = '+f(i.q*i.p))).join('<br>');
-  return `<tr><td class="dcol">${esc(fmtD(m.date))}</td><td class="dcol"><b>${esc(m.name)}</b><br><span class="mt">${esc(sub)}</span></td><td>${ing||'-'}</td><td>${f(m.total)}</td><td>${m.eaters.length}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</td><td><b>${f(m.sub?0:ph*(1+(m.g&&m.g.mode=='o'&&m.g.host==id?m.g.n:0)))}</b></td></tr>`}).join('');
+  return `<tr><td class="dcol">${esc(fmtD(m.date))}<br><span class="mu" style="font-size:11px">${m.at?esc(fmtT(m.at)):'وقت مش مسجل'}</span></td><td class="dcol"><b>${esc(m.name)}</b><br><span class="mt">${esc(sub)}</span></td><td>${ing||'-'}</td><td>${f(m.total)}</td><td>${m.eaters.length}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</td><td><b>${f(m.sub?0:ph*(1+(m.g&&m.g.mode=='o'&&m.g.host==id?m.g.n:0)))}</b></td></tr>`}).join('');
  const inc=(c.inc||[]).map(x=>`<tr><td>${esc(x.item)}${x.src=='i'?' (صرف)':''}</td><td>${f(x.used)} ${esc(x.unit)}</td><td>${f(x.usedV)}</td></tr>`).join('');
- const pays=(c.pays||[]).map(p=>`<tr><td class="dcol">${esc(fmtD(p.d))}</td><td>${f(p.a)}</td></tr>`).join('');
+ const pays=(c.pays||[]).map(p=>`<tr><td class="dcol">${esc(fmtD(p.d))}<br><span class="mu" style="font-size:11px">${p.at?esc(fmtT(p.at)):'وقت مش مسجل'}</span></td><td>${f(p.a)}</td></tr>`).join('');
  return `<h1>كشف حساب الميس، ${esc(c.name)}</h1>
  <div class='hd'><span>تاريخ ووقت الإصدار: <b>${esc(c.issued)}</b></span><span>أصدره: <b>${esc(c.by||'-')}</b> (مسؤول الميس)</span></div>
  ${c.per?`<p><b>${esc(c.per)}</b>${c.closed?'، اتقفلت '+esc(fmtDT(c.closed))+(c.closedBy?' بواسطة '+esc(c.closedBy):''):''}</p>`:''}
@@ -1968,12 +1968,12 @@ function offReport(c){
 function repHtml(id){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';const I=mInv();
  const my=S.meals.filter(m=>m.eaters.includes(id)&&gasOfficer(m,id)>0),gasMine=my.reduce((a,m)=>a+gasOfficer(m,id),0);
- return offReport({id,name:r.o.name,by:S.inchg,issued:stamp(),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:S.gas+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id),dep:dep(r.o)});
+ return offReport({id,name:r.o.name,by:S.inchg,issued:stamp(),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:S.gas+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
 }
 function repHtmlM(e,id){
  const d=e.d,r0=d.rows.find(x=>x.id==id);if(!r0)return '<p>كشف الضابط ده مش متاح للفترة دي.</p>';
  const r={cnt:r0.cnt,own:r0.own,nc:r0.nc,op:r0.op,paid:r0.paid,bal:r0.bal,tot:r0.own+r0.nc+(r0.sub||0)+r0.op};
- return offReport({id,name:r0.n,by:S.inchg,issued:stamp(),per:'الفترة '+(e.n+1)+' ('+(e.from||'؟')+' ← '+(e.to||'؟')+')',closed:e.at,closedBy:e.by,signTxt:e.sign?'الفترة معتمدة من '+e.sign.a.n+' و'+e.sign.b.n:'',meals:S.arch.filter(m=>m.per===e.n&&(m.eaters||[]).includes(id)),r,rate:d.rate,TI:d.TI,por:d.por,share:d.share||0,inc:d.inc||[],manual:d.manual||0,wd:d.wd||0,pays:(d.pays||[]).filter(p=>p.o==id),dep:r0.dep!==undefined?r0.dep:null,old:!d.pays});
+ return offReport({id,name:r0.n,by:S.inchg,issued:stamp(),per:'الفترة '+(e.n+1)+' ('+(e.from||'؟')+' ← '+(e.to||'؟')+')',closed:e.at,closedBy:e.by,signTxt:e.sign?'الفترة معتمدة من '+e.sign.a.n+' و'+e.sign.b.n:'',meals:S.arch.filter(m=>m.per===e.n&&(m.eaters||[]).includes(id)),r,rate:d.rate,TI:d.TI,por:d.por,share:d.share||0,inc:d.inc||[],manual:d.manual||0,wd:d.wd||0,pays:(d.pays||[]).filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:r0.dep!==undefined?r0.dep:null,old:!d.pays});
 }
 function waText(id){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';
@@ -3277,7 +3277,7 @@ function closeDay(cntRaw){
  if(SGS&&SGS.length){
   const short=dg<0;
   SGS.forEach(x=>{if(!(x.a>0.005))return;
-   S.cl.push({id:uid(),k:(short?'adv':'ret'),who:x.who,a:rd(x.a),d:d,at:Date.now(),note:(short?'عجز':'زيادة')+' عدّ الخزنة',p:S.per,sg:d});
+   S.cl.push({id:uid(),k:(short?'adv':'ret'),who:x.who,a:rd(x.a),d:d,at:Date.now(),by:who,note:(short?'عجز':'زيادة')+' عدّ الخزنة',p:S.per,sg:d});
   });
   logIt((short?'عجز':'زيادة')+' عدّ الخزنة '+f(rd(Math.abs(dg)))+' جنيه — اتوزّع: '+SGS.map(x=>x.who+' '+f(x.a)).join(' · '));
  }
@@ -4384,6 +4384,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=167"></script>
+<script src="./app-sync.js?v=168"></script>
 </body>
  </html>
