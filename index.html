@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='155';
+window.PAGE_V='156';
 (function(){
- var CUR='sofra-v155';
+ var CUR='sofra-v156';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1020,7 +1020,8 @@ const guestLine=m=>{const g=m.g||{};if(!g.n)return '';const amt=g.n*phOf(m),who=
  if(g.mode=='c')return 'ضيف'+who+' '+cnt+' دفع كاش '+f(amt)+' — دخلت الخزنة';
  return 'ضيف'+who+' '+cnt+' لسه ما دفعش — '+f(amt)+' على الميس'};
 const onLeave=(id,d)=>(S.leaves||[]).some(l=>l.o==id&&l.from<=d&&d<=l.to);
-function logIt(t){S.log=S.log||[];const who=String(((typeof P!=='undefined'&&P&&(P.display_name||P.name))||S.inchg||'')).trim();S.log.push({t:Date.now(),u:who,a:t});if(S.log.length>600)S.log.splice(0,S.log.length-600);
+function logWho(){return String(((typeof P!=='undefined'&&P&&(P.display_name||P.name))||(typeof S!=='undefined'&&S&&S.inchg)||'')).trim()}
+function logIt(t){S.log=S.log||[];const who=logWho();S.log.push({t:Date.now(),u:who,a:t});if(S.log.length>600)S.log.splice(0,S.log.length-600);
  S.undo=S.undo||[];const top=S.undo[S.undo.length-1];
  if(!(top&&top.st===LASTSAVED)){S.undo.push({a:t,t:Date.now(),st:LASTSAVED});while(S.undo.length>5||(S.undo.length>1&&S.undo.reduce((a,x)=>a+x.st.length,0)>1.5e6))S.undo.shift()}}
 function undoBtn(){const u=(S.undo||[])[(S.undo||[]).length-1];return u?`<p>آخر عملية: <b>${esc(u.a)}</b> <span class="mu">${new Date(u.t).toLocaleString('ar-EG')}</span></p><button class="g" onclick="undoLast()">تراجع عن آخر عملية</button>`:'<p class="mu">مفيش عمليات يتراجع عنها.</p>'}
@@ -1031,7 +1032,7 @@ function undoLast(){
  S.undo.pop();Object.assign(S,prior);
  S.months=(S.months||[]).filter(m=>m.n<S.per);S.arch=(S.arch||[]).filter(x=>x.per===undefined||x.per<S.per);
  if(S.editM){S.meals.push(S.editM);S.editM=null}
- trashClean();S.log.push({t:Date.now(),u:S.inchg||'',a:'تراجع عن: '+u.a});save();draw();
+ trashClean();S.log.push({t:Date.now(),u:logWho(),a:'تراجع عن: '+u.a});save();draw();
 }
 /* Cost allocation is performed in integer piastres. Legacy gas is untouched. */
 const gasCents=value=>Math.round(num(value)*100);
@@ -1283,7 +1284,7 @@ function checkState(o){
 function logRestore(){
  // A restored backup keeps its own history; do not make Undo point at the replaced dataset.
  if(!Array.isArray(S.log))S.log=[];
- S.log.push({t:Date.now(),u:S.inchg||'',a:'تم استرجاع بيانات الميس من نسخة احتياطية'});
+ S.log.push({t:Date.now(),u:logWho(),a:'تم استرجاع بيانات الميس من نسخة احتياطية'});
  if(S.log.length>600)S.log.splice(0,S.log.length-600);
 }
 async function bkLoad(){
@@ -2434,8 +2435,8 @@ const toastBox=()=>{const t=window.TOAST;window.TOAST='';return t?`<div class="c
 const signBlock=s=>s===undefined?'':s?`<h2>الاعتماد</h2><table><tr><td>المعتمد الأول: <b>${esc(s.a.n)}</b><br>${esc(s.a.d)}<br><br>التوقيع: ................</td><td>المعتمد الثاني: <b>${esc(s.b.n)}</b><br>${esc(s.b.d)}<br><br>التوقيع: ................</td></tr></table>`:`<p class='red'>غير معتمد بعد</p>`;
 function monthRepHtml(d,prev,sign){return monthRepCore(d,prev)+signBlock(sign)}
 function signForm(m){return `<div class='card' style='margin-top:8px'><h2>اعتماد الفترة ${m.n+1}</h2><div class='row'><div><label class='f'>المعتمد الأول (مسؤول الميس)</label><input id='sga' value='${esc(m.by||S.inchg||'')}'></div><div><label class='f'>المعتمد الثاني (المستلم أو القائد)</label><input id='sgb'></div></div><p class='mu'>بعد الاعتماد بتتقفل مشتريات ومصروفات الفترة دي ضد التعديل والحذف.</p><button class='b' onclick='signMonth(${m.n})'>تأكيد الاعتماد</button></div>`}
-function signMonth(n){const e=(S.months||[]).find(m=>m.n==n),a=$('sga').value.trim(),b=$('sgb').value.trim();if(!e||!a||!b||a==b){toast('اكتب اسمين مختلفين للمعتمدين');return}e.sign={a:{n:a,d:stamp()},b:{n:b,d:stamp()}};S.log.push({t:Date.now(),u:S.inchg||'',a:'اعتماد الفترة '+(n+1)+' من '+a+' و'+b});window.SGN=null;save();draw()}
-function unsign(n){if(window.USG!==n){window.USG=n;draw();return}window.USG=null;const e=(S.months||[]).find(m=>m.n==n);if(e){delete e.sign;S.log.push({t:Date.now(),u:S.inchg||'',a:'فك اعتماد الفترة '+(n+1)});save()}draw()}
+function signMonth(n){const e=(S.months||[]).find(m=>m.n==n),a=$('sga').value.trim(),b=$('sgb').value.trim();if(!e||!a||!b||a==b){toast('اكتب اسمين مختلفين للمعتمدين');return}e.sign={a:{n:a,d:stamp()},b:{n:b,d:stamp()}};S.log.push({t:Date.now(),u:logWho(),a:'اعتماد الفترة '+(n+1)+' من '+a+' و'+b});window.SGN=null;save();draw()}
+function unsign(n){if(window.USG!==n){window.USG=n;draw();return}window.USG=null;const e=(S.months||[]).find(m=>m.n==n);if(e){delete e.sign;S.log.push({t:Date.now(),u:logWho(),a:'فك اعتماد الفترة '+(n+1)});save()}draw()}
 /* عهدة */
 const custList=()=>[...new Set((S.cl||[]).map(x=>x.who).concat((S.cl||[]).filter(x=>x.k=='tr').map(x=>x.to)).concat(S.buys.map(b=>b.cu).filter(Boolean)))].sort();
 function custData(w){const adv=(S.cl||[]).filter(x=>x.who==w&&x.k=='adv'),ret=(S.cl||[]).filter(x=>x.who==w&&x.k=='ret'),bs=S.buys.filter(b=>b.cu==w),trO=(S.cl||[]).filter(x=>x.who==w&&x.k=='tr'),trI=(S.cl||[]).filter(x=>x.to==w&&x.k=='tr'),wo=(S.cl||[]).filter(x=>x.who==w&&x.k=='wo'),oa=(S.cl||[]).filter(x=>x.who==w&&x.k=='oadv'),a=adv.reduce((s,x)=>s+x.a,0),r=ret.reduce((s,x)=>s+x.a,0),sp=bs.reduce((s,b)=>s+b.paid,0),to=trO.reduce((s,x)=>s+x.a,0),ti=trI.reduce((s,x)=>s+x.a,0),wr=wo.reduce((s,x)=>s+x.a,0),or=oa.reduce((s,x)=>s+x.a,0);return {w,adv,ret,bs,trO,trI,wo,oa,a,r,s:sp,bal:a-r-sp-to+ti-wr+or}}
@@ -2471,8 +2472,8 @@ function phGallery(b){
 }
 async function loadThumbs(){const els=[...document.querySelectorAll('img[data-ph]')];for(const im of els){try{const b=await idbGet(im.getAttribute('data-ph'));if(b)im.src=URL.createObjectURL(b);else im.alt='الصورة مش موجودة'}catch(e){im.alt='تعذّر التحميل'}}}
 async function openPh(id){try{const b=await idbGet(id);if(!b)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px';const im=document.createElement('img');im.src=URL.createObjectURL(b);im.style.cssText='max-width:100%;max-height:100%;border-radius:8px';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)}catch(e){toast('تعذّر فتح الصورة')}}
-function delPh(bid,id){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}b.ph=(b.ph||[]).filter(x=>x!=id);idbDel(id).catch(()=>{});S.log.push({t:Date.now(),u:S.inchg||'',a:'حذف صورة فاتورة '+b.item});save();draw()}
-function addPhTo(bid,inp){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}const fl=[...(inp.files||[])];if(!fl.length)return;savePhotos(fl).then(ids=>{b.ph=(b.ph||[]).concat(ids);save();draw()}).catch(()=>toast('تعذّر حفظ الصورة'))}
+function delPh(bid,id){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}b.ph=(b.ph||[]).filter(x=>x!=id);idbDel(id).catch(()=>{});S.log.push({t:Date.now(),u:logWho(),a:'حذف صورة فاتورة '+b.item});save();draw()}
+function addPhTo(bid,inp){const b=S.buys.find(x=>x.id==bid);if(!b)return;if(isLk(b)){toast(LKMSG);return}const fl=[...(inp.files||[])];if(!fl.length)return;savePhotos(fl).then(ids=>{b.ph=(b.ph||[]).concat(ids);S.log=S.log||[];S.log.push({t:Date.now(),u:logWho(),a:'صورة فاتورة لـ '+b.item});save();draw()}).catch(()=>toast('تعذّر حفظ الصورة'))}
 /* مساعد البحث عن العجز */
 function gapEvents(){
  const ev=[],P=S.per;
@@ -4251,6 +4252,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=155"></script>
+<script src="./app-sync.js?v=156"></script>
 </body>
  </html>
