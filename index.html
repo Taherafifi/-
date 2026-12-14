@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='170';
+window.PAGE_V='171';
 (function(){
- var CUR='sofra-v170';
+ var CUR='sofra-v171';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1473,7 +1473,7 @@ function v1(){
 
  <section class="sec"><div class="grp mealing">
   <div class="lr" style="padding:0"><span class="rl">المكونات</span>${infoButton('meal-ingredients','اختار الصنف من القايمة والسعر بيتجاب لوحده، وإنت بتكتب الكمية بس. التكلفة الجاهزة بتتحسب لو مفيش مكونات.')}</div>
-  <div class="lr" style="padding:0"><input id="isearch" placeholder="دوّر على الصنف… (اكتب حرفين وبيقرّب)" oninput="ingSearch(this.value)" autocomplete="off"></div>
+  <div class="lr" style="padding:0"><input id="isearch" placeholder="دوّر على الصنف… (كل حرف بيقرّب الاختيار)" oninput="ingSearch(this.value)" autocomplete="off"></div>
   <div id="ires"></div>
   <div id="irows"></div><div class="mealactions"><button class="compactBtn" onclick="addRow()">إضافة مكوّن</button><label for="mc">تكلفة جاهزة<input id="mc" type="number" value="${p.c}" oninput="calc()"></label></div>
  </div></section>
@@ -3931,7 +3931,7 @@ function stockHints(){
   const q=num(r.children[1]?r.children[1].value:''),use=(r.children[3]&&r.children[3].value=='c'&&Z&&Z.ratio)?q/Z.ratio:q;
   const key=src+'|'+n,off=taken[key]||0;taken[key]=off+use;
   let txt;
-  if(!Z){txt='مفيش رصيد مسجل للصنف ده — مش هيتخصم من المخزون'}
+  if(!Z){txt='<span class="pay">«'+esc(n)+'» مش متسجل في المشتريات ولا في المخزن — لازم يتضاف كمشتريات الأول، والوجبة مش هتتحفظ بيه</span>'}
   else{
    const avail=Z.q-off,after=avail-use;
    txt=avail>0.004?('متاح '+f(avail)+u):avail<-0.004?('خلص من المخزون · مسحوب زيادة '+f(-avail)+u):'خلص من المخزون';
@@ -4413,6 +4413,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=170"></script>
+<script src="./app-sync.js?v=171"></script>
 </body>
  </html>
