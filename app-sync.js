@@ -157,6 +157,7 @@ function wcSend(via){const rows=wcRows(),el=document.getElementById('wcLine'),t=
   if(m)m.textContent='';wcClose();return}
  const bt=document.getElementById('wcGoChat');if(bt)bt.disabled=true;
  rpc('send_message',{p_body:msg}).then(function(id){try{pushNotifyEvent('chat',id)}catch(e){}
+  try{if(P&&P.role=='officer'){OCMPMSGS=null;oCmpLoad(1)}}catch(e){}
   if(m)m.textContent='';wcClose()}).catch(function(e){if(bt)bt.disabled=false;if(m)m.textContent=erm(e.message)})}
 function waWrongHref(desc,date){const to=snWa();if(!to)return '';const nm=(P&&(P.display_name||P.name))||'';const msg='السلام عليكم، أنا '+nm+'. في حاجة غلط في '+desc+' يوم '+(date||'')+':';return 'https://wa.me/'+to+'?text='+encodeURIComponent(msg)}
 const gv=i=>(document.getElementById(i)||{}).value||'';
@@ -165,7 +166,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='194';
+const ASYNC_V='195';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -387,7 +388,8 @@ function oTabSet(t){OTAB=t;
  for(var i=0;i<bs.length;i++){var b=bs[i],on=b.getAttribute('data-otab')==t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  var ps=document.querySelectorAll('.opane');
  for(var j=0;j<ps.length;j++){var p=ps[j];p.style.display=(p.id=='opane-'+t)?'':'none'}
- if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){};try{oStmtList()}catch(e){}}}
+ if(t=='stm'){try{stmtTag(document.querySelector('.ostmt .rpt'))}catch(e){};try{oStmtList()}catch(e){}}
+ if(t=='cmp'){try{OCMPMSGS=null;oCmpLoad(1)}catch(e){}}}
 function oHero(){
  const d=SN&&SN.data,b=d&&typeof d.bal=='number'?d.bal:null,bd=d&&d.bd;
  const bat=esc((P.battalions||{}).name||''),who=esc(P.display_name||P.name||'');
@@ -442,7 +444,58 @@ function shBlock(){
   +'<div class="li"><span><b>الإجمالي لك</b></span><b class="ref">'+f(tot(sur))+'</b></div>'
   +'<button class="g" style="width:100%;margin-top:8px" onclick="wcOpen(\'bal\')">مش مقتنع — كلّم المسؤول</button></section>';
  return h}
-/* ===== شكاوى واعتراضات الضابط: نفس السجل اللي المسؤول شايفه، مقصوص عليه، قراءة بس ===== */
+/* ===== شكاوى واعتراضات الضابط: بيقراها من الشات بنفسه، من غير ما يستنى المسؤول ينشر حاجة ===== */
+let OCMPMSGS=null,OCMPERR='',OCMPLOADING=false;
+async function oCmpLoad(force){
+ if(!P||P.role!='officer')return;
+ if(OCMPLOADING)return;
+ if(OCMPMSGS&&!force)return;
+ OCMPLOADING=true;
+ try{const r=await sel('messages?select=id,user_id,sender_name,body,created_at,deleted_at,reply_to&order=id.asc&limit=400');OCMPMSGS=r||[];OCMPERR=''}
+ catch(e){OCMPERR=(e&&e.message)||'مش قادر أجيب الشات';if(!OCMPMSGS)OCMPMSGS=[]}
+ OCMPLOADING=false;
+ try{if(OTAB=='cmp')snDraw()}catch(e){}
+}
+function oCmpRows(){
+ const all=OCMPMSGS||[],me=((AU.get()||{}).uid)||'';
+ const myName=String((P&&(P.display_name||P.name))||'').trim();
+ const snap=(SN&&SN.data&&SN.data.cmp)||[];
+ const isMine=m=>{
+  if(me&&m.user_id==me)return true;
+  if(!myName)return false;
+  const g=/أنا (.+?)\. في حاجة غلط/.exec(String(m.body||''));
+  return !!(g&&g[1]&&g[1].trim()==myName);
+ };
+ const out=[];
+ all.forEach(m=>{
+  const b=String(m.body||'');
+  if(m.deleted_at||!/في حاجة غلط/.test(b)||!isMine(m))return;
+  const what=(/في حاجة غلط في (.+?)(?: يوم |\n|$)/.exec(b)||[])[1]||'';
+  const day=(/يوم (\d{1,2}\/\d{1,2}\/\d{4})/.exec(b)||[])[1]||'';
+  const tm=(/الساعة (\d{1,2}:\d{2}\s*[صم])/.exec(b)||[])[1]||'';
+  const ref=(/مرجع الشكوى:\s*([A-Za-z0-9-]+)/.exec(b)||[])[1]||('M'+m.id);
+  const meal=(/مرجع الوجبة:\s*([A-Za-z0-9_-]+)/.exec(b)||[])[1]||'';
+  let note='';
+  const km=/كلامي:\s*\n?([\s\S]*)$/.exec(b);
+  if(km)note=km[1].trim();
+  else{
+   const ln=b.split('\n');
+   if(ln.length>1)note=ln.slice(1).filter(x=>!/^مرجع (الوجبة|الشكوى):/.test(x.trim())).join('\n').trim();
+   else{const c=b.indexOf(':');note=c>=0?b.slice(c+1).trim():''}
+  }
+  const rep=all.filter(x=>x.reply_to==m.id&&!x.deleted_at&&!((me&&x.user_id==me)||(myName&&String(x.sender_name||'').trim()==myName))).sort((a,c)=>a.id-c.id)[0];
+  const sn=snap.filter(x=>x.ref==ref)[0]||null;
+  out.push({id:m.id,ref,what,day,tm,meal,note,
+   kind:/^وجبة/.test(what)?'شكوى على وجبة':'اعتراض على الحساب',
+   sent:m.created_at||'',
+   st:(sn&&sn.st)||'open',
+   reply:(sn&&sn.reply)||(rep?String(rep.body||'').trim():''),
+   replyBy:(sn&&sn.replyBy)||(rep?rep.sender_name:''),
+   replyAt:(sn&&sn.replyAt)||(rep?rep.created_at:''),
+   closedAt:(sn&&sn.closedAt)||0});
+ });
+ return out.sort(function(a,b){return String(a.sent||'').localeCompare(String(b.sent||''))});
+}
 function oCmpOpen(ref){
  const row=document.getElementById('ocmp-'+ref);if(!row)return;
  const det=row.querySelector('.ocdet');if(!det)return;
@@ -454,10 +507,13 @@ function oCmpOpen(ref){
  if(Math.abs(dy)>0.5)window.scrollBy(0,dy);
 }
 function oCmpPane(){
- const d=SN&&SN.data,rows=(d&&d.cmp)||[];
+ const rows=oCmpRows();
  const ST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'},CL={open:'pay',done:'ref',rej:'pay',closed:'mu'};
  const head='<h2>شكاوى واعتراضات</h2>';
- if(!rows.length)return '<section class="card">'+head+'<p class="mu">مفيش حاجة بعتها لسه. لو في حاجة غلط في وجبة أو في حسابك، ابعت من «في حاجة غلط؟» في أول الصفحة، وهتلاقيها هنا بحالتها ورد المسؤول.</p></section>';
+ if(!rows.length){
+  const msg=OCMPERR?('مش قادر أجيب الشات دلوقتي. <button class="g" style="min-height:28px;padding:0 8px;font-size:12px" onclick="OCMPMSGS=null;oCmpLoad(1)">جرّب تاني</button>'):(OCMPMSGS?'مفيش حاجة بعتها لسه. لو في حاجة غلط في وجبة أو في حسابك، ابعت من «في حاجة غلط؟» في أول الصفحة، وهتلاقيها هنا بحالتها ورد المسؤول.':'بجيب شكاويك…');
+  return '<section class="card">'+head+'<p class="mu">'+msg+'</p></section>';
+ }
  const nOpen=rows.filter(function(r){return r.st=='open'}).length;
  const brief=function(r){const w=String(r.what||'');const m=/^وجبة\s*(.*)$/.exec(w);if(m&&m[1])return m[1];if(/^الحساب/.test(w))return 'الحساب';return w};
  const tkind=function(r){return /^شكوى/.test(r.kind||'')?'شكوى':'اعتراض'};
@@ -541,7 +597,7 @@ function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.
  try{chatUnread()}catch(e){}
  setTimeout(function(){try{prLoad().then(prPaint)}catch(e){}},0)}
 
-setInterval(()=>{if(P&&P.role=='officer')showOfficer(1)},60000);
+setInterval(()=>{if(P&&P.role=='officer'){showOfficer(1);try{if(OTAB=='cmp')oCmpLoad(1)}catch(e){}}},60000);
 const fc=c=>c.replace(/(.{4})/g,'$1-').replace(/-$/,'');
 /* نسخ الكود بالشكل اللي البوابة بتقبله بالظبط (من غير شرطات) + تأكيد قصير */
 function copyCode(c,btn){
@@ -749,6 +805,7 @@ sndSend();const rp=CH.reply?CH.reply.id:null;const tmp={id:'t'+(++tseq),tmp:1,us
 let id;
 try{id=await rpc('send_message',{p_body:t,p_mentions:(CH.men||[]),p_reply_to:rp})}catch(e){CH.msgs=CH.msgs.filter(m=>m.id!=tmp.id);if(e instanceof TypeError){const o=ob();o.push(t);sob(o)}else{i.value=t;alert(erm(e.message))}CH.sig='';try{chatDraw(1)}catch(x){}return}
 pushNotifyEvent('chat',id);if((CH.men||[]).length)pushNotifyEvent('mention',id);CH.men=[];clearReply();
+try{if(P&&P.role=='officer'&&/في حاجة غلط/.test(t)){OCMPMSGS=null;oCmpLoad(1)}}catch(e){}
 try{const k=CH.msgs.findIndex(m=>m.id==tmp.id),real=Object.assign({},tmp,{id:id,tmp:0});
 if(CH.msgs.some(m=>m.id==id)){if(k>=0)CH.msgs.splice(k,1)}else if(k>=0)CH.msgs[k]=real;else CH.msgs.push(real);
 msort();CH.sig='';chatDraw()}catch(e){}}
