@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='190';
+window.PAGE_V='191';
 (function(){
- var CUR='sofra-v190';
+ var CUR='sofra-v191';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -901,7 +901,7 @@ table.walk tr.t td{font-weight:800;border-top:1.5px solid var(--sep)}
 </main>
 <script>
 const DISHES=[["فول وطعمية وسلطة (فطار)",20],["فطير مشلتت + عسل وجبنة",40],["كشري",25],["مكرونة بشاميل",45],["فراخ مشوية + رز + سلطة",70],["ملوخية + فراخ + رز",60],["محشي ورق عنب وكرنب",65],["كفتة + رز + طحينة",95],["سمك مقلي + رز + سلطة",90],["لحمة بالخضار + رز",120]];
-const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pays:[],deps:[],open:{},buys:[],sp:[],used:{},adj:{},cash0:0,per:0,hand:[],hv:[],ost:[],ob:0,inchg:'',count:'',iss:[],usedI:{},adjI:{},arch:[],plan:{},mst:{},mrem:{},leaves:[],waste:[],log:[],months:[],undo:[],sup:{},att:{},week:{},wiz:{},cl:[],eq:[],simple:false,tourDone:false,tourOn:false,trash:[],hlist:[],short:[],hck:{},sent:{},bkAt:0,bkDays:3,bkSnz:'',editM:null,dishes:DISHES.map(([n,c])=>({n,c})),pre:null});
+const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pays:[],deps:[],open:{},buys:[],sp:[],used:{},adj:{},cash0:0,per:0,hand:[],hv:[],ost:[],ob:0,inchg:'',count:'',iss:[],usedI:{},adjI:{},arch:[],plan:{},mst:{},mrem:{},leaves:[],waste:[],log:[],months:[],undo:[],sup:{},att:{},week:{},wiz:{},cl:[],eq:[],simple:false,tourDone:false,tourOn:false,trash:[],hlist:[],short:[],hck:{},sent:{},bkAt:0,bkDays:3,bkSnz:'',editM:null,dishes:DISHES.map(([n,c])=>({n,c})),pre:null,cmp:{}});
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
 if(S.editM){S.meals.push(S.editM);S.editM=null}
@@ -1054,6 +1054,7 @@ function draw0(){
  $('app').innerHTML=(typeof demoBanner=='function'?demoBanner():'')+toastBox()+[v0,vb,vi,vsw,v1,vj,v2,vh,v3,vm,vst,vhome,varch,vwiz,vcoll,veq,vguide,vmore,vdev,vledger,vinv,vtrash,vaudit,vchanges,vSup,vrev,vpeople,vhand,vopen,vpriv,vbooks,vclose2,vnew,vday,vmon][view]();
  if(view==4&&S.officers.length){if(S.editM)prefillMeal(S.editM);else{addRow();calc()}}
  if(view==1){bc();if(window.EB)prefillBuy()}
+ if(view==0&&!window.CMPMSGS&&!window.CMPLOADING){try{cmpLoad()}catch(e){}}
  if(view==2&&window.EI!=null)prefillIss();
  if(window.PHV||document.querySelector('img[data-ph]'))loadThumbs();
  enhanceUI();try{chipsGuard()}catch(e){}
@@ -1332,6 +1333,82 @@ function acc(){
  return {N,subT,TI,por,rate,share:sub1,rows:S.officers.map(o=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
   const nc=cnt*rate+gas,sh=sub1+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,nc,sh,op,paid,tot,bal:tot-paid}})};
 }
+/* ---------- سجل الشكاوى والاعتراضات ---------- */
+const CMPST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'};
+const CMPCLS={open:'pay',done:'ref',rej:'pay',closed:'mu'};
+function cmpState(ref){S.cmp=S.cmp||{};return S.cmp[ref]||{st:'open',note:'',by:'',at:0,closedAt:0}}
+function cmpSet(ref,patch){
+ S.cmp=S.cmp||{};const c=Object.assign({st:'open',note:'',by:'',at:0,closedAt:0},S.cmp[ref]||{});
+ Object.assign(c,patch);
+ if(patch.st&&patch.st!=='open'&&!c.closedAt)c.closedAt=Date.now();
+ if(patch.st==='open')c.closedAt=0;
+ S.cmp[ref]=c;
+ logIt('شكوى '+ref+': '+CMPST[c.st]+(c.note?' — '+c.note.slice(0,60):''));
+ save();draw();
+}
+function cmpReply(ref){
+ const c=cmpState(ref);
+ const t=prompt('رد المسؤول على الشكوى '+ref+':',c.note||'');
+ if(t===null)return;
+ cmpSet(ref,{note:String(t||'').trim(),by:S.inchg||'',at:Date.now()});
+}
+function cmpParse(){
+ const all=window.CMPMSGS||[];
+ const msgs=all.filter(m=>!m.deleted_at&&/في حاجة غلط/.test(String(m.body||'')));
+ const out=[];
+ msgs.forEach(m=>{
+  const b=String(m.body||'');
+  const off=(/أنا (.+?)\. في حاجة غلط/.exec(b)||[])[1]||m.sender_name||'';
+  const what=(/في حاجة غلط في (.+?)(?: يوم |\n|$)/.exec(b)||[])[1]||'';
+  const day=(/يوم (\d{1,2}\/\d{1,2}\/\d{4})/.exec(b)||[])[1]||'';
+  const tm=(/الساعة (\d{1,2}:\d{2}\s*[صم])/.exec(b)||[])[1]||'';
+  const ref=(/مرجع الشكوى:\s*([A-Za-z0-9-]+)/.exec(b)||[])[1]||('M'+m.id);
+  const meal=(/مرجع الوجبة:\s*([A-Za-z0-9_-]+)/.exec(b)||[])[1]||'';
+  let note='';
+  const km=/كلامي:\s*\n?([\s\S]*)$/.exec(b);
+  if(km)note=km[1].trim();
+  else{
+   const ln=b.split('\n');
+   if(ln.length>1)note=ln.slice(1).filter(x=>!/^مرجع (الوجبة|الشكوى):/.test(x.trim())).join('\n').trim();
+   else{const c=b.indexOf(':');note=c>=0?b.slice(c+1).trim():''}
+  }
+  const kind=/^وجبة/.test(what)?'شكوى على وجبة':'اعتراض على الحساب';
+  const rep=all.filter(x=>x.reply_to==m.id&&!x.deleted_at).sort((a,c)=>a.id-c.id)[0];
+  const st=cmpState(ref);
+  out.push({id:m.id,ref,off,what,day,tm,meal,note,kind,sent:m.created_at,
+   reply:rep?String(rep.body||'').trim():'',replyBy:rep?rep.sender_name:'',replyAt:rep?rep.created_at:'',
+   st:st.st,note2:st.note,by:st.by,at:st.at,closedAt:st.closedAt});
+ });
+ return out.sort((a,b)=>String(a.sent||'').localeCompare(String(b.sent||'')));
+}
+async function cmpLoad(){
+ if(window.CMPLOADING)return;window.CMPLOADING=1;
+ try{const r=await sel('messages?select=id,user_id,sender_name,body,created_at,deleted_at,reply_to&order=id.asc&limit=800');window.CMPMSGS=r||[];window.CMPERR=''}
+ catch(e){window.CMPERR=(e&&e.message)||'مش قادر أجيب الشات';window.CMPMSGS=window.CMPMSGS||[]}
+ window.CMPLOADING=0;try{draw()}catch(e){}
+}
+const cmpWhen=x=>{if(!x)return '';const d=new Date(x);if(isNaN(d))return String(x);return fmtD(d)+' · '+fmtT(d)};
+function cmpCard(){
+ const rows=cmpParse(),F=window.CMPF||'all';
+ const shown=F=='all'?rows:rows.filter(r=>r.st==F);
+ const nOpen=rows.filter(r=>r.st=='open').length;
+ const btn=(k,l)=>`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px;${F==k?'border-color:var(--ac);font-weight:600':''}" onclick="window.CMPF='${k}';draw()">${l}</button>`;
+ return `<div class="card"><h2>سجل الشكاوى والاعتراضات</h2>
+ <p class="mu">كل حاجة الضابط بعتها من «في حاجة غلط؟»، ومعاها رد المسؤول وحالتها. الأقدم الأول.</p>
+ <div class="sb">${rows.length?`<b class="${nOpen?'pay':'ref'}">${rows.length} شكوى · ${nOpen} مفتوحة</b>`:(window.CMPERR?'<b class="pay">مش قادر أجيب الشات دلوقتي</b>':(window.CMPMSGS?'<b class="ref">مفيش شكاوى لسه</b>':'<b class="mu">بجيب الشكاوى…</b>'))}${window.CMPERR?'<br><span class="mu">'+esc(window.CMPERR)+'</span>':''}</div>
+ <div class="lr" style="flex-wrap:wrap;gap:6px;padding-top:8px">${btn('all','الكل')}${btn('open','مفتوحة')}${btn('done','اتحلت')}${btn('rej','اترفضت')}${btn('closed','مقفولة')}<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="window.CMPMSGS=null;cmpLoad()">تحديث</button></div>
+ ${shown.length?shown.map(r=>`<div class="li" style="display:block;padding:10px 0;border-top:1px solid var(--ln)">
+   <div style="display:flex;gap:6px;align-items:baseline;flex-wrap:wrap"><b>${esc(r.off)}</b><span class="mu">${esc(r.kind)}</span><span class="${CMPCLS[r.st]}" style="margin-inline-start:auto;font-weight:600">${CMPST[r.st]}</span></div>
+   <div class="mu">${esc(r.day||'')}${r.tm?' · '+esc(r.tm):''} · ${esc(r.what||'')}</div>
+   ${r.note?`<div style="margin-top:4px">«${esc(r.note)}»</div>`:''}
+   <div class="mu" style="margin-top:4px">مرجع الشكوى: <b>${esc(r.ref)}</b>${r.meal?' · مرجع الوجبة: <b>'+esc(r.meal)+'</b> <button class="g" style="font-size:11px;min-height:26px;padding:0 8px" onclick="openMeal('+JSON.stringify(r.meal)+')">افتح الوجبة</button>':''}</div>
+   <div class="mu">اتبعتت: ${esc(cmpWhen(r.sent))}</div>
+   ${(r.reply||r.note2)?`<div class="sb" style="margin-top:6px"><b>رد المسؤول:</b> ${esc(r.note2||r.reply)}${r.by?' — '+esc(r.by):(r.replyBy?' — '+esc(r.replyBy):'')}${(r.at||r.replyAt)?' · '+esc(cmpWhen(r.at||r.replyAt)):''}</div>`:'<div class="mu" style="margin-top:6px">لسه مفيش رد.</div>'}
+   ${r.closedAt?`<div class="mu">اتقفلت: ${esc(cmpWhen(r.closedAt))}</div>`:''}
+   <div class="d1acts" style="margin-top:6px;flex-wrap:wrap"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpReply('${esc(r.ref)}')">رد</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'done'})">اتحلت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'rej'})">اترفضت</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'closed'})">اقفل</button>${r.st!='open'?`<button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="cmpSet('${esc(r.ref)}',{st:'open'})">افتح تاني</button>`:''}</div>
+  </div>`).join(''):`<p class="mu" style="margin-top:8px">${F=='all'?'مفيش شكاوى مسجلة.':'مفيش حاجة بالحالة دي.'}</p>`}
+ </div>`;
+}
 /* ---------- الضباط ---------- */
 function v0(){
  return `<div class="card"><h2>الضباط (${S.officers.length})</h2>
@@ -1353,7 +1430,7 @@ function v0(){
  <div class="card"><h2>الإجازات</h2><p class="mu">الضابط في الإجازة بيتشال تلقائياً من «مين أكل» في الوجبات اللي في الفترة دي، فمبيتحسبش عليه أكل ولا نثريات.</p>
  <div class="row"><div><label class="f">الضابط</label><select id="lo">${S.officers.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div><div><label class="f">من</label><input id="lf" type="date"></div><div><label class="f">إلى</label><input id="lt" type="date"></div></div>
  <label class="f">ملاحظة (اختياري)</label><input id="ln"><div id="lm" class="pay"></div><button class="b" onclick="addLeave()">تسجيل الإجازة</button>
- ${(S.leaves||[]).slice().reverse().map(l=>`<div class="li"><span>${esc(nm(l.o))}، ${esc(l.from)} ← ${esc(l.to)}${l.note?'<br><span class="mu">'+esc(l.note)+'</span>':''}</span><button class="g" onclick="delLeave('${l.id}')">حذف</button></div>`).join('')}</div>${typeof invCard=='function'?invCard():''}`;
+ ${(S.leaves||[]).slice().reverse().map(l=>`<div class="li"><span>${esc(nm(l.o))}، ${esc(l.from)} ← ${esc(l.to)}${l.note?'<br><span class="mu">'+esc(l.note)+'</span>':''}</span><button class="g" onclick="delLeave('${l.id}')">حذف</button></div>`).join('')}</div>${typeof invCard=='function'?invCard():''}${typeof cmpCard=='function'?cmpCard():''}`;
 }
 function setCashDate(k,v){
  if(!['gas','misc'].includes(k))return;
@@ -4779,6 +4856,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=190"></script>
+<script src="./app-sync.js?v=191"></script>
 </body>
  </html>
