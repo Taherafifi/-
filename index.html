@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='156';
+window.PAGE_V='158';
 (function(){
- var CUR='sofra-v156';
+ var CUR='sofra-v158';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2506,15 +2506,21 @@ function gapCauses(){
    if(ov.length>L.length)L.push({t:'و'+(ov.length-L.length)+' مورد كمان',sub:'افتح الموردين والعهد',act:'go(24)'});return L})()});
  const neg=[];
  [['b',stock()],['i',stockI()]].forEach(function(z){const kk=z[0],Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)neg.push({k:k,i:kk=='i',q:Z[k].q,u:Z[k].unit})})});
+ const depGap=(S.officers||[]).map(o=>({o:o,reg:dep(o),got:depCash(o),out:Math.round((dep(o)-depCash(o))*100)/100})).filter(x=>x.out>0.005);
+ if(depGap.length)out.push({title:'تأمين مسجّل ومتحصّلش ('+depGap.length+')',
+  rows:(function(){const L=depGap.slice(0,8).map(x=>({t:esc(x.o.name)+': مسجل '+f(x.reg)+' ومتحصل '+f(x.got),sub:'الناقص '+f(x.out)+' جنيه لسه ما دخلش الخزنة',act:'go(0)'}));
+   if(depGap.length>L.length)L.push({t:'و'+(depGap.length-L.length)+' ضابط كمان',sub:'افتح تبويب الضباط',act:'go(0)'});return L})()});
  if(neg.length)out.push({title:'صرف على مخزون صفر أو أقل ('+neg.length+')',
   rows:(function(){const L=neg.slice(0,8).map(x=>({t:esc(x.k)+(x.i?' (صرف)':''),sub:'الرصيد '+f(x.q)+' '+esc(x.u||''),act:'go(3)'}));
    if(neg.length>L.length)L.push({t:'و'+(neg.length-L.length)+' صنف كمان',sub:'افتح المخزون',act:'go(3)'});return L})()});
  return out;
 }
 function gapCauseText(){
- const C=gapCauses();if(!C.length)return '<div style="margin-top:4px">مش قادر أحدد من السجلات اللي عملت الفرق، الفرق محتاج مراجعة يدوية للحركة.</div>';
+ const C=gapCauses();
+ const CHK='اتفحص: التأمين المسجل مقابل المتحصل، الوجبات والدفعات لناس مش في قائمة الضباط، مدفوعات زيادة للموردين، مخزون بالسالب.';
+ if(!C.length)return '<div style="margin-top:4px">'+CHK+' مفيش حاجة منهم طابقت الفرق، فالباقي حركة محتاجة مراجعة يدوية.</div>';
  return C.map(sec=>{const rows=sec.rows.filter(r=>!/كمان/.test(r.t));
-  return '<div style="margin-top:6px"><b>'+sec.title+'</b><br>'+rows.map(r=>'• '+r.t+(r.sub?' — '+r.sub:'')).join('<br>')+'</div>'}).join('');
+  return '<div style="margin-top:6px"><b>'+sec.title+'</b><br>'+rows.map(r=>'• '+r.t+(r.sub?' — '+r.sub:'')).join('<br>')+'</div>'}).join('')+'<div style="margin-top:6px" class="mu">'+CHK+'</div>';
 }
 function gapHtml(){
  const rc=recon(),parts=[];
@@ -2543,7 +2549,7 @@ function gapHtml(){
    C.forEach(sec=>{parts.push(`<h3 style='margin:10px 0 2px;font-size:14px'>${sec.title}</h3>`+sec.rows.map(r=>`<div class="lr link" onclick="${r.act}"><span class="rl">${r.t}<br><small>${r.sub}</small></span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`).join(''))});
   }else{
    const depOnly=rc.base>0.005&&Math.abs(Math.abs(ledD)-rc.base)<0.5;
-   parts.push(`<p class='mu'>${depOnly?'الفرق كله أساسي الميس للضباط ('+f(rc.base)+') اللي معادلة التقفيل بتحسبها في الخزنة، ومفيش لها حركة مسجلة في دفتر الخزنة. سجّلها كرصيد افتتاحي أو كدفعة.':'مش قادر أحدد من السجلات اللي عملت الفرق. الفرق محتاج مراجعة يدوية للحركة.'}</p>`);
+   parts.push(`<p class='mu'>${depOnly?'الفرق كله أساسي الميس للضباط ('+f(rc.base)+') اللي معادلة التقفيل بتحسبها في الخزنة، ومفيش لها حركة مسجلة في دفتر الخزنة. سجّلها كرصيد افتتاحي أو كدفعة.':'اتفحص التأمين المسجل مقابل المتحصل، والوجبات والدفعات لناس مش في القائمة، ومدفوعات الموردين، والمخزون بالسالب، ومفيش حاجة منهم طابقت الفرق. شوف «أسباب الفرق من السجلات» فوق، والباقي حركة محتاجة مراجعة يدوية.'}</p>`);
   }
  }
  return parts.length?`<div style='margin-top:10px'><h2>مساعد البحث عن العجز</h2>${parts.join('')}</div>`:'';
@@ -4252,6 +4258,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=156"></script>
+<script src="./app-sync.js?v=158"></script>
 </body>
  </html>
