@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='162';
+window.PAGE_V='165';
 (function(){
- var CUR='sofra-v162';
+ var CUR='sofra-v165';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1896,8 +1896,9 @@ function closingCard(r,inp){
    </div>`;
   h+=`<div class='tw' style='margin-top:8px'><table class='walk'>${W.map(x=>`<tr class='${x.cls||''}'><td>${esc(x.t)}${x.sub?`<br><span class='mu'>${esc(x.sub)}</span>`:''}</td><td class='amt'>${x.v<0?'−':''}${f(Math.abs(x.v))}</td><td style='width:34px'>${x.act&&x.cls!='start'?`<button type="button" class="ngo" aria-label="روح للسبب" onclick="${x.act}"><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>`:''}</td></tr>`).join('')}
   <tr class='sub'><td>= المفروض يكون كاش في الخزنة</td><td>${f(bs.rc.exp)}</td><td></td></tr>
-  <tr><td>− العدّ الفعلي</td><td>${f(bs.rc.act===null?0:bs.rc.act)}</td><td></td></tr>
-  <tr class='t'><td>= الفرق</td><td class='pay'>${f(Math.abs(g))}</td><td></td></tr></table></div>
+  ${(()=>{const used=bs.rc.act===null?cash():bs.rc.act,dd=rd(bs.rc.exp-used);
+   return `<tr><td>− ${bs.rc.act===null?'المسجل في الدفتر':'العدّ الفعلي'}</td><td>${f(used)}</td><td></td></tr>
+  <tr class='t'><td>= الفرق${dd<-0.005?' (زيادة)':''}</td><td class='${dd>0.005?'pay':'ref'}'>${f(Math.abs(dd))}</td><td></td></tr>`})()}</table></div>
   <p class='mu'>البداية = أساسي الميس اللي دخل + المرحّل، وبعدها كل بند بيتحسب بالزيادة أو النقصان لحد الكاش المفروض. كل سطر بمبلغه من السجلات، ومجموع السطور بيوصل للفرق بالظبط. دوس السهم تروح للبند اللي عمل الفرق وتظبطه من مكانه.</p>`;
  }else{
   h+=`<p class='mu'>الطرفين متساويين يعني كل جنيه دخل الميس متحسب: أساسي الميس اللي اتدفع = الكاش + البضاعة + الغاز + العهد + اللي على الضباط، ناقص اللي للموردين والخسائر.</p>`;
@@ -3256,15 +3257,53 @@ function dayLines(d){
  return {rows:R,inn:rd(inS),out:rd(outS),net:rd(inS-outS)};
 }
 function dayRec(d){return (S.days||[]).find(x=>x.d===d)||null}
-function closeDay(){
- const d=todayStr(),m=dayLines(d),sd=closingSides(),cs=cash(),rd=x=>Math.round(x*100)/100;
+function closeDay(cntRaw){
+ const d=todayStr(),m=dayLines(d),cs=cash(),rd=x=>Math.round(x*100)/100;
  S.days=S.days||[];
- const rec={d:d,at:Date.now(),inn:m.inn,out:m.out,net:m.net,cash:rd(cs),gap:rd(sd.gap),n:m.rows.length};
+ const hasC=(cntRaw!==undefined&&cntRaw!==null&&String(cntRaw).trim()!=='');
+ const cnt=hasC?num(cntRaw):null;
+ S.cl=S.cl||[];
+ const who=logWho()||'مسؤول الميس';
+ /* أي تسجيل عجز سابق لنفس اليوم يتشال الأول — العجز بيتسجل مرة واحدة */
+ S.cl=S.cl.filter(x=>!(x.sg&&x.sg===d));
+ let exp=null;try{exp=rd(recon().exp)}catch(e){}
+ const dg=(cnt!==null&&exp!==null)?rd(cnt-exp):null;
+ const SGS=(window.SGD&&window.SGD.d===d)?window.SGD.sgs:null;
+ if(dg!==null&&dg<-0.005&&!SGS){
+  window.SGD={d:d,cnt:cnt,exp:exp,dg:dg,alloc:{}};draw();return;
+ }
+ if(SGS&&SGS.length){
+  SGS.forEach(x=>{if(!(x.a>0.005))return;
+   S.cl.push({id:uid(),k:'adv',who:x.who,a:rd(x.a),d:d,note:'عجز عدّ الخزنة',p:S.per,sg:d});
+  });
+  logIt('عجز عدّ الخزنة '+f(rd(Math.abs(dg)))+' جنيه — اتوزّع: '+SGS.map(x=>x.who+' '+f(x.a)).join(' · '));
+ }
+ if(cnt!==null)S.count=cnt;
+ const sd2=closingSides();
+ const rec={d:d,at:Date.now(),inn:m.inn,out:m.out,net:m.net,cash:rd(cs),gap:rd(sd2.gap),n:m.rows.length,
+  cnt:cnt,exp:exp,dg:dg,by:who,sgs:(SGS||null)};
  const i=S.days.findIndex(x=>x.d===d);
  if(i>=0)S.days[i]=rec;else S.days.unshift(rec);
  if(S.days.length>120)S.days=S.days.slice(0,120);
+ if(window.SGD)window.SGD=null;
  save();try{toast(i>=0?'اتحدّث تقفيل اليوم':'اليوم اتقفل')}catch(e){}
  draw()
+}
+function closeDayD(){const el=$('dcc');closeDay(el?el.value:'')}
+function sdNames(){return ['\u0627\u0644\u0645\u064a\u0633'].concat(S.officers.map(o=>o.name))}
+function sdSet(k,v){if(!window.SGD)return;window.SGD.alloc[k]=num(v);draw()}
+function sdRemain(){if(!window.SGD)return 0;const g=Math.abs(window.SGD.dg),t=Object.keys(window.SGD.alloc||{}).reduce((a,k)=>a+num(window.SGD.alloc[k]),0);return Math.round((g-t)*100)/100}
+function sdEven(){if(!window.SGD)return;const ns=sdNames(),g=Math.abs(window.SGD.dg);window.SGD.alloc={};const each=Math.round(g/ns.length*100)/100;ns.forEach((n,i)=>{window.SGD.alloc[n]=(i==ns.length-1)?Math.round((g-each*(ns.length-1))*100)/100:each});draw()}
+function sdAll(w){if(!window.SGD)return;window.SGD.alloc={};window.SGD.alloc[w]=Math.abs(window.SGD.dg);draw()}
+function sdConfirm(){
+ if(!window.SGD)return;
+ const rem=sdRemain();
+ if(Math.abs(rem)>0.005){toast('التوزيع مش مظبوط — الباقي '+f(Math.abs(rem))+' جنيه لازم يتوزّع');return}
+ const who=logWho()||'مسؤول الميس',al=window.SGD.alloc||{},rows=[];
+ Object.keys(al).forEach(k=>{const a=num(al[k]);if(a>0.005)rows.push({who:(k=='\u0627\u0644\u0645\u064a\u0633'?who:k),a:Math.round(a*100)/100})});
+ if(!rows.length){toast('وزّع العجز على حد الأول');return}
+ window.SGD.sgs=rows;
+ closeDay(String(window.SGD.cnt));
 }
 function stockMove(d){
  const out={};
@@ -3319,7 +3358,7 @@ function vday(){
  const closed=(S.days||[]).slice(0,10).map(x=>{
   let si=0,so=0;try{const sm2=stockMove(x.d);Object.keys(sm2).forEach(k=>{si+=sm2[k].in;so+=sm2[k].out})}catch(e){}
   let chg=false;try{const L=dayLines(x.d);chg=Math.abs(rd(L.net-x.net))>=0.01||Math.abs(rd(L.inn-x.inn))>=0.01||Math.abs(rd(L.out-x.out))>=0.01}catch(e){}
-  return `<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">دخل ${f(x.inn)} · خرج ${f(x.out)} · كاش ${f(x.cash)}${Math.abs(x.gap)>=0.5?' · فرق '+f(Math.abs(x.gap)):''}${(si||so)?' · مخزون دخل '+f(rd(si))+' وخرج '+f(rd(so)):''}</span>${chg?`<br><small class="pay">اتغيّر بعد التقفيل — اتقفل على ${f(x.net)}، والسجل دلوقتي ${f(rd(dayLines(x.d).net))}</small>`:''}</span><b>${x.net<0?'−':''}${f(Math.abs(x.net))}</b></div>`}).join('');
+  return `<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">دخل ${f(x.inn)} · خرج ${f(x.out)} · كاش ${f(x.cash)}${x.cnt!==null&&x.cnt!==undefined?' · عدّ '+f(x.cnt)+(Math.abs(x.dg)>=0.5?(x.dg<0?' · عجز '+f(Math.abs(x.dg))+(x.sgs&&x.sgs.length?' على '+x.sgs.map(g2=>esc(g2.who)+' '+f(g2.a)).join(' و '):''):' · زيادة '+f(x.dg)):' · مطابق'):' · من غير عدّ'}${Math.abs(x.gap)>=0.5?' · فرق '+f(Math.abs(x.gap)):''}${(si||so)?' · مخزون دخل '+f(rd(si))+' وخرج '+f(rd(so)):''}</span>${chg?`<br><small class="pay">اتغيّر بعد التقفيل — اتقفل على ${f(x.net)}، والسجل دلوقتي ${f(rd(dayLines(x.d).net))}</small>`:''}</span><b>${x.net<0?'−':''}${f(Math.abs(x.net))}</b></div>`}).join('');
  return `<section class="sec"><div class="grp">
   <div class="lr"><span class="rl">اليوم</span><span class="rv">${esc(fmtD(d))}</span></div>
   <div class="lr"><span class="rl">دخل النهارده</span><span class="rv" style="color:var(--green)">+${f(m.inn)}</span></div>
@@ -3334,9 +3373,25 @@ function vday(){
   ${Math.abs(gap)<0.5?'<div class="lr"><span class="rl">الأصول والمصادر متساويين</span><span class="rv" style="color:var(--green)">✓</span></div>':
    `<div class="lr"><span class="rl"><b>ناقص ${f(Math.abs(gap))} جنيه</b><small>الفرق بين اللي في الإيد واللي المفروض يكون</small></span><span class="rv pay"><b>${f(Math.abs(gap))}</b></span></div>${why}`}
   <div class="lr link" onclick="go(13)"><span class="rl">قفل الشهر</span><span class="rv">${f(sd.sA)} = ${f(sd.sB)}</span></div></div></section>
- <div class="card"><button class="b" onclick="closeDay()">${rec?'حدّث تقفيل اليوم':'اقفل اليوم'}</button>
+ <div class="card"><label class="f">الفلوس اللي في الخزنة دلوقتي (عدّ — اختياري)</label><input id="dcc" type="number" value="${rec&&rec.cnt!==null&&rec.cnt!==undefined?rec.cnt:''}" placeholder="سيبها فاضية لو مش عايز تعدّ">
+  <button class="b" onclick="closeDayD()">${rec?'حدّث تقفيل اليوم':'اقفل اليوم'}</button>
   ${rec?`<p class="mu" style="margin:6px 0 0">اتقفل ${esc(new Date(rec.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))} · دخل ${f(rec.inn)} · خرج ${f(rec.out)}</p>`:''}
+  ${window.SGD?(()=>{const g=Math.abs(window.SGD.dg),rem=sdRemain(),al=window.SGD.alloc||{};
+    return `<div class="grp" style="margin-top:10px;padding:10px 12px;background:var(--fill);border-radius:12px">
+     <div class="lr" style="padding:0;background:none"><span class="rl"><b>عجز ${f(g)} جنيه</b><small>عدّ ${f(window.SGD.cnt)} · متوقع ${f(window.SGD.exp)} — وزّعه على مين؟</small></span></div>
+     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="g" onclick="sdEven()">وزّع بالتساوي</button><button type="button" class="g" onclick="sdAll('\u0627\u0644\u0645\u064a\u0633')">كله على الميس</button></div>
+     ${sdNames().map(n=>`<div class="lr" style="padding:4px 0;background:none"><span class="rl">${esc(n)}</span><input type="number" style="width:110px" value="${al[n]!==undefined?al[n]:''}" placeholder="0" onchange="sdSet('${esc(n)}',this.value)"></div>`).join('')}
+     <div class="lr" style="padding:6px 0 0;background:none"><span class="rl"><b>${Math.abs(rem)<0.005?'التوزيع مظبوط ✓':'الباقي '+f(Math.abs(rem))+' جنيه'}</b><small>لازم يوصل صفر عشان اليوم يقفل</small></span><span class="rv ${Math.abs(rem)<0.005?'ref':'pay'}"><b>${f(Math.abs(rem))}</b></span></div>
+     <button class="b" style="margin-top:8px" onclick="sdConfirm()" ${Math.abs(rem)<0.005?'':'disabled'}>اقفل بالتوزيع ده</button>
+    </div>`})():''}
+  ${rec?`<p style="margin:6px 0 0" class="${rec.cnt!==null&&rec.cnt!==undefined&&Math.abs(rec.dg)>=0.5?'pay':'mu'}">${rec.cnt!==null&&rec.cnt!==undefined?(Math.abs(rec.dg)<0.5?'مطابق — عدّ '+f(rec.cnt)+' والمتوقع '+f(rec.exp):(rec.dg<0?'عجز '+f(Math.abs(rec.dg)):'زيادة '+f(rec.dg))+' جنيه — عدّ '+f(rec.cnt)+' والمتوقع '+f(rec.exp))+(rec.by?' · اتقفل بواسطة '+esc(rec.by):''):'اتقفل على كاش الدفتر ('+f(rec.cash)+') من غير عدّ'}</p>`:''}
   ${rec&&Math.abs(changed)>=0.01?`<p class="pay" style="margin:6px 0 0">حركة النهارده اتغيّرت بعد التقفيل بـ ${f(Math.abs(changed))} جنيه.</p>`:''}</div>
+ ${(()=>{const cd=(S.days||[]).filter(x=>x.cnt!==null&&x.cnt!==undefined);
+   const tot=cd.reduce((a,x)=>a+(x.dg||0),0);
+   return `<section class="sec"><h2 class="gh">عجز الخزنة الشهر ده</h2><div class="grp">
+    <div class="lr"><span class="rl"><b>${Math.abs(tot)<0.5?'مفيش عجز مقاس':'عجز '+f(Math.abs(tot))+' جنيه'}</b><small>${cd.length} يوم اتعدّ فيهم من ${(S.days||[]).length} يوم مقفول</small></span><span class="rv ${Math.abs(tot)<0.5?'ref':'pay'}"><b>${Math.abs(tot)<0.5?'✓':f(Math.abs(tot))}</b></span></div>
+    ${cd.length?cd.slice(0,12).map(x=>`<div class="li"><span>${esc(fmtD(x.d))}<br><span class="mu">عدّ ${f(x.cnt)} · متوقع ${f(x.exp)}${x.sgs&&x.sgs.length?' · على '+x.sgs.map(g2=>esc(g2.who)+' '+f(g2.a)).join(' و '):''}</span></span><b class="${x.dg<0?'pay':'ref'}">${Math.abs(x.dg)<0.5?'مطابق':(x.dg<0?'عجز '+f(Math.abs(x.dg)):'زيادة '+f(x.dg))}</b></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش يوم اتعدّ فيه لسه. اقفل يوم واكتب اللي في الخزنة عشان يظهر هنا.</span></div>'}
+   </div></section>`})()}
  ${changedDays.length?`<section class="sec"><div class="grp"><div class="lr"><span class="rl"><b>${changedDays.length} ${changedDays.length==1?'يوم اتغيّر':'أيام اتغيّرت'} بعد التقفيل</b><small>${changedDays.slice(0,4).map(x=>esc(fmtD(x.d))).join(' · ')}</small></span><span class="rv pay"><b>${changedDays.length}</b></span></div></div></section>`:''}
  ${closed?`<section class="sec"><h2 class="gh">الأيام المقفولة</h2><div class="grp">${closed}</div></section>`:''}`;
 }
@@ -4325,6 +4380,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=162"></script>
+<script src="./app-sync.js?v=165"></script>
 </body>
  </html>
