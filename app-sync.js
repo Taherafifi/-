@@ -148,13 +148,54 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='149';
+const ASYNC_V='150';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
 function markOk(){LASTOK=Date.now();OKNOW=true;SYNERR=null;try{LS.setItem('mess_lastsave',String(LASTOK));LS.removeItem('mess_lastok');LS.removeItem('mess_lasterr')}catch(e){}}
 function saveErr(m){try{LS.setItem('mess_lasterr',JSON.stringify({t:Date.now(),m:String(m||'')}))}catch(e){}}
 const lastErr=()=>{try{return JSON.parse(LS.getItem('mess_lasterr'))}catch(e){return null}}
+/* أكواد السيرفر بتتحوّل لجُمل يفهمها، والاسم الخام ما يظهرش له */
+const ERRS={
+ gas_conservation:'حساب الغاز مش متوازن: تكلفة الأسطوانة لازم تساوي الباقي منها زائد اللي اتخصم على الوجبات.',
+ gas_state_missing:'بيانات الغاز ناقصة في الحفظ ده. حدّث البيانات وجرّب تاني.',
+ gas_closed_history_changed:'حاولت تعدّل في غاز شهر مقفول. الشهور المقفولة ما تتغيّرش.',
+ gas_closed_month_changed:'حاولت تعدّل في شهر مقفول. الشهور المقفولة ما تتغيّرش.',
+ gas_closed_period_allocation:'توزيع الغاز في فترة مقفولة مش بيتغيّر.',
+ gas_settled_meal_changed:'الوجبة دي غازها اتوزّع خلاص، مش ينفع تتغيّر كده.',
+ gas_invalid_archive_transfer:'نقل الغاز للأرشيف مش مظبوط.',
+ gas_meal_unlinked:'في وجبة مربوطة بأسطوانة مش موجودة.',
+ gas_period_mismatch:'الغاز مربوط بفترة غير الشهر اللي بتحفظه.',
+ gas_duplicate_cylinder:'نفس الأسطوانة متسجلة مرتين.',
+ gas_multiple_open:'فيه أكتر من أسطوانة مفتوحة في نفس الوقت.',
+ gas_shares_sum:'مجموع أنصبة الغاز مش مساوي تكلفة الأسطوانة.',
+ gas_share_not_eater:'في حد متحسب عليه غاز وهو مش من اللي أكلوا.',
+ gas_share_guest:'حساب الغاز للضيوف مش مظبوط.',
+ gas_unsettled_not_open:'أسطوانة لسه ما اتوزّعتش، مش ينفع تتقفل كده.',
+ gas_reversal_not_latest:'مش ينفع ترجّع عملية غاز قديمة قبل اللي بعدها.',
+ gas_purchase_cost:'تكلفة شراء الغاز مش مظبوطة.',
+ gas_issued_cost:'تكلفة الغاز المصروف مش مظبوطة.',
+ gas_source:'مصدر الغاز مش محدد صح.',
+ gas_cylinder_id:'رقم الأسطوانة مش مظبوط.',
+ gas_cylinder_shape:'بيانات الأسطوانة ناقصة.',
+ gas_cylinders_type:'قيمة الغاز مش بالشكل المطلوب.',
+ gas_cents_integer:'مبلغ الغاز لازم يكون رقم صحيح بالقروش.',
+ gas_cost_integer:'تكلفة الغاز لازم تكون رقم صحيح بالقروش.',
+ gas_remaining_integer:'باقي الأسطوانة لازم يكون رقم صحيح بالقروش.',
+ gas_share_integer:'نصيب الغاز لازم يكون رقم صحيح بالقروش.',
+ version_conflict:'حد تاني عدّل في نفس الوقت. حدّث البيانات وجرّب تاني.',
+ not_found:'مفيش حاجة بالرقم ده على السيرفر.',
+ too_large:'البيانات كبيرة أكتر من المسموح.',
+ forbidden:'الحساب ده مش مسموح له يحفظ التعديل ده.'
+};
+function errSentence(m){
+ const raw=String(m||'').trim();
+ const key=raw.split(':')[0];
+ if(ERRS[key])return ERRS[key];
+ if(!raw||raw=='err')return 'التعديل ما اتحفظش. جرّب تاني.';
+ return 'التعديل ما اتحفظش. جرّب تاني.'
+}
+
 /* السيرفر ردّ علينا (قراءة) — ده مش معناه إن الحفظ شغال */
 function markHeard(){SYNERR=null}
 function markErr(m){SYNERR=(m===undefined?'err':String(m||'err'));OKNOW=false}
@@ -229,6 +270,7 @@ if(!m.length){GM='new';gateDraw('الحساب ده مش مربوط بكتيبة.
 P=m[0];LS.setItem('mess_prof',JSON.stringify(P));
 if(LS.getItem('mess_bid')&&LS.getItem('mess_bid')!=P.battalion_id){['mess1','mess_ver','mess_dirty'].forEach(k=>LS.removeItem(k));LS.setItem('mess_bid',P.battalion_id);location.reload();return}
 LS.setItem('mess_bid',P.battalion_id);chatInit();bioOffer();
+setTimeout(function(){try{openDeepLink()}catch(e){}},1200);
 if(P.role=='officer'){showOfficer();return}
 if(demoMode()){
  /* جلسة سليمة وعلم وضع تجربة قديم (بيفضل بعد تسجيل الخروج): نرجّع بيانات الميس من السيرفر */
@@ -492,7 +534,7 @@ function mealRefOpen(id){const hit=mealById(id);
  if(!hit){alert('الوجبة دي مش موجودة في البيانات المتاحة هنا.');return}
  if(hit.i>=0){mdOpen(hit.i);return}
  const m=hit.m;
- if(!MDS){MDS=document.createElement('div');MDS.id='mdsheet';MDS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(MDS)}
+ if(!MDS){MDS=document.createElement('div');MDS.id='mdsheet';MDS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(18,11,14,.66);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(MDS)}
  const eat=(m.eaters||[]).map(function(id){const o=((typeof S!=='undefined'&&S&&S.officers)||[]).find(function(x){return x.id==id});return o?o.name:'ضابط'});
  const ings=(m.ings||[]).map(function(i){return '<div class="li"><span>'+esc(i.n)+' '+i.q+(i.b=='c'?' قطعة':'')+(i.s=='i'?' <span class="mu">(صرف)</span>':' × '+f(i.p)+' = <b>'+f(i.q*i.p)+'</b>')+'</span></div>'}).join('');
  MDS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
@@ -502,7 +544,7 @@ function mealRefOpen(id){const hit=mealById(id);
   +(ings?'<div class="mdlist">'+ings+'</div>':'<p class="mu">مفيش تفاصيل مكونات محفوظة.</p>')
   +'<h3 style="margin:12px 0 4px;font-size:14px">مين أكل فيها</h3>'
   +(eat.length?'<p style="margin:0">'+eat.map(esc).join('، ')+'</p>':'<p class="mu">مفيش حد.</p>')
-  +'<button class="b" style="margin-top:12px" onclick="mdClose();editMeal(\''+m.id+'\')">تعديل الوجبة</button>'
+  +'<button class="b" style="margin-top:12px" onclick="mdClose();chatClose();editMeal(\''+m.id+'\')">تعديل الوجبة</button>'
   +'<button class="g" onclick="mdClose()" style="margin-top:8px">إغلاق</button></div>';
  MDS.style.display='flex'}
 function chatDraw(force){const el=document.getElementById('cl');if(!el)return;const o=ob(),sig=JSON.stringify([CH.msgs.map(m=>m.id+(m.deleted_at?'d':'')),CH.mem.map(x=>x.muted),o.length,CH.rc.map(r=>r.rid+':'+r.did)]);if(!force&&sig==CH.sig)return;CH.sig=sig;
@@ -702,13 +744,21 @@ function pushOfficerRow(){
 function openDeepLink(){
  try{
   const q=new URLSearchParams(location.search);
-  const m=+q.get('m');
+  const m=+q.get('m'),meal=q.get('meal'),pr=q.get('pr');
   if(m>0){setTimeout(function(){mentionOpen(m)},1200);history.replaceState(null,'',location.pathname);return true}
+  if(meal){setTimeout(function(){try{mealRefOpen(meal)}catch(e){}},1200);history.replaceState(null,'',location.pathname);return true}
+  if(pr){setTimeout(function(){openPayRequests()},1200);history.replaceState(null,'',location.pathname);return true}
  }catch(e){}
  return false}
+/* التنبيه بيفتح اللي هو عنه بالظبط: رسالة، وجبة، أو طلبات السداد */
+function openPayRequests(){try{
+ if(P&&P.role=='officer'){if(typeof oTabSet=='function')oTabSet('pay');try{prLoad().then(prPaint)}catch(e){};return}
+ try{go(11)}catch(e){}
+ setTimeout(function(){try{prmLoad()}catch(e){}},350)
+}catch(e){}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(e){
  const d=e.data||{};
- if(d.type==='open'&&d.url){try{const u=new URL(d.url,location.origin);const m=+u.searchParams.get('m');if(m>0)mentionOpen(m)}catch(x){}}
+ if(d.type==='open'&&d.url){try{const u=new URL(d.url,location.origin);const m=+u.searchParams.get('m');const ml=u.searchParams.get('meal');if(m>0)mentionOpen(m);else if(ml)mealRefOpen(ml);else if(u.searchParams.get('pr'))openPayRequests()}catch(x){}}
 })}catch(e){}
 /* ===== سداد الضباط بإيصال تحويل ===== */
 let PR={list:[],img:'',nonce:''};
@@ -758,7 +808,7 @@ function prTrack(){try{const prev=JSON.parse(LS.getItem('mess_prst')||'{}'),now=
 /* ===== تفاصيل الوجبة ===== */
 let MDS=null;
 function mdOpen(i){const d=SN&&SN.data,rows=(d&&d.ml)||[],m=rows[i];if(!m)return;
- if(!MDS){MDS=document.createElement('div');MDS.id='mdsheet';MDS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(MDS)}
+ if(!MDS){MDS=document.createElement('div');MDS.id='mdsheet';MDS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(18,11,14,.66);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(MDS)}
  
  MDS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
   +'<h2 style="margin:0 0 4px;font-size:17px">'+esc(m.n)+'</h2>'
@@ -798,7 +848,7 @@ function mgrMealOpen(id){
   +'<h3 style="margin:12px 0 4px;font-size:14px">مين أكل</h3>'
   +(eaters.length?'<p style="margin:0">'+eaters.map(esc).join('، ')+'</p>':'<p class="mu">مفيش حد مسجل.</p>')
   +(m.g&&m.g.n?'<p class="mu" style="margin:6px 0 0">و'+m.g.n+' ضيف.</p>':'')
-  +'<button class="b" style="margin-top:14px" onclick="mgrMealClose();editMeal(\''+m.id+'\')">تعديل الوجبة</button>'
+  +'<button class="b" style="margin-top:14px" onclick="mgrMealClose();chatClose();editMeal(\''+m.id+'\')">تعديل الوجبة</button>'
   +'<button class="g" onclick="mgrMealClose()" style="margin-top:8px">إغلاق</button></div>';
  MGO.style.display='flex'}
 /* ===== الكشف بحجمه الكامل ===== */
@@ -955,7 +1005,7 @@ function acctMenu(){const a=AU.get()||{},o=document.createElement('div');o.class
 o.innerHTML=`<div class="sheet"><div class="sheet-h">الحساب<br><b style="color:var(--label);font-size:15px">${esc(a.email||'')}</b>${(P&&P.battalions&&P.battalions.name)?'<br>'+esc(P.battalions.name):''}</div>
 <div class="sheet-list" style="border-radius:14px;margin-bottom:8px"><button id="am1">فتح بالبصمة / Face ID<span class="rv">${bioOn()?'مفعّل':'مقفول'}</span></button><button id="am4">قفل برقم سري<span class="rv">${pinOn()?'مفعّل':'مقفول'}</span></button></div>
 <div class="sheet-list" style="border-radius:14px;margin-bottom:8px"><button id="am5" class="on">قفل سُفرة</button></div>
-<div class="sheet-list" style="border-radius:14px;margin-bottom:8px"><button disabled style="opacity:1;color:var(--label2);font-size:13px">نسخة الصفحة ${esc(String(window.PAGE_V||'؟'))} · نسخة السكربت ${ASYNC_V}</button><button disabled style="opacity:1;color:${lastErr()?'var(--red)':'var(--label2)'};font-size:12px;text-align:right;white-space:normal;line-height:17px">${(()=>{const e=lastErr();return e?('آخر خطأ في الحفظ '+esc(new Date(e.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))+': '+esc(String(e.m).slice(0,80))):'آخر خطأ في الحفظ: مفيش'})()}</button></div>
+<div class="sheet-list" style="border-radius:14px;margin-bottom:8px"><button disabled style="opacity:1;color:var(--label2);font-size:13px">نسخة الصفحة ${esc(String(window.PAGE_V||'؟'))} · نسخة السكربت ${ASYNC_V}</button><button disabled style="opacity:1;color:${lastErr()?'var(--red)':'var(--label2)'};font-size:12px;text-align:right;white-space:normal;line-height:17px">${(()=>{const e=lastErr();return e?('آخر مرة التعديل ما اتحفظش · '+esc(new Date(e.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))+': '+esc(errSentence(e.m))):'آخر حفظ: تمام'})()}</button></div>
 <div class="sheet-list" style="border-radius:14px;margin-bottom:8px"><button id="am2" style="font-size:15px;color:var(--red)">تسجيل الخروج من الحساب</button></div>
 <button class="sheet-cancel" id="am3">إغلاق</button></div>`;document.body.appendChild(o);
 document.getElementById('am1').onclick=async()=>{o.remove();if(bioOn()){LS.removeItem('mess_bio');LS.removeItem('mess_bio_cid')}else await bioEnable()};
