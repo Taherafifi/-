@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='171';
+window.PAGE_V='172';
 (function(){
- var CUR='sofra-v171';
+ var CUR='sofra-v172';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -165,6 +165,7 @@ nav button.on svg{stroke-width:1.9}
 .sw i{position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;
  box-shadow:0 1px 3px rgba(0,0,0,.22);display:block;transition:transform .2s}
 .sw.on{background:var(--green)}
+.sw.disabled{opacity:.42;cursor:default}
 .sw.on i{transform:translateX(-20px)}
 .seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;flex:1;height:32px}
 .seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:18px;
@@ -1473,7 +1474,7 @@ function v1(){
 
  <section class="sec"><div class="grp mealing">
   <div class="lr" style="padding:0"><span class="rl">المكونات</span>${infoButton('meal-ingredients','اختار الصنف من القايمة والسعر بيتجاب لوحده، وإنت بتكتب الكمية بس. التكلفة الجاهزة بتتحسب لو مفيش مكونات.')}</div>
-  <div class="lr" style="padding:0"><input id="isearch" placeholder="دوّر على الصنف… (كل حرف بيقرّب الاختيار)" oninput="ingSearch(this.value)" autocomplete="off"></div>
+  <div class="lr" style="padding:0"><input id="isearch" placeholder="دوّر على الصنف…" oninput="ingSearch(this.value)" autocomplete="off"></div>
   <div id="ires"></div>
   <div id="irows"></div><div class="mealactions"><button class="compactBtn" onclick="addRow()">إضافة مكوّن</button><label for="mc">تكلفة جاهزة<input id="mc" type="number" value="${p.c}" oninput="calc()"></label></div>
  </div></section>
@@ -1491,7 +1492,9 @@ function v1(){
  </div></details></section>
  <section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">وجبة مدعومة</span>${infoButton('meal-subsidy','ببلاش على اللي أكلها. تكلفتها بتتوزع بالتساوي على كل الضباط، مش على اللي أكلوا بس.\n\nاستخدمها لما الأكل يبقى على الكتيبة: وجبة عيد، ضيوف، أو يوم شغل الكل فيه موجود.\n\nولو كل الضباط أكلوا، مفيش فرق. الفرق بيبان لما ناس ماكلتش — وساعتها اللي ماكلش بيدفع نصيب اللي أكل.')}<input type="checkbox" id="msub" onchange="calc()"></div></div></section>
 
- ${(cylinder&&gasEditable)||gasOld?`<section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">استخدمت غاز<small>${gasBadge(gasFind(gasOld)||cylinder)}${gasSettled?' · الغاز اتوزّع':(gasFind(gasOld)||cylinder)?.source==='i'?' · بدون تكلفة':''}</small></span><input type="checkbox" id="meal-gas" ${gasOld?'checked':''} ${gasSettled||cylinder?.settledPeriod===S.per?'disabled':''}></div></div></section>`:''}
+ ${(cylinder&&gasEditable)||gasOld?(()=>{const gc=(gasFind(gasOld)||cylinder),lockP=gc&&gc.settledPeriod===S.per,lock=gasSettled||lockP;
+   const why=gasSettled?'غاز الوجبة دي اتوزّع خلاص — مينفعش يتغيّر من هنا.':(lockP?'غاز الفترة دي اتوزّع على الوجبات — مفيش غاز يتضاف لوجبة جديدة.':'');
+   return `<section class="sec"><div class="grp"><div class="lr swrow"><span class="rl">استخدمت غاز<small>${gasBadge(gc)}${gasSettled?' · الغاز اتوزّع':gc?.source==='i'?' · بدون تكلفة':''}${!lock?' · شغّلها لو الوجبة دي استهلكت من الأنبوبة':''}</small></span><input type="checkbox" id="meal-gas" ${gasOld?'checked':''} ${lock?'disabled':''} data-why="${esc(why)}"></div>${lock?`<div class="lr" style="padding-top:0"><span class="rl mu" style="font-size:12px">${esc(why)}</span></div>`:''}</div></section>`})():''}
  <section class="sec"><div id="stock-warn" class="mealwarn pay" role="status"></div><div id="msg" class="mealwarn pay" role="status"></div></section>
  <div id="meal-totals" class="sheet-wrap compactSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل التكلفة"><div class="sheet-h">تفاصيل التكلفة</div><div class="sheet-list"><div class="lr" id="sum"></div></div><button class="sheet-cancel" onclick="closeCompact(this)">تم</button></section></div>
 
@@ -1581,7 +1584,7 @@ function calc(){
 function addMeal(){
  let e=[...document.querySelectorAll('.ea:checked')].map(c=>c.value),sub=subOn(),I=ings().map(x=>({...x,use:useOf(x)})),t=I.length?I.reduce((a,x)=>a+x.q*x.p,0):num($('mc').value),gn=Math.floor(num($('gn').value)),gm=$('gm').value,gh=$('gh').value;
  {const bad=[...new Set(I.filter(x=>!Object.prototype.hasOwnProperty.call(prices(),x.n)&&!Object.prototype.hasOwnProperty.call(stockI(),x.n)).map(x=>x.n))];
-  if(bad.length)return msg('«'+bad[0]+'»'+(bad.length>1?' و'+(bad.length-1)+' صنف كمان':'')+' مش متسجل في المشتريات ولا في المخزن — لازم يتضاف كمشتريات الأول، وبعدها تسجّل الوجبة. السطر سايبه زي ما هو تحت، عدّله أو أضف الصنف.')}
+  if(bad.length){try{const rr=[...document.querySelectorAll('#irows .ir')].find(r=>bad.includes(((r.children[0]||{}).value||'').trim()));if(rr)rr.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}return}}
  if(!t&&!I.length&&!S.editM?.gasCents)return vCheck([['mc',el=>!!(I.length||num(el.value)>0),'اكتب مكونات الوجبة أو تكلفتها']]);
  {const need={};I.forEach(x=>{const k=x.s+'|'+x.n;need[k]=(need[k]||0)+x.use});for(const k of Object.keys(need)){const sv=k[0],n=k.slice(2),s=(sv=='i'?stockI():stock())[n];if(s&&typeof s.q=='number'&&need[k]>Math.max(0,s.q)+1e-6)return msg('«'+n+'» المتاح في المخزون '+f(Math.max(0,s.q))+' '+(s.unit||'')+' بس، وإنت مدخّل '+f(need[k])+'. قلّل الكمية أو سجّل مشتريات الأول.')}}
  {const KK=stock(),off={},rows=[];let need2=false;
@@ -1594,7 +1597,7 @@ function addMeal(){
  if(!settled&&useGas&&(!c||c.settledPeriod===S.per))return msg('مفيش أنبوبة متاحة للوجبة دي.');
  if(!settled&&useGas&&$('md').value<c.date)return msg('تاريخ الوجبة قبل تسجيل الأنبوبة.');
  const gasFields=settled?{gasCylinder:ed.gasCylinder,gasCents:ed.gasCents,gasShares:ed.gasShares}:useGas?{gasCylinder:c.id}:{};
- const m={...gasFields,...((!ed&&c)||ed?.gasTracked?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
+ const m={...gasFields,...(((!ed&&c)||(ed?.gasTracked&&useGas))?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
  S.meals.push(m);S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
  logIt((ed?'تعديل':'تسجيل')+' وجبة '+m.name+' '+m.date+' ('+f(t)+' جنيه، '+e.length+' ضابط'+(gn?' + '+gn+' ضيف':'')+')');
  window.FLASH='تم '+(ed?'حفظ تعديل':'تسجيل')+' الوجبة ✓ ('+f(t)+' جنيه، '+f(phOf(m))+' للفرد)';save();draw();
@@ -4135,7 +4138,8 @@ function enhanceUI(){
   cb.style.display='none';cb.after(sw);
   if(cb.closest('.compactSheet')){sw.tabIndex=0;sw.setAttribute('role','switch');sw.setAttribute('aria-label',cb.closest('.swrow')?.querySelector('.rl')?.textContent.trim()||'');sw.setAttribute('aria-checked',String(cb.checked));sw.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();sw.click()}}}
   const row=cb.closest('.swrow');
-  const flip=()=>{if(cb.disabled)return;cb.checked=!cb.checked;sw.classList.toggle('on',cb.checked);cb.dispatchEvent(new Event('change',{bubbles:true}))};
+  if(cb.disabled)sw.classList.add('disabled');
+  const flip=()=>{if(cb.disabled){const w=cb.getAttribute('data-why');if(w){try{toast(w)}catch(e){}}return}cb.checked=!cb.checked;sw.classList.toggle('on',cb.checked);cb.dispatchEvent(new Event('change',{bubbles:true}))};
   sw.onclick=e=>{e.preventDefault();flip()};
   if(row)row.onclick=e=>{if(e.target.closest('button,a,input,select,.sw'))return;flip()};
   cb.addEventListener('change',()=>sw.classList.toggle('on',cb.checked));
@@ -4413,6 +4417,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=171"></script>
+<script src="./app-sync.js?v=172"></script>
 </body>
  </html>
