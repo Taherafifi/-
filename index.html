@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='189';
+window.PAGE_V='190';
 (function(){
- var CUR='sofra-v189';
+ var CUR='sofra-v190';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -958,6 +958,62 @@ const msg=t=>{const m=$('msg');if(m)m.textContent=t};
  document.addEventListener('input',e=>{const el=e.target;if(el&&el._vr)vLive(el)},true);
  document.addEventListener('change',e=>{const el=e.target;if(el&&el._vr)vLive(el)},true);
  document.addEventListener('blur',e=>{const el=e.target;if(el&&el._vr)vLive(el)},true);
+/* ---------- توصيل الزرار بالمكان بالظبط: يفتح الشاشة، ينزل على السطر، وينوّر الخانة ---------- */
+function spot(el,sel){if(!el)return;try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){try{el.scrollIntoView()}catch(x){}}
+ el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},2200);
+ if(sel){try{el.focus({preventScroll:true});if(el.select&&el.tagName==='INPUT')el.select()}catch(e){}}}
+function focusPhone(id){
+ const i=(S.officers||[]).findIndex(o=>o.id==id);if(i<0)return;
+ window.OFFO=id;go(0);
+ setTimeout(function(){const c=document.getElementById('offc-'+id);spot(c);const el=document.getElementById('ph'+i);if(el){try{el.focus({preventScroll:true});el.select&&el.select()}catch(e){}}},200);
+}
+function focusDep(id){
+ const i=(S.officers||[]).findIndex(o=>o.id==id);if(i<0)return;
+ window.OFFO=id;go(0);
+ setTimeout(function(){const c=document.getElementById('offc-'+id);spot(c);const el=document.getElementById('dp'+i);if(el){try{el.focus({preventScroll:true});el.select&&el.select()}catch(e){}}},200);
+}
+function openMeal(id,eaters){
+ const m=(S.meals||[]).find(x=>x.id==id);if(!m)return;
+ editMeal(id);
+ setTimeout(function(){
+  if(eaters){try{showCompact('meal-eaters',document.querySelector('[onclick*="meal-eaters"]'))}catch(e){}
+   const b=document.querySelector('#meal-eaters .ea');if(b)spot(b.closest('.lr')||b)}
+ },260);
+}
+function openBuy(o){
+ o=o||{};window.EB=null;go(1);
+ setTimeout(function(){
+  const set=(id,v)=>{const el=$(id);if(el&&v!==undefined&&v!==null&&v!=='')el.value=v};
+  set('bi',o.item);set('bq',o.qty);set('bt',o.total);if(o.unit)set('bu',o.unit);
+  if(o.who)set('bw',o.who);if(o.kind)set('bkind',o.kind);
+  try{bc()}catch(e){}
+  const el=$(o.focus||'bt');if(el){spot(el.closest('.lr')||el);try{el.focus({preventScroll:true});el.select&&el.select()}catch(e){}}
+ },180);
+}
+function openIss(o){
+ o=o||{};window.EI=null;go(2);
+ setTimeout(function(){
+  const set=(id,v)=>{const el=$(id);if(el&&v!==undefined&&v!==null&&v!=='')el.value=v};
+  set('si',o.item);set('sq',o.qty);if(o.unit)set('su',o.unit);set('sk',o.kind||'f');
+  const el=$(o.focus||'sq');if(el){spot(el.closest('.lr')||el);try{el.focus({preventScroll:true});el.select&&el.select()}catch(e){}}
+ },180);
+}
+function focusStock(item){
+ go(3);
+ setTimeout(function(){
+  const rows=[...document.querySelectorAll('#app .lr, #app tr')];
+  const hit=rows.find(r=>(r.textContent||'').indexOf(item)>-1);
+  if(hit)spot(hit);
+ },200);
+}
+function focusLedger(){
+ go(19);
+ setTimeout(function(){
+  const cards=[...document.querySelectorAll('#app .card')];
+  const hit=cards.find(c=>(c.textContent||'').indexOf('معادلة التقفيل')>-1)||cards[cards.length-1];
+  if(hit)spot(hit);
+ },200);
+}
 function offJump(id){window.OFFO=id;go(0);setTimeout(function(){var e=document.getElementById('offc-'+id);if(!e)return;
  try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){try{e.scrollIntoView()}catch(y){}}
  e.classList.add('flash');setTimeout(function(){e.classList.remove('flash')},2200)},140)}
@@ -2431,20 +2487,20 @@ function gapExplain(){
  return out;
 }
 function checks(){
- const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(/.test(act)?act:'go(11)'},add=(l,t,a,nav,mid,amt)=>out.push({l,t,a:a||null,n:nav||navOf(a),mid:mid||'',amt:amt||0});
+ const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(|^focusPhone\(|^focusDep\(|^focusStock\(|^focusLedger\(|^openMeal\(|^openBuy\(|^openIss\(/.test(act)?act:'go(11)'},add=(l,t,a,nav,meta)=>{const o={l,t,a:a||null,n:nav||navOf(a),mid:'',amt:0,ing:null};if(meta){o.mid=meta.mid||'';o.amt=meta.amt||0;o.ing=meta.ing||null}out.push(o);return o};
  S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(m.date||'بدون تاريخ')+')';
-  if(!(m.eaters||[]).length&&!m.sub)add('bad','وجبة '+tag+' من غير آكلين',{b:'حدّد الآكلين',f:"go(4)"});
-  if(!m.total&&!(m.ings||[]).length)add('bad','وجبة '+tag+' تكلفتها صفر ومفيهاش مكونات',{b:'افتح الوجبة',f:"go(4)"});
-  if(!m.date)add('bad','وجبة '+esc(m.name)+' من غير تاريخ',{b:'حدّد التاريخ',f:"go(4)"});
-  (m.ings||[]).forEach(x=>{const Z=(x.s=='i'?KI:K);if(!Z[x.n])add('warn','المكوّن '+esc(x.n)+(x.s=='i'?' (صرف)':'')+' في وجبة '+tag+' مش مسجل في '+(x.s=='i'?'الصرف':'المشتريات')+' (مش بيتخصم من المخزون)',{b:x.s=='i'?'سجّل صرف':'سجّل مشتريات',f:x.s=='i'?'go(2)':'go(1)'},'',m.id,m.total||0)});
-  (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"go(4)"})})});
- const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' ('+esc(m.date||'')+')',{b:'راجع الوجبات',f:"go(4)"});seen[k]=1});
- [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'go(3)'})}));
- const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'go(1)'})}});
- Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn','سداد زيادة لـ '+esc(k)+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(2)'})});
+  if(!(m.eaters||[]).length&&!m.sub)add('bad','وجبة '+tag+' من غير آكلين',{b:'حدّد الآكلين',f:"openMeal('"+m.id+"',1)"});
+  if(!m.total&&!(m.ings||[]).length)add('bad','وجبة '+tag+' تكلفتها صفر ومفيهاش مكونات',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"});
+  if(!m.date)add('bad','وجبة '+esc(m.name)+' من غير تاريخ',{b:'حدّد التاريخ',f:"openMeal('"+m.id+"')"});
+  (m.ings||[]).forEach(x=>{const Z=(x.s=='i'?KI:K);if(!Z[x.n])add('warn','المكوّن '+esc(x.n)+(x.s=='i'?' (صرف)':'')+' في وجبة '+tag+' مش مسجل في '+(x.s=='i'?'الصرف':'المشتريات')+' (مش بيتخصم من المخزون)',{b:x.s=='i'?'سجّل صرف':'سجّل مشتريات',f:(x.s=='i'?('openIss({item:'+JSON.stringify(x.n)+',qty:'+x.q+'})'):('openBuy({item:'+JSON.stringify(x.n)+',qty:'+x.q+',total:'+(Math.round((x.q||0)*(x.p||0)*100)/100)+'})'))},'',{mid:m.id,amt:m.total||0,ing:{n:x.n,q:x.q,p:x.p,s:x.s,unit:x.b=='c'?'قطعة':''}})});
+  (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"openMeal('"+m.id+"',1)"})})});
+ const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' ('+esc(m.date||'')+')',{b:'راجع الوجبات',f:"openMeal('"+m.id+"')"});seen[k]=1});
+ [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
+ const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'openBuy({item:'+JSON.stringify(k)+'})'})}});
+ Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn','سداد زيادة لـ '+esc(k)+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'})});
  custList().forEach(w=>{const d=custData(w);if(d.bal<-0.005)add('warn','العهدة: الميس مديون لـ '+esc(w)+' بمبلغ '+f(-d.bal),{b:'راجع العهدة',f:'go(24)'})});
  if(A.TI>0&&!A.por)add('bad','فيه نثريات '+f(A.TI)+' لسه ما اتوزعتش لأن مفيش وجبات مسجلة',{b:'سجّل وجبة',f:'go(4)'});
- S.officers.forEach(o=>{if(!o.ph)add('warn','مفيش رقم تليفون لـ '+esc(o.name),{b:'اكتب الرقم',f:'go(0)'},"offJump('"+o.id+"')");if(depShortOf(o)>0.005)add('warn','أساسي الميس '+esc(o.name)+' ناقص '+f(depShortOf(o)),{b:'افتح الضباط',f:'go(0)'},"offJump('"+o.id+"')");const dc=depCash(o);if(dc<dep(o)-0.005)add('warn','أساسي الميس '+esc(o.name)+' ('+f(dep(o))+') لسه وعد ما دخلش الخزنة',{b:'دخل الخزنة',f:"setDepCash('"+o.id+"',true)"},"offJump('"+o.id+"')")});
+ S.officers.forEach(o=>{if(!o.ph)add('warn','مفيش رقم تليفون لـ '+esc(o.name),{b:'اكتب الرقم',f:"focusPhone('"+o.id+"')"},"focusPhone('"+o.id+"')");if(depShortOf(o)>0.005)add('warn','أساسي الميس '+esc(o.name)+' ناقص '+f(depShortOf(o)),{b:'افتح الضباط',f:"focusDep('"+o.id+"')"},"focusDep('"+o.id+"')");const dc=depCash(o);if(dc<dep(o)-0.005)add('warn','أساسي الميس '+esc(o.name)+' ('+f(dep(o))+') لسه وعد ما دخلش الخزنة',{b:'دخل الخزنة',f:"setDepCash('"+o.id+"',true)"},"offJump('"+o.id+"')")});
  const rc=recon();
  if(rc.diff!==null&&Math.abs(rc.diff)>=0.5)add('bad',(rc.diff<0?'عجز ':'زيادة ')+f(Math.abs(rc.diff))+' في تقفيل الميس',{b:'اكتب الجرد',f:'go(22)'});
  else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5){
@@ -2477,18 +2533,18 @@ function monChecks(){
    push({id:'tag:'+id,sev:'bad',t:ms.length+' وجبة لسه عليها «استخدمت غاز» من '+(c?'أنبوبة خلصت':'أنبوبة مش موجودة'),
     why:lab+'، فمفيش حاجة تتوزّع عليها. الوجبات دي معلّمة بالغلط وبتبان كأنها مستنية توزيع.',
     fix:'هشيل العلامة من الوجبات دي. مفيش مبلغ هيتغيّر لأنها ما اتوزّعتش أصلًا.',
-    nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'شيل العلامة',plan:()=>monPlanClearTag(ms,lab)}})});
+    nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(ms[0].id)+')'},act:{b:'شيل العلامة',plan:()=>monPlanClearTag(ms,lab)}})});
   const noP=S.meals.filter(m=>!(m.total>0.005)&&!(m.ings||[]).length);
   if(noP.length)push({id:'noprice0',sev:'bad',t:noP.length+' وجبة متسجلة من غير مبلغ ومن غير مكونات',
    why:'سعرها صفر ومفيش فيها مكونات، فغالبًا اتسجلت بالغلط أو قبل ما تكمّلها.',
    fix:'هحذفها وأحطها في السلة. مفيش فلوس هتتغيّر لأنها بصفر.',
-   nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'احذفها',plan:()=>monPlanDelMeals(noP,'سعر صفر ومفيش مكونات')}});
+   nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(noP[0].id)+')'},act:{b:'احذفها',plan:()=>monPlanDelMeals(noP,'سعر صفر ومفيش مكونات')}});
   const seen={},dups=[];
   S.meals.forEach(m=>{const k=[m.date,m.t||'',String(m.name||'').trim(),Math.round((m.total||0)*100),(m.eaters||[]).slice().sort().join('+'),(m.ings||[]).length].join('|');if(seen[k])dups.push(m);else seen[k]=m.id});
   if(dups.length)push({id:'dup',t:dups.length+' وجبة مكررة بالحرف',
    why:'نفس اليوم ونفس النوع ونفس الاسم ونفس المبلغ ونفس الآكلين — أغلب الظن اتسجلت مرتين.',
    fix:'هسيب أول نسخة وأحذف الباقي للسلة.',
-   nav:{b:'روح للوجبات',js:'go(4)'},act:{b:'احذف المكرر',plan:()=>monPlanDelMeals(dups,'نسخ مكررة')}});
+   nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(dups[0].id)+')'},act:{b:'احذف المكرر',plan:()=>monPlanDelMeals(dups,'نسخ مكررة')}});
   const late=gasLateMeals();
   if(late.length)push({id:'late',t:late.length+' وجبة اتسجلت بعد آخر توزيع للغاز',
    why:'الوجبات دي اتسجلت بعد ما الغاز اتوزّع في الفترة دي، فمش داخلة في التوزيع وتوزيع الغاز على الوجبات مش متساوي.',
@@ -2525,11 +2581,11 @@ function monChecks(){
    push({id:'gap',sev:'bad',t:'دفتر الخزنة ومعادلة التقفيل فرقهم '+f(g.gap)+' جنيه',
     why:'الفرق كله من '+gapCause.ids.length+' وجبة فيها مكونات مسجلة في الوجبة ومش مسجلة في '+(src=='i'?'الصرف':'المشتريات')+' ('+names+'): التكلفة اتحسبت على الضباط والفلوس ما خرجتش من الخزنة في الدفتر. مش فلوس ضايعة.',
     fix:'سجّل '+(src=='i'?'صرف':'مشتريات')+' «'+names+'» بالكمية والسعر، والفرق يتقفل.',
-    nav:{b:(src=='i'?'سجّل صرف':'سجّل مشتريات'),js:(src=='i'?'go(2)':'go(1)')}});
+    nav:{b:(src=='i'?'سجّل صرف':'سجّل مشتريات'),js:(src=='i'?('openIss({item:'+JSON.stringify((gapCause.notes[0].ing||{}).n||names)+',qty:'+(((gapCause.notes[0].ing||{}).q)||0)+'})'):('openBuy({item:'+JSON.stringify((gapCause.notes[0].ing||{}).n||names)+',qty:'+(((gapCause.notes[0].ing||{}).q)||0)+',total:'+(Math.round((((gapCause.notes[0].ing||{}).q||0)*(((gapCause.notes[0].ing||{}).p)||0))*100)/100)+'})'))}});
   } else if(gapOn)push({id:'gap',sev:'bad',t:'دفتر الخزنة ومعادلة التقفيل فرقهم '+f(g.gap)+' جنيه',
    why:'الاتنين بيحسبوا نفس الخزنة بطريقتين: الدفتر بيجمع كل حركة اتسجلت، والمعادلة بتحسب اللي دخل ناقص اللي اتحوّل بضاعة ونثريات وعهد. الفرق معناه حركة مسجلة في طرف ومش في التاني — مش فلوس ضايعة.'+(g.sum>0.5?' السجلات اللي ليها سبب معروف بتفسّر '+f(g.sum)+' جنيه، فاضل '+f(g.rest)+'.':''),
    fix:ledD<0?'هسجل الفرق عجز على الاسم اللي تختاره، فيبقى طرفي التقفيل متساويين. مفيش فلوس بتتحرك من الخزنة.':'افتح دفتر الخزنة وطابق الحركات مع بنود المعادلة.',
-   nav:{b:'روح للخزنة',js:'go(19)'},act:ledD<0?{b:'وزّعها على اسم',plan:()=>monPlanGap(ledD)}:null});
+   nav:{b:'روح للخزنة',js:'focusLedger()'},act:ledD<0?{b:'وزّعها على اسم',plan:()=>monPlanGap(ledD)}:null});
   const dOpen=Math.floor((Date.now()-new Date((S.perStart||todayStr())+'T00:00:00').getTime())/864e5);
   if(S.officers.length&&dOpen>=1)push({id:'open',t:'الفترة مفتوحة من '+dOpen+' يوم',
    why:'من غير قفل، أرصدة الضباط والمخزون والنثريات بتتنقل غلط للشهر الجاي.',
@@ -2547,11 +2603,11 @@ function monChecks(){
   const noPh=(S.officers||[]).filter(o=>!o.ph);
   if(noPh.length)push({id:'phone',t:plO(noPh.length)+' من غير رقم تليفون',
    why:'من غير رقم مش هيوصلهم كشف، ومش هيقدروا يبعتوا شكوى على واتساب.',
-   fix:'اكتب أرقامهم في تبويب الضباط.',nav:{b:'روح للضباط',js:'go(0)'}});
+   fix:'اكتب أرقامهم في تبويب الضباط.',nav:{b:'روح للضباط',js:'focusPhone('+JSON.stringify(noPh[0].id)+')'}});
   const dsh=(S.officers||[]).filter(o=>depShortOf(o)>0.005);
   if(dsh.length)push({id:'depshort',t:'أساسي الميس ناقص على '+plO(dsh.length)+' ('+f(Math.round(dsh.reduce((a,o)=>a+depShortOf(o),0)*100)/100)+' جنيه)',
    why:'الضباط دول لسه ما دفعوش أساسي الميس كامل، والفرق ده مستحق عليهم.',
-   fix:'افتح الضباط وسجّل اللي دفعه كل واحد.',nav:{b:'روح للضباط',js:'go(0)'}});
+   fix:'افتح الضباط وسجّل اللي دفعه كل واحد.',nav:{b:'روح للضباط',js:'focusDep('+JSON.stringify(dsh[0].id)+')'}});
   const skipt=t=>t.indexOf('المكوّن ')===0||t.indexOf('وجبة مكررة:')===0||t.indexOf('دفتر الخزنة (')===0||t.indexOf('الفرق ')===0||t.indexOf('السبب مش في البيانات')===0||t.indexOf('مفيش رقم تليفون')===0||(t.indexOf('أساسي الميس')===0&&t.indexOf('ناقص')>-1)||/تكلفتها صفر ومفيهاش مكونات$/.test(t);
   const ingG={};
   ingNotes.forEach(c=>{if(gapCause&&gapCause.ids.indexOf(c.mid)>-1)return;const t=plain(c.t),k=ingName(t)+'|'+ingSrc(t);(ingG[k]=ingG[k]||[]).push({c:c,t:t})});
@@ -2559,10 +2615,10 @@ function monChecks(){
    push({id:'ing:'+k,t:ids.length+' وجبة فيها «'+n0+'»'+(s0=='i'?' (صرف)':'')+' مش مسجل في '+(s0=='i'?'الصرف':'المشتريات'),
     why:'المكوّن ده بيتحسب في الوجبة ومش مسجل في '+(s0=='i'?'الصرف':'المشتريات')+'، فمش بيتخصم من المخزون وتكلفته على الضباط من غير ما يكون اتدفع.',
     fix:'سجّل '+(s0=='i'?'صرف':'مشتريات')+' «'+n0+'» بالكمية والسعر.',
-    nav:{b:(s0=='i'?'سجّل صرف':'سجّل مشتريات'),js:(s0=='i'?'go(2)':'go(1)')}})});
+    nav:{b:(s0=='i'?'سجّل صرف':'سجّل مشتريات'),js:(s0=='i'?('openIss({item:'+JSON.stringify(n0)+'})'):('openBuy({item:'+JSON.stringify(n0)+'})'))}})});
   CK.forEach((c,i2)=>{const t=plain(c.t);if(!t||skipt(t))return;const nw=monNoteWhy(t);
    push({id:'chk:'+i2,sev:c.l=='bad'?'bad':'warn',t:t,why:nw.why,fix:nw.fix,
-    nav:(c.a&&c.a.b)?{b:plain(c.a.b),js:(c.n||c.a.f||'go(25)')}:null})});
+    nav:(c.a&&c.a.b)?{b:plain(c.a.b),js:(c.a.f||c.n||'go(25)')}:null})});
  }catch(e){}
  F.sort((a,b)=>(a.sev=='bad'?0:1)-(b.sev=='bad'?0:1));
  return F;
@@ -4723,6 +4779,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=189"></script>
+<script src="./app-sync.js?v=190"></script>
 </body>
  </html>
