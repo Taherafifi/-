@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='147';
+window.PAGE_V='148';
 (function(){
- var CUR='sofra-v147';
+ var CUR='sofra-v148';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -847,6 +847,10 @@ table.walk tr.t td{font-weight:800;border-top:1.5px solid var(--sep)}
 .orow .oa{text-align:left;font-weight:800}
 .orow:last-of-type{border-bottom:0}
 .onote{padding:8px 2px 0;font-size:11px;line-height:15px;color:var(--label2)}
+
+/* الشات: اللمسة الطويلة تفتح قائمة الرسالة، مش تحديد نص من iOS */
+#cl [id^="msg-"],#cl [data-rj],#cl .mref,#cl .mat{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cl .mref{touch-action:manipulation;cursor:pointer}
 </style>
 </head>
 <body>
@@ -4203,6 +4207,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=147"></script>
+<script src="./app-sync.js?v=148"></script>
 </body>
  </html>
