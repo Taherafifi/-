@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='193';
+window.PAGE_V='194';
 (function(){
- var CUR='sofra-v193';
+ var CUR='sofra-v194';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -67,7 +67,7 @@ window.PAGE_V='193';
  --bg:#F7F3EC;--card:#FFFFFF;--card2:#FCF8F2;
  --label:#1F1418;--label2:rgba(74,20,32,.60);--label3:rgba(74,20,32,.34);
  --sep:rgba(74,20,32,.16);--fill:rgba(74,20,32,.07);--fill2:rgba(74,20,32,.12);
- --seg-on:#FFFFFF;--sw-off:rgba(74,20,32,.18);
+ --seg-on:#FFFFFF;--seg-tx:var(--label);--sw-off:rgba(74,20,32,.18);
  --burg:#4A1420;--terra:#4A1420;--gold:#C9A227;--blue:#007AFF;--green:#34C759;--red:#FF3B30;--orange:#FF9500;
  --purple:#AF52DE;--teal:#30B0C7;--indigo:#5856D6;--gray:#8E8E93;
  --bar:#F7F3EC;--foot:#F7F3EC;--sbar:#4A1420;
@@ -82,7 +82,7 @@ html[data-th="dark"]{
  --bg:#1C0F14;--card:#2A1A20;--card2:#33222A;
  --label:#F3EDE6;--label2:rgba(243,237,230,.62);--label3:rgba(243,237,230,.34);
  --sep:rgba(243,237,230,.14);--fill:rgba(243,237,230,.08);--fill2:rgba(243,237,230,.13);
- --seg-on:#3E2A32;--sw-off:rgba(243,237,230,.20);
+ --seg-on:#C9A227;--seg-tx:#2A1A20;--sw-off:rgba(243,237,230,.20);
  --terra:#C9A227;--gold:#C9A227;--blue:#0A84FF;--green:#30D158;--red:#FF453A;--orange:#FF9F0A;
  --bar:#1C0F14;--foot:#1C0F14;--sbar:#1C0F14;
 }
@@ -171,7 +171,7 @@ nav button.on svg{stroke-width:1.9}
 .seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:18px;
  font-weight:500;color:var(--label);border-radius:7px;cursor:pointer;text-align:center;padding:0 4px;
  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seg span.on{background:var(--seg-on);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);font-weight:600}
+.seg span.on{background:var(--seg-on);color:var(--seg-tx);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);font-weight:700}
 .segwrap{flex:1;min-width:0;display:flex}
 .rowbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;border:0;background:none;
  font:inherit;color:var(--label);text-align:right;cursor:pointer}
@@ -290,7 +290,7 @@ details p,details li{margin:6px 0;font-size:15px;line-height:22px}
 .accH h2{margin:0;font-size:22px;line-height:28px;font-weight:600;color:var(--label)}
 .accT{display:flex;gap:6px;background:var(--fill);border-radius:9px;padding:2px;height:32px}
 .accT button{padding:0 14px;border:0;border-radius:7px;background:none;color:var(--label);font:inherit;font-size:13px;font-weight:500;cursor:pointer;min-height:0}
-.accT button.on{background:var(--seg-on);box-shadow:0 3px 8px rgba(0,0,0,.12);font-weight:600}
+.accT button.on{background:var(--seg-on);color:var(--seg-tx);box-shadow:0 3px 8px rgba(0,0,0,.12);font-weight:700}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sum>div{background:var(--fill);border-radius:10px;padding:9px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:15px}
 .sum>div>span{color:var(--label2);font-size:13px}
@@ -606,7 +606,7 @@ html[data-th="dark"] .mgo,html[data-th="dark"] .pral{background:var(--ac);color:
 .g2seg{display:flex;gap:4px;background:var(--fill);border-radius:13px;padding:4px}
 .g2seg span{flex:1;min-width:0;height:clamp(34px,4.3vh,40px);display:flex;align-items:center;justify-content:center;border-radius:9px;
  font-size:13.5px;line-height:18px;color:var(--label2);padding-inline:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.g2seg span.on{background:var(--label);color:var(--bg);font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.g2seg span.on{background:var(--seg-on);color:var(--seg-tx);font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .g2field{display:flex;align-items:center;gap:10px;min-height:clamp(42px,5.7vh,54px);background:var(--fill);border-radius:14px;padding:0 14px}
 .g2field:focus-within{box-shadow:0 0 0 2px var(--ac) inset}
 .g2field>svg{width:20px;height:20px;stroke:var(--label3);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -716,7 +716,7 @@ html[data-th="dark"] .hero .hcell b{color:#C9A227}
 .mseg{display:flex;gap:5px;background:var(--fill);border-radius:13px;padding:4px;margin:10px 0 0}
 .mseg button{flex:1;min-width:0;height:38px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;line-height:20px;
  font-weight:500;color:var(--label2);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 4px}
-.mseg button.on{background:var(--seg-on);color:var(--label);font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.10)}
+.mseg button.on{background:var(--seg-on);color:var(--seg-tx);font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.10)}
 .mdet{padding:14px 0 10px;border-bottom:.5px solid var(--sep)}
 .mnm{font-size:19px;line-height:25px;font-weight:600;color:var(--label)}
 .mnm.todo{color:var(--label2);font-weight:500;font-size:17px}
@@ -818,8 +818,11 @@ table.walk tr.t td{font-weight:800;border-top:1.5px solid var(--sep)}
 .otabs .ot svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .otabs .ot .ol{font-size:11px;line-height:13px;font-weight:600}
 .otabs .ot.on{color:var(--ac);background:var(--fill)}
+html[data-th="dark"] .otabs .ot.on{color:var(--seg-tx);background:var(--seg-on)}
+.g.pick{background:var(--seg-on);color:var(--seg-tx);border-color:transparent;font-weight:700}
 .otabs .ot.on .ol{font-weight:800}
 .otabs .ot.on svg{stroke-width:2.1}
+html[data-th="dark"] .otabs .ot.on:after{display:none}
 .otabs .ot.on:after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:2px;background:var(--ac)}
 .otbd{position:absolute;top:3px;left:calc(50% + 5px);background:#E0B84C;color:#4a2b00;font-size:10px;font-weight:800;line-height:1;padding:2px 5px;border-radius:9px;display:none}
 .opane{padding-top:6px}
@@ -1414,7 +1417,7 @@ function cmpCard(){
  const rows=cmpParse(),F=window.CMPF||'all';
  const shown=F=='all'?rows:rows.filter(r=>r.st==F);
  const nOpen=rows.filter(r=>r.st=='open').length;
- const btn=(k,l)=>`<button class="g" style="font-size:11.5px;min-height:28px;padding:0 7px;${F==k?'border-color:var(--ac);font-weight:600':''}" onclick="window.CMPF='${k}';draw()">${l}</button>`;
+ const btn=(k,l)=>`<button class="g${F==k?' pick':''}" style="font-size:11.5px;min-height:28px;padding:0 7px" onclick="window.CMPF='${k}';draw()">${l}</button>`;
  const brief=r=>{const w=String(r.what||'');const m=/^وجبة\s*(.*)$/.exec(w);if(m&&m[1])return m[1];if(/^الحساب/.test(w))return 'الحساب';return w};
  const tkind=r=>/^شكوى/.test(r.kind)?'شكوى':'اعتراض';
  return `<div class="card"><h2>سجل الشكاوى والاعتراضات</h2>
@@ -4891,6 +4894,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=193"></script>
+<script src="./app-sync.js?v=194"></script>
 </body>
  </html>
