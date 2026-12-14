@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='188';
+window.PAGE_V='189';
 (function(){
- var CUR='sofra-v188';
+ var CUR='sofra-v189';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1686,14 +1686,26 @@ function addMeal(){
  if(!e.length&&!gn)return vCheck([['gn',el=>document.querySelectorAll('.ea:checked').length>0||num(el.value)>0,'اختار مين أكل، أو حدد عدد الضيوف']]);
  if(gn&&gm=='o'&&!gh)return vCheck([['gh',el=>!!el.value,'اختار الضابط المضيف']]);
  const ed=S.editM,c=gasActive(),settled=ed?.gasCents!=null,useGas=!!$('meal-gas')?.checked;
- if(settled&&($('md').value!==ed.date||e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))))return msg('غاز الوجبة اتوزّع. تقدر تعدّل تفاصيل الأكل، لكن التاريخ والحضور ثابتين.');
+ /* الغاز الموزّع مش قفل: الحضور والتاريخ بيتعدّلوا، ونصيب الغاز بيتحسب تاني على اللي أكل فعلًا.
+    إجمالي الغاز على الوجبة ما بيتغيّرش (هو اللي اتخصم من الأنبوبة)، اللي بيتغيّر التوزيع بس. */
+ if(settled&&!e.length)return msg('مينفعش تشيل كل الآكلين من وجبة غازها اتوزّع. سيب واحد على الأقل، أو احذف الوجبة من «الوجبات».');
  if(!settled&&useGas&&!c)return msg(gasCanWrite()?gasNoneMsg():'حساب الغاز لسه مقفول.');
  if(!settled&&useGas&&$('md').value<c.date)return msg('تاريخ الوجبة قبل تسجيل الأنبوبة.');
- const gasFields=settled?{gasCylinder:ed.gasCylinder,gasCents:ed.gasCents,gasShares:ed.gasShares}:useGas?{gasCylinder:c.id}:{};
+ const gasFields=settled?{gasCylinder:ed.gasCylinder,gasCents:ed.gasCents,gasShares:(function(){
+   const ids=[...new Set(e)].sort(),n=ids.length;
+   if(!n)return ed.gasShares||[];
+   const old=ed.gasShares||[];
+   const same=n===old.length&&ids.every(id=>old.some(x=>x.id===id));
+   if(same)return old;
+   return ids.map((id,j)=>({id,cents:Math.floor(ed.gasCents/n)+(j<ed.gasCents%n?1:0)}))})()}:useGas?{gasCylinder:c.id}:{};
  const m={...gasFields,...(((!ed&&c)||(ed?.gasTracked&&useGas))?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
  S.meals.push(m);S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
+ const eatersMoved=!!(settled&&ed&&(e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))));
+ const guestGone=!!(ed&&ed.g&&!(m.g&&m.g.n)&&ed.g.mode=='c');
  logIt((ed?'تعديل':'تسجيل')+' وجبة '+m.name+' '+m.date+' ('+f(t)+' جنيه، '+e.length+' ضابط'+(gn?' + '+gn+' ضيف':'')+')');
- window.FLASH='تم '+(ed?'حفظ تعديل':'تسجيل')+' الوجبة ✓ ('+f(t)+' جنيه، '+f(phOf(m))+' للفرد)';save();draw();
+ window.FLASH='تم '+(ed?'حفظ تعديل':'تسجيل')+' الوجبة ✓ ('+f(t)+' جنيه، '+f(phOf(m))+' للفرد)'
+  +(eatersMoved?(' · نصيب الغاز اتوزّع على '+e.length+' بدل '+ed.eaters.length+'، وإجمالي الغاز على الوجبة زي ما هو ('+f(gasCost(m))+' جنيه)'):'')
+  +(guestGone?' · الضيف اللي كان بيدفع كاش اتشال، وفلوسه خرجت من حساب الخزنة':'');save();draw();
 }
 function editMeal(id){const m=S.meals.find(x=>x.id==id);if(!m)return;if(S.editM)S.meals.push(S.editM);S.editM=m;S.meals=S.meals.filter(x=>x.id!=id);save();go(4);window.scrollTo(0,0)}
 function cancelEdit(){if(S.editM){S.meals.push(S.editM);S.editM=null;save();draw()}}
@@ -4711,6 +4723,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=188"></script>
+<script src="./app-sync.js?v=189"></script>
 </body>
  </html>
