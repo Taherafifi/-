@@ -126,19 +126,21 @@ function wcRows(){const d=(SN&&SN.data)||{},rows=[];const b=d.bal;
 function wcOpen(key){const rows=wcRows();if(!rows.length)return;
  if(!WCS){WCS=document.createElement('div');WCS.id='wcsheet';WCS.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(31,20,24,.45);display:none;align-items:flex-end;justify-content:center;direction:rtl';document.body.appendChild(WCS)}
  const sel=rows.some(r=>r.k==key)?key:rows[0].k;
- WCS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)"><h2 style="margin:0 0 6px;font-size:17px">في حاجة غلط في إيه؟</h2><p class="mu" style="margin:0 0 10px">اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.</p><label class="f">السطر الغلط</label><select id="wcLine">'+rows.map(function(r){return '<option value="'+r.k+'"'+(r.k==sel?' selected':'')+'>'+esc(r.desc)+' — '+esc(r.date)+'</option>'}).join('')+'</select><label class="f">السبب</label><textarea id="wcWhy" rows="3" maxlength="400" placeholder="اكتب اللي شايفه غلط..."></textarea><div id="wcMsg" class="pay"></div><button class="b" id="wcGo" onclick="wcSend()" style="margin-top:8px">'+(snWa()?'إرسال على واتساب':'ابعت للمسؤول')+'</button> <button class="g" onclick="wcClose()" style="margin-top:8px">إلغاء</button></div>';
+ WCS.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)"><h2 style="margin:0 0 6px;font-size:17px">في حاجة غلط في إيه؟</h2><p class="mu" style="margin:0 0 10px">اختار السطر الغلط، واكتب السبب، وبعدها ابعته للمسؤول.</p><label class="f">السطر الغلط</label><select id="wcLine">'+rows.map(function(r){return '<option value="'+r.k+'"'+(r.k==sel?' selected':'')+'>'+esc(r.desc)+' — '+esc(r.date)+'</option>'}).join('')+'</select><label class="f">السبب</label><textarea id="wcWhy" rows="3" maxlength="400" placeholder="اكتب اللي شايفه غلط..."></textarea><div id="wcMsg" class="pay"></div><div style="display:flex;gap:8px;align-items:stretch;margin-top:8px">'+(snWa()?'<button class="b" id="wcGoWa" onclick="wcSend(\'wa\')" style="flex:1 1 0;min-width:0;font-size:13px;padding:0 8px">إرسال على واتساب</button>':'')+'<button class="b" id="wcGoChat" onclick="wcSend(\'chat\')" style="flex:1 1 0;min-width:0;font-size:13px;padding:0 8px">إرسال في شات البرنامج</button><button class="g" onclick="wcClose()" style="flex:0 0 auto;font-size:13px;padding:0 12px">إلغاء</button></div></div>';
  WCS.style.display='flex';setTimeout(function(){const t=document.getElementById('wcWhy');if(t)t.focus()},80)}
 function wcClose(){if(WCS)WCS.style.display='none'}
-function wcSend(){const rows=wcRows(),el=document.getElementById('wcLine'),t=document.getElementById('wcWhy'),m=document.getElementById('wcMsg');
+function wcSend(via){const rows=wcRows(),el=document.getElementById('wcLine'),t=document.getElementById('wcWhy'),m=document.getElementById('wcMsg');
  const why=((t&&t.value)||'').trim(),key=(el&&el.value)||'',r=rows.find(function(x){return x.k==key})||rows[0];
  if(!why){if(m)m.textContent='اكتب السبب الأول.';return}
  if(!r){if(m)m.textContent='اختار السطر الأول.';return}
  const nm=(P&&(P.display_name||P.name))||'';
  const msg='السلام عليكم، أنا '+nm+'. في حاجة غلط في '+r.desc+' يوم '+r.date+':\n'+why+(r.id?'\nمرجع الوجبة: '+r.id:'');
  const to=snWa();
- if(to){try{window.open('https://wa.me/'+to+'?text='+encodeURIComponent(msg),'_blank')}catch(e){}
+ if((via||(to?'wa':'chat'))=='wa'){
+  if(!to)return;
+  try{window.open('https://wa.me/'+to+'?text='+encodeURIComponent(msg),'_blank')}catch(e){}
   if(m)m.textContent='';wcClose();return}
- const bt=document.getElementById('wcGo');if(bt)bt.disabled=true;
+ const bt=document.getElementById('wcGoChat');if(bt)bt.disabled=true;
  rpc('send_message',{p_body:msg}).then(function(id){try{pushNotifyEvent('chat',id)}catch(e){}
   if(m)m.textContent='';wcClose()}).catch(function(e){if(bt)bt.disabled=false;if(m)m.textContent=erm(e.message)})}
 function waWrongHref(desc,date){const to=snWa();if(!to)return '';const nm=(P&&(P.display_name||P.name))||'';const msg='السلام عليكم، أنا '+nm+'. في حاجة غلط في '+desc+' يوم '+(date||'')+':';return 'https://wa.me/'+to+'?text='+encodeURIComponent(msg)}
@@ -148,7 +150,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='183';
+const ASYNC_V='184';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
