@@ -63,6 +63,23 @@ jobs:
           "$APKSIGNER" verify --print-certs "$APK"
           "$APKSIGNER" verify "$APK"
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sufra-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  android-smoke:
+    needs: android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sufra-android-apk
+          path: apk
+
       - name: Install and open the APK on an Android 14 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -70,19 +87,14 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           script: |
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
-            adb shell am start -W -n com.sufra.app/.MainActivity | tee "$RUNNER_TEMP/start.log"
-            grep -q "Status: ok" "$RUNNER_TEMP/start.log"
+            timeout 180 adb install -r apk/app-release.apk
+            timeout 90 adb shell am start -W -n com.sufra.app/.MainActivity | tee start.log
+            grep -q "Status: ok" start.log
             sleep 8
-            adb shell pidof com.sufra.app
-            adb logcat -d -s Capacitor:V chromium:V | tail -30 || true
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sufra-android-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+            timeout 30 adb shell pidof com.sufra.app
+            timeout 30 adb logcat -d -s Capacitor:V chromium:V | tail -30 || true
 
   ios-ipa:
     runs-on: macos-15
