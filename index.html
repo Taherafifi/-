@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='211';
+window.PAGE_V='212';
 (function(){
- var CUR='sofra-v211';
+ var CUR='sofra-v212';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4068,7 +4068,7 @@ function vmore(){
 function vpriv(){
  const H=t=>`<h2 class="gh">${t}</h2>`;
  const L=t=>`<p style="margin:0 0 8px">${t}</p>`;
- return `<section class="sec"><div class="card"><h2>الخصوصية</h2><p class="mu" style="margin:0">باختصار: بيانات الميس بتاعتك، محفوظة في حساب الكتيبة وعلى التليفون، ومحدش بيشوفها غير اللي بيدخل بحساب الكتيبة.</p></div></section>
+ return `<section class="sec"><div class="card"><h2>الخصوصية</h2><p class="mu" style="margin:0">باختصار: بيانات الميس بتاعتك، محفوظة في حساب الكتيبة وعلى التليفون، ومحدش بيشوفها غير اللي بيدخل بحساب الكتيبة.</p><div style="margin-top:12px"><a class="g" style="display:inline-block;text-decoration:none;text-align:center;min-height:38px;line-height:38px;padding:0 14px" href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية الكاملة</a></div><div style="margin-top:10px"><button class="g" style="width:100%;color:var(--red)" onclick="delAccount()">حذف حسابي</button><p class="mu" style="margin:6px 0 0;font-size:12px">الحذف نهائي: بيشيل حسابك وبيانات دخولك. لو أنت مسؤول كتيبة فيها أعضاء، لازم تنقل المسؤولية أو تفصلهم الأول.</p></div></div></section>
  <section class="sec">${H('اللي بيتخزن')}<div class="card">
   ${L('سجلات الميس: الوجبات والمشتريات والمخزون والخزنة والدفاتر وقفل الشهور.')}
   ${L('أسماء الضباط وأرقام تليفوناتهم اللي بتتكتب في تاب الضباط.')}
@@ -5034,7 +5034,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=211"></script>
-<script src="./updater.js?v=211"></script>
+<script src="./app-sync.js?v=212"></script>
+<script src="./updater.js?v=212"></script>
 </body>
  </html>

@@ -67,6 +67,24 @@ catch(e){if(e.name=='AbortError')throw new TypeError('timeout');throw e}finally{
 async function tok(){let a=AU.get();if(!a)throw new Error('not_authenticated');if(!authOK(a)){LS.removeItem('mess_auth');throw new Error('session_expired')}if(Date.now()>a.exp-60000){a=pack(await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:a.refresh})}));AU.set(a)}return a.access}
 async function rawRetry(p,o,t){try{return await raw(p,o,t)}catch(e){const m=String((e&&e.message)||e);if(!NETRE.test(m))throw e;try{console.info('sofra: retry after '+m)}catch(x){}await new Promise(r=>setTimeout(r,800));return await raw(p,o,t)}}
 const rpc=async(n,b)=>raw('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(b||{})},await tok());
+/* حذف الحساب من جوه التطبيق (شرط آب ستور 5.1.1(v)) */
+async function delAccount(){
+ const t=prompt('اكتب كلمة «حذف» عشان نأكد حذف حسابك نهائيًا. الحذف مش بيرجع.');
+ if(String(t||'').trim()!=='حذف'){try{toast('ما اتحذفش')}catch(e){}return}
+ try{
+  await rpc('delete_my_account',{});
+  try{AU.set(null)}catch(e){}
+  try{LS.clear()}catch(e){}
+  try{sessionStorage.clear()}catch(e){}
+  location.reload();
+ }catch(e){
+  const m=String((e&&e.message)||e);
+  if(/owner_has_members/.test(m)){alert('أنت مسؤول كتيبة فيها أعضاء. انقل المسؤولية لحد تاني أو افصل الأعضاء، وبعدها احذف حسابك.');return}
+  alert(erm(m));
+ }
+}
+window.delAccount=delAccount;
+
 const sel=async q=>raw('/rest/v1/'+q,{},await tok());
 const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const normCode=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^A-Za-z0-9]/g,'').toUpperCase();
@@ -178,7 +196,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='211';
+const ASYNC_V='212';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
