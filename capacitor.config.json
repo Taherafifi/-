@@ -1,0 +1,12 @@
+{
+  "appId": "com.sufra.app",
+  "appName": "سُفرة",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
