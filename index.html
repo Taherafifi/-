@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='202';
+window.PAGE_V='203';
 (function(){
- var CUR='sofra-v202';
+ var CUR='sofra-v203';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1540,6 +1540,7 @@ function vst(){
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input id="bkfile" class="filein" type="file" accept=".json,application/json" onchange="bkRead(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bkfile').click()">اختار ملف نسخة</button><span id="bkfilelbl" class="mu">مفيش ملف مختار</span></div></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
+ ${typeof gapOpenCard=='function'?gapOpenCard():''}
  ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}<button class="g" onclick="go(23)">افتح سجل التعديلات</button></div>`;
 }
 const markBk=()=>{S.bkAt=Date.now();save()};
@@ -1650,14 +1651,39 @@ function delLeave(id){const l=S.leaves.find(x=>x.id==id);if(l)trashPush('leave',
 function refEat(){const d=$('md').value,t=$('mt').value,off=[];document.querySelectorAll('.ea').forEach(c=>{const o=S.officers.find(x=>x.id==c.value),lv=onLeave(c.value,d);c.checked=!lv&&patOf(o,t);if(lv)off.push(nm(c.value))});document.querySelectorAll('.ea').forEach(c=>{c.parentElement.querySelector('.leave-flag').hidden=!onLeave(c.value,d)});syncSwitches();calc();msg(off.length?'في إجازة وقت الوجبة دي: '+off.join('، '):'')}
 function addOff(){if(!vCheck([['names',vReq,'اكتب اسم ضابط واحد على الأقل']]))return;$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const q=l.split(/[,،|\t]/).map(x=>x.trim());S.officers.push({id:uid(),name:q[0],ph:q[1]||'',dep:$('nodep').checked?0:S.fee});logIt('إضافة ضابط '+q[0])});save();draw()}
 function delOff(id){if(S.meals.some(m=>m.gasCylinder&&m.eaters.includes(id)))return toast('الضابط مرتبط بوجبات استخدمت غاز في الفترة الحالية. راجع الوجبات قبل حذفه.');const o=S.officers.find(x=>x.id==id);if(o)trashPush('off','ضابط '+o.name,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});logIt('حذف الضابط '+nm(id));S.officers=S.officers.filter(o=>o.id!=id);S.meals.forEach(m=>m.eaters=m.eaters.filter(e=>e!=id));delete S.open[id];S.pays=S.pays.filter(p=>p.o!=id);save();draw()}
+function gapOpenCard(){
+ const g=(S.gaps||[]);
+ if(!g.length)return '';
+ return '<div class="card"><h2>فروق عدّ مش متفسّرة</h2><p class="mu">فروق ظهرت وقت قفل الشهر ومحدش اتسجل عليها سبب. مش محسوبة على حد ومش مدموجة في رصيد الخزنة — بتفضل ظاهرة هنا لحد ما تعتمدها بنفسك.</p>'
+  +g.map(function(x,i){return '<div class="li"><span>'+esc(fmtD(x.d))+'<br><span class="mu">'+(x.a>0?'زيادة في الخزنة':'عجز في الخزنة')+' — العدّ '+f(x.counted)+' والمفروض '+f(x.exp)+'</span></span><b class="'+(x.a>0?'ref':'pay')+'">'+f(Math.abs(x.a))+'</b><button class="g" style="min-height:32px;padding:0 10px;white-space:nowrap" onclick="clearGapOpen('+i+')">اعتمده</button></div>'}).join('')
+  +'</div>';
+}
+function clearGapOpen(i){
+ const g=(S.gaps||[])[i];if(!g)return;
+ if(!confirm('تعتمد فرق '+f(Math.abs(g.a))+' جنيه ('+(g.a>0?'زيادة في الخزنة':'عجز في الخزنة')+')؟ هيتسجل باسمك كمصروف مش من حد، وهيتشال من قايمة الفروق.'))return;
+ S.gapAdj=(S.gapAdj||[]);
+ S.gapAdj.push({d:g.d,a:g.a,at:Date.now(),by:S.inchg||'المسؤول',per:g.per,counted:g.counted,exp:g.exp});
+ S.gaps.splice(i,1);
+ logIt('اعتماد فرق عدّ '+f(Math.abs(g.a))+' جنيه — '+(g.a>0?'زيادة':'عجز'));
+ save();draw();
+}
 function closeMonth(){
+ const __exp0=(function(){try{return Math.round(recon().exp*100)/100}catch(e){return null}})();
  logIt('قفل الشهر وترحيل الأرصدة');
  {const d=monthData();S.months=(S.months||[]).filter(x=>x.n!=S.per);S.months.push({n:S.per,from:d.from,to:d.to,at:stamp(),by:S.inchg||'',d})}
  const A=acc(),c=(S.count!==''&&S.count!==undefined)?num(S.count):cash();A.rows.forEach(r=>S.open[r.o.id]=Math.round(r.bal*100)/100);S.odue=[];
  const MI=mInv();S.mst={};Object.keys(MI).forEach(k=>{const r=MI[k];if(r.rem>1e-9)S.mst[k]={src:r.src,item:r.item,unit:r.unit,q:r.rem,v:r.remV}});S.mrem={};
  S.meals.forEach(m=>(m.ings||[]).forEach(x=>{const T=x.s=='i'?S.usedI:S.used;T[x.n]=(T[x.n]||0)+(x.use!==undefined?x.use:x.q)}));
  S.arch=(S.arch||[]).concat(S.meals.map(m=>({...JSON.parse(JSON.stringify(m)),per:S.per})));S.cash0=Math.round(c*100)/100;S.ob=S.cash0;(S.deps||[]).forEach(r=>{if(r.cash)r.folded=1});S.count='';S.per++;S.perStart=todayStr();S.meals=[];S.pays=[];S.sent={};S.gas=0;S.misc=0;S.gasD='';S.miscD='';
- try{const r0=recon();S.ob=Math.round((S.ob+(S.cash0-r0.exp))*100)/100}catch(e){}
+ try{
+  const expAtClose=(__exp0===null?Math.round(recon().exp*100)/100:__exp0),dg=Math.round((S.cash0-expAtClose)*100)/100;
+  S.ob=Math.round(S.cash0*100)/100;
+  if(Math.abs(dg)>0.005){
+   S.gaps=S.gaps||[];
+   S.gaps.push({d:todayStr(),a:dg,at:Date.now(),by:S.inchg||'',per:S.per-1,counted:Math.round(S.cash0*100)/100,exp:expAtClose});
+   logIt('فرق عدّ مش متفسّر '+f(Math.abs(dg))+' جنيه — سايبينه فرق ظاهر مش مدموج في الرصيد');
+  }
+ }catch(e){}
 }
 function newMonth(){
  if(!NMC){NMC=true;draw();return}
@@ -4935,6 +4961,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=202"></script>
+<script src="./app-sync.js?v=203"></script>
 </body>
  </html>
