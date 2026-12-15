@@ -1,0 +1,147 @@
+name: Mobile builds (signed APK + unsigned ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ios-capacitor ]
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web assets into www/
+        run: node scripts/build-www.mjs
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync web assets and config into the Android project
+        run: npx cap sync android
+
+      - name: Show SDK levels the app is built against
+        run: cat android/variables.gradle
+
+      - name: Restore the release keystore from secrets
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/keys/sufra.jks"
+          keytool -list -keystore "$RUNNER_TEMP/keys/sufra.jks" -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep -i "PrivateKeyEntry"
+
+      - name: Build the signed release APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/keys/sufra.jks" -storepass "$KS_PASS" | awk '/PrivateKeyEntry/{print $1; exit}')
+          echo "key alias: $ALIAS"
+          cd android
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/keys/sufra.jks" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$ALIAS" \
+            -Pandroid.injected.signing.key.password="$KS_PASS"
+
+      - name: Verify the APK is signed, and with which certificate
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -la "$APK"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK"
+          "$APKSIGNER" verify "$APK"
+
+      - name: Install and open the APK on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb shell am start -W -n com.sufra.app/.MainActivity | tee "$RUNNER_TEMP/start.log"
+            grep -q "Status: ok" "$RUNNER_TEMP/start.log"
+            sleep 8
+            adb shell pidof com.sufra.app
+            adb logcat -d -s Capacitor:V chromium:V | tail -30 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sufra-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  ios-ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web assets into www/
+        run: node scripts/build-www.mjs
+
+      - name: Add iOS platform
+        run: npx cap add ios
+
+      - name: Sync web assets and config into the iOS project
+        run: npx cap sync ios
+
+      - name: Camera and photo permissions for receipt uploads
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'تصوير إيصالات الدفع والشكاوى'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'اختيار صورة الإيصال من الصور'" "$P" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'حفظ الكشوف والصور'" "$P" || true
+
+      - name: Build the app without code signing
+        run: |
+          cd ios/App
+          if [ -d Pods ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          echo "building with $TARGET"
+          xcodebuild $TARGET \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package the unsigned ipa
+        run: |
+          APP=$(find ios/App/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "app bundle: $APP"
+          test -n "$APP"
+          rm -rf Payload sufra-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry sufra-unsigned.ipa Payload
+          ls -la sufra-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sufra-unsigned-ipa
+          path: sufra-unsigned.ipa
+          if-no-files-found: error
