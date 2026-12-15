@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='204';
+window.PAGE_V='205';
 (function(){
- var CUR='sofra-v204';
+ var CUR='sofra-v205';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1690,9 +1690,15 @@ function offAsk(id){
   +'<button class="g" style="width:100%;margin-top:8px" onclick="offAskClose()">إلغاء</button></div>';
  document.body.appendChild(box);
 }
-function offRemove(id){
+async function offRemove(id){
  offAskClose();
  const st=offSettle(id);if(!st)return;
+ if(window.__rmUser){
+  try{await rpc('discharge_member',{p_user:window.__rmUser,p_name:st.o.name,p_fee_full:st.feeFull,p_prorated:st.prorated,p_paid:st.paidFee,p_bal:st.bal,p_cash:st.net,p_served:st.served,p_period:st.period})}
+  catch(e){window.__rmUser=null;return alert(erm(e.message))}
+  window.__rmUser=null;
+  try{loadInv2()}catch(e){}
+ }
  const o=st.o,who=o.name,d=todayStr(),net=st.net;
  if(Math.abs(st.owed)>0.005){S.pays=S.pays||[];S.pays.push({o:id,a:st.owed,d:d,at:Date.now(),note:'تسوية خروج '+who})}
  S.offGone=S.offGone||[];
@@ -5026,6 +5032,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=204"></script>
+<script src="./app-sync.js?v=205"></script>
 </body>
  </html>

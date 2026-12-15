@@ -39,7 +39,13 @@ function tsReset() { TS_TOKEN = ''; try { if (window.turnstile && TS_WID != null
 function tsNeed() { if (TURNSTILE_KEY && !TS_TOKEN) throw new Error('لازم تأكيد إنك مش روبوت الأول (المربع اللي تحت)، وبعدها اضغط الزرار تاني.'); }
 function tsBody(o) { if (TURNSTILE_KEY && TS_TOKEN) o.gotrue_meta_security = { captcha_token: TS_TOKEN }; return o; }
 const LS=localStorage,ER={code_invalid:'الكود غلط أو مستخدم قبل كده أو منتهي',already_member:'الحساب ده مسجّل في كتيبة بالفعل','Invalid login credentials':'الإيميل أو كلمة السر غلط','User already registered':'الإيميل ده مسجّل قبل كده، سجّل دخول',not_authenticated:'سجّل دخول الأول',session_expired:'الجلسة انتهت. سجّل الدخول تاني.',forbidden:'مش مسموح لك بالعملية دي',bad_proof:'الصورة مش مقبولة، جرّب صورة تانية',bad_amount:'المبلغ غلط',too_many_pending:'عندك ٥ طلبات منتظرة. استنى التأكيد أو الغي واحد',already_decided:'الطلب ده اتقرر فيه قبل كده',balance_unknown:'الأرصدة لسه ما اتحدّثتش. افتح الميس واحفظ أي تعديل وانتظر المزامنة وبعدين حاول تاني',muted:'مسؤول الميس كتّمك مؤقتًا',rate_limited:'بتبعت بسرعة، استنى شوية',too_late:'عدّى ١٥ دقيقة على الرسالة ومينفعش تتحذف','Email not confirmed':'لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك'};
-const erm=m=>/Load failed|Failed to fetch|NetworkError|network|timeout|offline/i.test(m)?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
+function ermAttached(m){
+ const p=String(m).split(':'),bn=p[1]||'كتيبة',mg=p[2]||'المسؤول',ph=(p[3]||'').trim();
+ const num=/^[0-9]{6,}$/.test(ph)?ph:'';
+ return 'انت لسه متسجل في كتيبة «'+bn+'». مش هينفع تدخل كتيبة تانية قبل ما المسؤول '+mg+' يعملك فصل. '
+  +(num?('رقمه <a href="tel:'+num+'" style="font-weight:700">'+num+'</a> — كلّمه واطلب منه الفصل، وبعدها ادخل بالكود الجديد.'):'كلّم مسؤول الكتيبة واطلب منه الفصل، وبعدها ادخل بالكود الجديد.');
+}
+const erm=m=>/^still_attached:/.test(String(m))?ermAttached(String(m)):/Load failed|Failed to fetch|NetworkError|network|timeout|offline/i.test(m)?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
 const AU={get:()=>{try{return JSON.parse(LS.getItem('mess_auth'))}catch(e){return null}},set:v=>LS.setItem('mess_auth',JSON.stringify(v))};
 function authOK(a){try{
  if(!a||typeof a!=='object')return false;
@@ -166,7 +172,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='204';
+const ASYNC_V='205';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -733,7 +739,16 @@ ${P.role=='owner'?`<button class="g" style="margin-top:8px" onclick="mkDep()">+ 
 async function mkInv(ref,n){n=n||((S.officers.find(x=>x.id==ref)||{}).name||'');try{await rpc('create_invite',{p_kind:'officer',p_officer_ref:ref,p_name:n});loadInv2()}catch(e){alert(erm(e.message))}}
 async function mkDep(){const n=prompt('اسم النائب:');if(!n)return;try{await rpc('create_invite',{p_kind:'deputy',p_officer_ref:null,p_name:n});loadInv2()}catch(e){alert(erm(e.message))}}
 async function delInv(c){try{await rpc('revoke_invite',{p_code:c});loadInv2()}catch(e){alert(erm(e.message))}}
-async function rmMem(u){if(!confirm('فصل الحساب ده من الكتيبة؟'))return;try{await rpc('remove_member',{p_user:u});loadInv2()}catch(e){alert(erm(e.message))}}
+async function rmMem(u){
+ let mem=null;
+ try{const r=await sel('members?select=user_id,officer_ref,display_name,role&user_id=eq.'+u);mem=r&&r[0]}catch(e){}
+ if(!mem)return alert('مش لاقي العضو ده.');
+ if(mem.role=='owner')return alert('صاحب الكتيبة مش بيتفصل.');
+ const off=mem.officer_ref?S.officers.find(function(x){return x.id==mem.officer_ref}):null;
+ if(off){window.__rmUser=u;window.__rmName=mem.display_name;offAsk(off.id);return}
+ if(!confirm('فصل '+mem.display_name+' من الكتيبة؟'))return;
+ try{await rpc('discharge_member',{p_user:u,p_name:mem.display_name,p_fee_full:0,p_prorated:0,p_paid:0,p_bal:0,p_cash:0,p_served:0,p_period:0});loadInv2()}catch(e){alert(erm(e.message))}
+}
 function loadInv2(){const o=document.getElementById('invbox');if(o)o.id='invbox_old',o.outerHTML='<div id="invbox"></div>';loadInv()}
 /* ===== الشات الجماعي ===== */
 let CH={open:false,msgs:[],mem:[],rc:[],lr:0,sig:''},cfab=null,cpan=null,ctm=null,fo=false;
