@@ -168,6 +168,17 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'اختيار صورة الإيصال من الصور'" "$P" || true
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'حفظ الكشوف والصور'" "$P" || true
 
+      - name: Register the taher.sofra URL scheme the sign-in redirect comes back on
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$P" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.sufra.app" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string taher.sofra" "$P"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$P"
+
       - name: Build the app without code signing
         run: |
           cd ios/App
@@ -214,6 +225,9 @@ jobs:
           test "$(stat -f%z "$APP/AppIcon60x60@2x.png")" -ne 4734 || { echo "icon is still the template placeholder"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")" = "1.4" || { echo "wrong CFBundleShortVersionString"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")" = "212" || { echo "wrong CFBundleVersion"; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" "$APP/Info.plist")" = "taher.sofra" || { echo "the taher.sofra URL scheme is not in the built app"; exit 1; }
+          echo "--- App plugin symbols in the binary (diagnostic) ---"
+          strings "$APP/App" | grep -i "appplugin" | sort -u | head -5 || echo "no appplugin symbol found"
 
       - uses: actions/upload-artifact@v4
         with:
