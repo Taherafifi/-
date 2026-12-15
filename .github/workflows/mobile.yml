@@ -194,7 +194,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
             MARKETING_VERSION=1.4 \
-            CURRENT_PROJECT_VERSION=212 \
+            CURRENT_PROJECT_VERSION=213 \
             build
 
       - name: Package the unsigned ipa
@@ -224,8 +224,11 @@ jobs:
           # the Capacitor template's placeholder icon compresses to exactly 4734 bytes at 120x120
           test "$(stat -f%z "$APP/AppIcon60x60@2x.png")" -ne 4734 || { echo "icon is still the template placeholder"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")" = "1.4" || { echo "wrong CFBundleShortVersionString"; exit 1; }
-          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")" = "212" || { echo "wrong CFBundleVersion"; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")" = "213" || { echo "wrong CFBundleVersion"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" "$APP/Info.plist")" = "taher.sofra" || { echo "the taher.sofra URL scheme is not in the built app"; exit 1; }
+          grep -q '"url": "https://sufra-mis.pages.dev"' "$APP/capacitor.config.json" || { echo "the webview is not pointed at the live site"; exit 1; }
+          grep -q '"errorPath": "offline.html"' "$APP/capacitor.config.json" || { echo "no offline fallback page configured"; exit 1; }
+          test -f "$APP/public/offline.html" || { echo "offline.html is not in the bundle"; exit 1; }
           echo "--- App plugin symbols in the binary (diagnostic) ---"
           strings "$APP/App" | grep -i "appplugin" | sort -u | head -5 || echo "no appplugin symbol found"
 
