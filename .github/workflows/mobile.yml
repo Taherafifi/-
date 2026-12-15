@@ -158,6 +158,9 @@ jobs:
       - name: Sync web assets and config into the iOS project
         run: npx cap sync ios
 
+      - name: Put the real app icon into the generated iOS project
+        run: node scripts/apply-ios-overlay.mjs
+
       - name: Camera and photo permissions for receipt uploads
         run: |
           P=ios/App/App/Info.plist
@@ -191,6 +194,20 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry sufra-unsigned.ipa Payload
           ls -la sufra-unsigned.ipa
+
+      - name: Verify the icon is inside the built app
+        run: |
+          APP=$(find ios/App/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "app bundle: $APP"
+          test -n "$APP"
+          for f in AppIcon60x60@2x.png AppIcon76x76@2x~ipad.png Assets.car; do
+            test -f "$APP/$f" || { echo "MISSING $f in the built app"; exit 1; }
+          done
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles" "$APP/Info.plist"
+          ls -la "$APP"/AppIcon*.png "$APP"/Assets.car
+          # the Capacitor template's placeholder icon compresses to exactly 4734 bytes at 120x120
+          test "$(stat -f%z "$APP/AppIcon60x60@2x.png")" -ne 4734 || { echo "icon is still the template placeholder"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
