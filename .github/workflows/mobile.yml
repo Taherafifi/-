@@ -33,6 +33,9 @@ jobs:
       - name: Sync web assets and config into the Android project
         run: npx cap sync android
 
+      - name: Add the APK updater plugin and stamp the app version
+        run: node scripts/apply-android-overlay.mjs
+
       - name: Show SDK levels the app is built against
         run: cat android/variables.gradle
 

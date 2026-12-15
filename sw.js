@@ -1,5 +1,5 @@
-const C='sofra-v205';
-const A=['./','./app-sync.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./logo-icon.png','./logo-wordmark-light.png','./logo-wordmark-dark.png'];
+const C='sofra-v206';
+const A=['./','./app-sync.js','./updater.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./logo-icon.png','./logo-wordmark-light.png','./logo-wordmark-dark.png'];
 const L=['./html2canvas.min.js','./jspdf.umd.min.js'];
 const HOME=new URL('./',self.location).href;
 
