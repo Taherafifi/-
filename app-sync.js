@@ -4,7 +4,7 @@ const SB='https://rooooavlrrlveuznoxul.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR
 /* ===== التحقق من إن اللي بيسجّل مش روبوت (Cloudflare Turnstile) ===== */
 /* حط المفتاح هنا وبس. لو فاضي، التحقق مش شغال والتسجيل بيكمل عادي. */
 const TURNSTILE_KEY = '0x4AAAAAAGto3E2owLjbp49J';
-let TS_WID = null, TS_TOKEN = '', TS_LOADING = null;
+let TS_WID = null, TS_TOKEN = '', TS_T = 0, TS_LOADING = null;
 function tsLoad() {
  if (window.turnstile) return Promise.resolve();
  if (TS_LOADING) return TS_LOADING;
@@ -28,15 +28,19 @@ function tsMount() {
   try {
    TS_WID = window.turnstile.render(box, {
     sitekey: TURNSTILE_KEY, language: 'ar', theme: 'auto',
-    callback: t => { TS_TOKEN = t; const b = document.getElementById('g_go'); if (b) b.disabled = false; },
-    'expired-callback': () => { TS_TOKEN = ''; },
-    'error-callback': () => { TS_TOKEN = ''; }
+    callback: t => { TS_TOKEN = t; TS_T = Date.now(); const b = document.getElementById('g_go'); if (b) b.disabled = false; },
+    'expired-callback': () => { TS_TOKEN = ''; TS_T = 0; tsReset(); },
+    'error-callback': () => { TS_TOKEN = ''; TS_T = 0; }
    });
   } catch (e) {}
  }).catch(() => {});
 }
-function tsReset() { TS_TOKEN = ''; try { if (window.turnstile && TS_WID != null) window.turnstile.reset(TS_WID); } catch (e) {} }
-function tsNeed() { if (TURNSTILE_KEY && !TS_TOKEN) throw new Error('لازم تأكيد إنك مش روبوت الأول (المربع اللي تحت)، وبعدها اضغط الزرار تاني.'); }
+function tsReset() { TS_TOKEN = ''; TS_T = 0; try { if (window.turnstile && TS_WID != null) window.turnstile.reset(TS_WID); } catch (e) {} }
+function tsNeed() {
+ if (!TURNSTILE_KEY) return;
+ if (!TS_TOKEN) throw new Error('لازم تأكيد إنك مش روبوت الأول (المربع اللي تحت)، وبعدها اضغط الزرار تاني.');
+ if (TS_T && Date.now() - TS_T > 240000) { tsReset(); throw new Error('تأكيد «مش روبوت» قعد كتير. اضغط المربع اللي تحت تاني، وبعدها اضغط الزرار.'); }
+}
 function tsBody(o) { if (TURNSTILE_KEY && TS_TOKEN) o.gotrue_meta_security = { captcha_token: TS_TOKEN }; return o; }
 const LS=localStorage,ER={code_invalid:'الكود غلط أو مستخدم قبل كده أو منتهي',already_member:'الحساب ده مسجّل في كتيبة بالفعل','Invalid login credentials':'الإيميل أو كلمة السر غلط','User already registered':'الإيميل ده مسجّل قبل كده، سجّل دخول',not_authenticated:'سجّل دخول الأول',session_expired:'الجلسة انتهت. سجّل الدخول تاني.',forbidden:'مش مسموح لك بالعملية دي',bad_proof:'الصورة مش مقبولة، جرّب صورة تانية',bad_amount:'المبلغ غلط',too_many_pending:'عندك ٥ طلبات منتظرة. استنى التأكيد أو الغي واحد',already_decided:'الطلب ده اتقرر فيه قبل كده',balance_unknown:'الأرصدة لسه ما اتحدّثتش. افتح الميس واحفظ أي تعديل وانتظر المزامنة وبعدين حاول تاني',muted:'مسؤول الميس كتّمك مؤقتًا',rate_limited:'بتبعت بسرعة، استنى شوية',too_late:'عدّى ١٥ دقيقة على الرسالة ومينفعش تتحذف','Email not confirmed':'لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك'};
 function ermAttached(m){
@@ -45,7 +49,8 @@ function ermAttached(m){
  return 'انت لسه متسجل في كتيبة «'+bn+'». مش هينفع تدخل كتيبة تانية قبل ما المسؤول '+mg+' يعملك فصل. '
   +(num?('رقمه <a href="tel:'+num+'" style="font-weight:700">'+num+'</a> — كلّمه واطلب منه الفصل، وبعدها ادخل بالكود الجديد.'):'كلّم مسؤول الكتيبة واطلب منه الفصل، وبعدها ادخل بالكود الجديد.');
 }
-const erm=m=>/^still_attached:/.test(String(m))?ermAttached(String(m)):/Load failed|Failed to fetch|NetworkError|network|timeout|offline/i.test(m)?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
+const NETRE=/^(timeout|offline)$|Load failed|Failed to fetch|NetworkError|Network request failed|ERR_NETWORK|The Internet connection appears to be offline/i;
+const erm=m=>/^still_attached:/.test(String(m))?ermAttached(String(m)):/captcha/i.test(String(m))?'تأكيد «مش روبوت» انتهت مدته أو اتستخدم قبل كده. اضغط المربع اللي تحت تاني، وبعدها اضغط الزرار.':NETRE.test(String(m))?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
 const AU={get:()=>{try{return JSON.parse(LS.getItem('mess_auth'))}catch(e){return null}},set:v=>LS.setItem('mess_auth',JSON.stringify(v))};
 function authOK(a){try{
  if(!a||typeof a!=='object')return false;
@@ -60,6 +65,7 @@ async function raw(p,o,t){const ac=new AbortController(),tm=setTimeout(()=>ac.ab
 try{const r=await fetch(SB+p,Object.assign({cache:'no-store',signal:ac.signal,headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(t||KEY)}},o||{}));const x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.msg||j.error_description||j.error))||'HTTP '+r.status);return j}
 catch(e){if(e.name=='AbortError')throw new TypeError('timeout');throw e}finally{clearTimeout(tm)}}
 async function tok(){let a=AU.get();if(!a)throw new Error('not_authenticated');if(!authOK(a)){LS.removeItem('mess_auth');throw new Error('session_expired')}if(Date.now()>a.exp-60000){a=pack(await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:a.refresh})}));AU.set(a)}return a.access}
+async function rawRetry(p,o,t){try{return await raw(p,o,t)}catch(e){const m=String((e&&e.message)||e);if(!NETRE.test(m))throw e;try{console.info('sofra: retry after '+m)}catch(x){}await new Promise(r=>setTimeout(r,800));return await raw(p,o,t)}}
 const rpc=async(n,b)=>raw('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(b||{})},await tok());
 const sel=async q=>raw('/rest/v1/'+q,{},await tok());
 const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -172,7 +178,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='208';
+const ASYNC_V='209';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -287,13 +293,13 @@ GCODE=cd;GSTEP=2;gateDraw();return}
 cd=GCODE}
 if(!AU.get()){const em=gv('g_em').trim(),pw=gv('g_pw');if(!em||!pw)throw new Error('اكتب الإيميل وكلمة السر');
 tsNeed();
-let j;if(GM=='in')j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))});
-else{try{j=await raw('/auth/v1/signup?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw,data:{batt_code:cd}}))})}catch(e){if(e.message!='User already registered'){if(/database error|battalion_code|unexpected_failure|Database error saving new user/i.test(e.message))throw new Error('الكود غلط');throw e}j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))})}
+let j;if(GM=='in')j=await rawRetry('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))});
+else{try{j=await rawRetry('/auth/v1/signup?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw,data:{batt_code:cd}}))})}catch(e){if(e.message!='User already registered'){if(/database error|battalion_code|unexpected_failure|Database error saving new user/i.test(e.message))throw new Error('الكود غلط');throw e}j=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(tsBody({email:em,password:pw}))})}
 if(!j.access_token){GM='in';gateDraw('تم إرسال رسالة تأكيد إلى '+em+'. افتحها واضغط الرابط (لو ما لقيتهاش بص في السبام/Junk)، وبعدها هتدخل التطبيق وتكتب الكود.');return}}
 AU.set(pack(j));LS.setItem('mess_last_em',em)}
 if(GM=='new'){const n=gv('g_bn').trim(),m=gv('g_nm').trim();if(!n||!m)throw new Error('اكتب اسم الكتيبة واسمك');await rpc('register_battalion',{p_code:cd,p_name:n,p_my_name:m})}
 else if(GM=='join')await rpc('join_with_code',{p_code:cd});
-await boot()}catch(e){tsReset();GM=AU.get()&&GM=='in'?'new':GM;gateDraw(erm(e.message))}}
+await boot()}catch(e){try{LS.setItem('mess_gateerr',JSON.stringify({t:Date.now(),m:String((e&&e.message)||e).slice(0,200),step:GM+':'+GSTEP}))}catch(x){}tsReset();GM=AU.get()&&GM=='in'?'new':GM;gateDraw(erm(e.message))}}
 async function boot(){if(LS.getItem('mess_locked')=='1'){if(AU.get()&&lockOn()){await bioGate();BIO_OK=true}LS.removeItem('mess_locked')}
 await hashLogin();await permGate();await bioBoot();let a=AU.get();if(a&&!authOK(a)){LS.removeItem('mess_auth');a=null;GM='in';gateDraw('الجلسة انتهت. سجّل الدخول تاني عشان تكمّل.');return}if(!a){GM='in';gateDraw(HERR);return}
 if(RECOV){recovDraw();return}

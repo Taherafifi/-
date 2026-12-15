@@ -1,6 +1,6 @@
 {
   "name": "sufra-ios",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Sufra web app wrapped for iOS with Capacitor (unsigned ipa build)",
   "scripts": {

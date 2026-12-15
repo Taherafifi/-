@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='208';
+window.PAGE_V='209';
 (function(){
- var CUR='sofra-v208';
+ var CUR='sofra-v209';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4141,6 +4141,8 @@ async function runDev(ms){
  await run('عمل PDF عربي',async()=>{const b=await withT(makePdfHtml('<h1>اختبار PDF</h1><p>كشف حساب الميس، ١٢٣ جنيه</p>'),ms*2);window.DEVPDF=b;return['ok','اتعمل ('+Math.round(b.size/1024)+' كيلوبايت). نزّله وافتحه وتأكد إن العربي ظاهر صح']});
  await run('مشاركة الملفات (واتساب)',async()=>{if(!navigator.canShare)return['warn','المتصفح مش بيدعم المشاركة المباشرة. هتعتمد على «تنزيل» وترفع الملف في واتساب'];const f1=new File(['x'],'t.pdf',{type:'application/pdf'});return navigator.canShare({files:[f1]})?['ok','مدعومة']:['warn','مش مدعومة للملفات']});
  await run('الشغل من غير نت (PWA)',async()=>{const sa=!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches),sw=!!navigator.serviceWorker;let reg=false;if(sw)try{reg=!!(await navigator.serviceWorker.getRegistration())}catch(e){}return[reg?'ok':'warn',(navigator.onLine?'فيه نت':'من غير نت')+'، '+(sw?(reg?'الخدمة مسجّلة':'الخدمة مش مسجّلة'):'غير مدعومة')+'، '+(sa?'شغال كتطبيق':'شغال في المتصفح')]});
+ await run('السيرفر (سُفرة)',async()=>{const t0=Date.now();try{const r=await withT(fetch(SB+'/auth/v1/health',{cache:'no-store',headers:{apikey:KEY}}),ms);const x=await r.text();return[r.status<500?'ok':'warn','رد في '+((Date.now()-t0)/1000).toFixed(1)+' ثانية، كود '+r.status+(x?' · '+String(x).slice(0,70):'')]}catch(e){return['bad','ماوصلناش للسيرفر: '+String((e&&e.message)||e)]}});
+ await run('آخر محاولة دخول',async()=>{let g=null;try{g=JSON.parse(LS.getItem('mess_gateerr'))}catch(e){}if(!g)return['ok','مفيش أخطاء مسجلة'];return['warn',new Date(g.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' · '+String(g.m).slice(0,140)+' · '+String(g.step||'')]});
  await run('الأرقام والتاريخ بالعربي',async()=>['ok',(1234.5).toLocaleString('ar-EG')+'، '+new Date().toLocaleDateString('ar-EG')]);
  }finally{window.DCR=false;draw()}
 }
@@ -5032,7 +5034,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=208"></script>
-<script src="./updater.js?v=208"></script>
+<script src="./app-sync.js?v=209"></script>
+<script src="./updater.js?v=209"></script>
 </body>
  </html>
