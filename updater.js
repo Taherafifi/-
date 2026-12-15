@@ -74,9 +74,7 @@ function check(){
  try{ac=new AbortController();to=setTimeout(function(){try{ac.abort()}catch(e){}},6000)}catch(e){ac=null}
  var p;
  try{
-  p=fetch(SB+'/rest/v1/rpc/app_latest',{method:'POST',cache:'no-store',signal:ac?ac.signal:undefined,
-   headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+KEY},
-   body:JSON.stringify({p_platform:'android'})});
+  p=fetch(SB+'/storage/v1/object/public/apk/latest.json?cb='+Date.now(),{method:'GET',cache:'no-store',signal:ac?ac.signal:undefined,headers:{apikey:KEY}});
  }catch(e){return}
  p.then(function(r){return r.ok?r.json():null}).then(function(j){
   if(to)clearTimeout(to);
