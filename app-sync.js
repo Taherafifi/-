@@ -196,7 +196,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='214';
+const ASYNC_V='215';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -1282,15 +1282,20 @@ function chatRcp(id){const me=AU.get().uid,o=CH.rc.filter(x=>x.user_id!=me),seen
 alert('شافها: '+(seen.join('، ')||'-')+'\n\nوصلت ومااتشافتش: '+(dl.join('، ')||'-')+'\n\nلسه ماوصلتش: '+(no.join('، ')||'-'))}
 setInterval(tyDraw,1000);
 /* ===== فتح بالبصمة / Face ID + رقم سري ===== */
-let BIO_OK=false,BIO_BUSY=false,BIO_T=0;
+let BIO_OK=false,BIO_BUSY=false,BIO_T=0,BIO_KIND='';
 const bioOn=()=>LS.getItem('mess_bio')=='1',pinOn=()=>!!LS.getItem('mess_pin'),lockOn=()=>bioOn()||pinOn();
 const bioB64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),bioUb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const pinNorm=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
-async function bioAvail(){try{const B=NPl().BiometricAuth;if(isNative()&&B){const r=await B.checkBiometry();return(r.isAvailable||r.deviceIsSecure)?'native':''}}catch(e){}
+/* البلجن مسجّل على البريدج باسم BiometricAuthNative، مش BiometricAuth */
+const BIO=()=>{const pl=NPl();return pl.BiometricAuthNative||pl.BiometricAuth||null};
+const bioName=()=>BIO_KIND=='face'?'Face ID':BIO_KIND=='touch'?'بصمة الإيد':'البصمة';
+async function bioAvail(){BIO_KIND='';
+try{const B=BIO();if(isNative()&&B){const r=await B.checkBiometry();if(r&&r.isAvailable){BIO_KIND=r.biometryType==2?'face':r.biometryType==1?'touch':'bio';return'native'}}}catch(e){}
 try{if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())return'web'}catch(e){}return''}
 async function webauthnEnroll(){const id=crypto.getRandomValues(new Uint8Array(16)),em=(AU.get()||{}).email||'user';const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Sofra'},user:{id,name:em,displayName:em},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});LS.setItem('mess_bio_cid',bioB64(c.rawId))}
 async function webauthnGet(){try{const cid=LS.getItem('mess_bio_cid');if(!cid)return true;await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:bioUb64(cid),transports:['internal']}],userVerification:'required',timeout:60000}});return true}catch(e){return false}}
-async function bioVerify(){const how=await bioAvail();if(how=='native'){try{await NPl().BiometricAuth.authenticate({reason:'افتح سُفرة',cancelTitle:'إلغاء',allowDeviceCredential:true,androidTitle:'سُفرة',androidSubtitle:'أكّد هويتك لفتح التطبيق'});return true}catch(e){return false}}
+async function bioVerify(){const how=await bioAvail();
+if(how=='native'){try{await BIO().authenticate({reason:'افتح سُفرة بـ '+bioName(),cancelTitle:'إلغاء',allowDeviceCredential:false,androidTitle:'سُفرة',androidSubtitle:'أكّد هويتك لفتح التطبيق'});return true}catch(e){return false}}
 if(how=='web')return webauthnGet();return true}
 async function pinHash(pin,saltB64){const salt=saltB64?bioUb64(saltB64):crypto.getRandomValues(new Uint8Array(16)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']),bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:60000,hash:'SHA-256'},k,256);return{s:bioB64(salt),h:bioB64(bits)}}
 async function pinCheck(pin){try{const o=JSON.parse(LS.getItem('mess_pin'));return(await pinHash(pin,o.s)).h==o.h}catch(e){return false}}
@@ -1301,18 +1306,37 @@ document.getElementById('pnb').onclick=async()=>{const a=pinNorm(document.getEle
 async function bioEnable(){const how=await bioAvail();
 if(!how){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent),sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 if(confirm((ios&&sa?'الآيفون مش بيسمح لتطبيقات الشاشة الرئيسية تستخدم Face ID أو البصمة.':'البصمة / Face ID مش متاحة للتطبيق ده على الجهاز.')+'\nتحب تقفل التطبيق برقم سري بدلها؟'))return pinSetup();return false}
-BIO_BUSY=true;try{if(how=='native')await NPl().BiometricAuth.authenticate({reason:'تفعيل الدخول بالبصمة',cancelTitle:'إلغاء',allowDeviceCredential:true});else await webauthnEnroll()}catch(e){BIO_BUSY=false;alert('ما اتفعّلش. جرّب تاني.');return false}
-BIO_BUSY=false;LS.setItem('mess_bio','1');BIO_OK=true;return true}
-async function bioOffer(){if(lockOn()||LS.getItem('mess_bio_asked'))return;LS.setItem('mess_bio_asked','1');const how=await bioAvail();
-if(how){if(confirm('تفتح سُفرة بالبصمة / Face ID من المرة الجاية؟'))bioEnable()}else if(confirm('تحب تقفل سُفرة برقم سري؟ (البصمة مش متاحة على الجهاز ده)'))pinSetup()}
-function bioGate(){return new Promise(res=>{if(document.getElementById('biolk'))return;const pin=!bioOn()&&pinOn(),o=document.createElement('div');o.id='biolk';o.style.cssText='position:fixed;inset:0;z-index:100010;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;direction:rtl;padding:24px;text-align:center';
-o.innerHTML='<div class="appicon"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg></div><h1>سُفرة</h1><p class="lgsub" id="bim">'+(pin?'اكتب الرقم السري':'افتح بالبصمة أو Face ID')+'</p>'+(pin?'<input id="pnl" class="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">':'')+'<button class="btn" id="bib">افتح</button><button class="btn plain" id="bio2">دخول بكلمة السر</button>';document.body.appendChild(o);
-let fails=0,until=0;const done=()=>{o.remove();res(true)},msg2=t=>{document.getElementById('bim').textContent=t};
+BIO_BUSY=true;try{if(how=='native')await BIO().authenticate({reason:'تفعيل الدخول بـ '+bioName(),cancelTitle:'إلغاء',allowDeviceCredential:false});else await webauthnEnroll()}catch(e){BIO_BUSY=false;return false}
+BIO_BUSY=false;LS.setItem('mess_bio','1');LS.setItem('mess_bio_asked','1');BIO_OK=true;return true}
+function bioOffer(){if(lockOn()||LS.getItem('mess_bio_asked')||!AU.get()||document.getElementById('bioof'))return;
+bioAvail().then(how=>{if(!how){return}
+const o=document.createElement('div');o.className='sheet-wrap';o.id='bioof';
+o.innerHTML=`<div class="sheet"><div class="sheet-h" style="border-bottom:0;border-radius:14px 14px 0 0">تفتح سُفرة بـ ${bioName()}؟</div>
+<div style="background:var(--card);padding:0 14px 14px;border-radius:0 0 14px 14px;color:var(--label2);font-size:14px;line-height:1.8">من المرة الجاية تدخل بلمسة واحدة، من غير ما تكتب كلمة السر كل مرة. تقدر تقفلها في أي وقت من حسابك.</div>
+<div class="sheet-list" style="border-radius:14px;margin:8px 0"><button id="bo1" class="on">فعّل ${bioName()}</button></div>
+<button class="sheet-cancel" id="bo2">مش دلوقتي</button></div>`;
+document.body.appendChild(o);
+const close=()=>{LS.setItem('mess_bio_asked','1');o.remove()};
+document.getElementById('bo2').onclick=close;
+document.getElementById('bo1').onclick=async()=>{o.remove();LS.setItem('mess_bio_asked','1');if(!(await bioEnable()))alert('ما اتفعّلش. جرّب تاني من حسابك.')};
+o.onclick=e=>{if(e.target==o)close()}})}
+function bioGate(){return new Promise(res=>{if(document.getElementById('biolk'))return;const pin=!bioOn()&&pinOn(),mark='logo-mark-cream.png';
+const o=document.createElement('div');o.id='biolk';
+o.style.cssText='position:fixed;inset:0;z-index:100010;background:#4A1420;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;direction:rtl;padding:28px;text-align:center';
+o.innerHTML='<img src="'+mark+'" alt="" style="width:92px;height:92px;display:block">'
++'<div style="color:#F7F3EC;font-size:27px;font-weight:800;letter-spacing:.5px;margin-bottom:2px">سُفرة</div>'
++'<p id="bim" style="margin:0 0 6px;color:#F7F3EC;opacity:.88;font-size:15px;line-height:1.7">'+(pin?'اكتب الرقم السري':'افتح بـ '+bioName())+'</p>'
++(pin?'<input id="pnl" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="width:190px;text-align:center;font-size:22px;letter-spacing:8px;padding:12px;border-radius:14px;border:0;background:#F7F3EC;color:#4A1420">':'')
++'<button id="bib" style="margin-top:6px;font:inherit;font-weight:700;font-size:16px;color:#4A1420;background:#F7F3EC;border:0;border-radius:14px;padding:13px 30px;min-width:200px">'+(pin?'افتح':'افتح بـ '+bioName())+'</button>'
++'<button id="bio2" style="background:none;border:0;color:#F7F3EC;opacity:.72;font:inherit;font-size:14px;padding:10px">دخول بكلمة السر</button>';
+document.body.appendChild(o);
+let fails=0,until=0;const done=()=>{o.remove();res(true)},msg2=t=>{const e=document.getElementById('bim');if(e)e.textContent=t};
 const run=async()=>{if(pin){const n=Date.now();if(n<until){msg2('استنى '+Math.ceil((until-n)/1000)+' ثانية');return}const inp=document.getElementById('pnl');if(await pinCheck(pinNorm(inp.value)))return done();fails++;inp.value='';if(fails>=5){until=Date.now()+30000;fails=0;msg2('محاولات كتير. استنى ٣٠ ثانية')}else msg2('الرقم غلط ('+fails+'/5)');return}
-BIO_BUSY=true;const ok=await bioVerify();BIO_BUSY=false;if(ok)done();else msg2('ما اتأكدتش. جرّب تاني.')};
-document.getElementById('bib').onclick=run;document.getElementById('bio2').onclick=()=>{if(confirm('ده هيخرجك من الحساب بالكامل، وهتحتاج تكتب الإيميل وكلمة السر تاني. تكمل؟'))doLogout(1)};
-if(pin){const i=document.getElementById('pnl');i.onkeydown=e=>{if(e.key=='Enter')run()};i.focus()}else setTimeout(run,300)})}
-async function bioBoot(){if(!lockOn()||BIO_OK||!AU.get())return;await bioGate();BIO_OK=true}
+if(BIO_BUSY)return;BIO_BUSY=true;const ok=await bioVerify();BIO_BUSY=false;if(ok)done();else msg2('ما اتأكدتش. جرّب تاني.')};
+document.getElementById('bib').onclick=run;
+document.getElementById('bio2').onclick=()=>{if(confirm('ده هيخرجك من الحساب بالكامل، وهتحتاج تكتب الإيميل وكلمة السر تاني. تكمل؟'))doLogout(1)};
+if(pin){const i=document.getElementById('pnl');i.onkeydown=e=>{if(e.key=='Enter')run()};i.focus()}else setTimeout(run,350)})}
+async function bioBoot(){if(!lockOn()||BIO_OK||!AU.get())return;await bioAvail();await bioGate();BIO_OK=true}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')BIO_T=Date.now();else if(lockOn()&&BIO_OK&&!BIO_BUSY&&BIO_T&&Date.now()-BIO_T>60000&&!document.getElementById('biolk')){BIO_OK=false;bioGate().then(()=>{BIO_OK=true})}});
 function acctMenu(){const a=AU.get()||{},o=document.createElement('div');o.className='sheet-wrap';
 o.innerHTML=`<div class="sheet"><div class="sheet-h">الحساب<br><b style="color:var(--label);font-size:15px">${esc(a.email||'')}</b>${(P&&P.battalions&&P.battalions.name)?'<br>'+esc(P.battalions.name):''}</div>
