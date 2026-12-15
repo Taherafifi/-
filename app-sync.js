@@ -156,7 +156,7 @@ function wcSend(via){const rows=wcRows(),el=document.getElementById('wcLine'),t=
   try{window.open('https://wa.me/'+to+'?text='+encodeURIComponent(msg),'_blank')}catch(e){}
   if(m)m.textContent='';wcClose();return}
  const bt=document.getElementById('wcGoChat');if(bt)bt.disabled=true;
- rpc('send_message',{p_body:msg}).then(function(id){try{pushNotifyEvent('chat',id)}catch(e){}
+ rpc('send_message',{p_body:msg,p_kind:'complaint'}).then(function(id){try{pushNotifyEvent('chat',id)}catch(e){}
   try{if(P&&P.role=='officer'){OCMPMSGS=null;oCmpLoad(1)}}catch(e){}
   if(m)m.textContent='';wcClose()}).catch(function(e){if(bt)bt.disabled=false;if(m)m.textContent=erm(e.message)})}
 function waWrongHref(desc,date){const to=snWa();if(!to)return '';const nm=(P&&(P.display_name||P.name))||'';const msg='السلام عليكم، أنا '+nm+'. في حاجة غلط في '+desc+' يوم '+(date||'')+':';return 'https://wa.me/'+to+'?text='+encodeURIComponent(msg)}
@@ -166,7 +166,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='203';
+const ASYNC_V='204';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}

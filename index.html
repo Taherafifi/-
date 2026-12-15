@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='203';
+window.PAGE_V='204';
 (function(){
- var CUR='sofra-v203';
+ var CUR='sofra-v204';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1327,7 +1327,7 @@ const depRows=id=>(S.deps||[]).filter(x=>x.o==id);
 const depSum=(id,cashOnly,unfolded)=>{const t=depRows(id).reduce((a,r)=>a+((!cashOnly||r.cash)&&(!unfolded||!r.folded)?(num(r.a)||0):0),0);return Math.round(t*100)/100};
 function depCash(o){return Math.min(dep(o),depSum(o.id,true,false))}
 const depFold=o=>Math.min(dep(o),depSum(o.id,true,true));
-const depCashT=()=>S.officers.reduce((a,o)=>a+depFold(o),0);
+const depCashT=()=>S.officers.reduce((a,o)=>a+depFold(o),0)+(S.offGone||[]).reduce((a,x)=>a+(+x.dep||0),0);
 const depDueT=()=>S.officers.reduce((a,o)=>a+Math.max(0,dep(o)-depCash(o)),0);
 function ensureDeps(){if(!Array.isArray(S.deps))S.deps=[];
  S.officers.forEach(o=>{const d=dep(o);if(d<=0.005)return;
@@ -1341,7 +1341,7 @@ function setDepCash(id,cash){ensureDeps();const o=S.officers.find(x=>x.id==id);i
 const depT=()=>S.officers.reduce((a,o)=>a+dep(o),0);
 const odueOf=id=>(S.odue||[]).filter(x=>x.o==id).reduce((a,x)=>a+x.a,0);
 function acc(){
- const N=S.officers.length,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0),TI=S.gas+miscT()+wasteDist(),por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?TI/por:0,sub1=N?subT/N:0;
+ const N=S.officers.length+(S.offGone||[]).filter(x=>x.per==S.per).length,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0),TI=S.gas+miscT()+wasteDist(),por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?TI/por:0,sub1=N?subT/N:0;
  return {N,subT,TI,por,rate,share:sub1,rows:S.officers.map(o=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
   const nc=cnt*rate+gas,sh=sub1+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,nc,sh,op,paid,tot,bal:tot-paid}})};
 }
@@ -1541,6 +1541,7 @@ function vst(){
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
  ${typeof gapOpenCard=='function'?gapOpenCard():''}
+ ${typeof offGoneCard=='function'?offGoneCard():''}
  ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}<button class="g" onclick="go(23)">افتح سجل التعديلات</button></div>`;
 }
 const markBk=()=>{S.bkAt=Date.now();save()};
@@ -1650,7 +1651,71 @@ function addLeave(){const o=$('lo').value,a=$('lf').value,b=$('lt').value;if(!o|
 function delLeave(id){const l=S.leaves.find(x=>x.id==id);if(l)trashPush('leave','إجازة '+nm(l.o),l);S.leaves=S.leaves.filter(x=>x.id!=id);logIt('حذف إجازة '+(l?nm(l.o):''));save();draw()}
 function refEat(){const d=$('md').value,t=$('mt').value,off=[];document.querySelectorAll('.ea').forEach(c=>{const o=S.officers.find(x=>x.id==c.value),lv=onLeave(c.value,d);c.checked=!lv&&patOf(o,t);if(lv)off.push(nm(c.value))});document.querySelectorAll('.ea').forEach(c=>{c.parentElement.querySelector('.leave-flag').hidden=!onLeave(c.value,d)});syncSwitches();calc();msg(off.length?'في إجازة وقت الوجبة دي: '+off.join('، '):'')}
 function addOff(){if(!vCheck([['names',vReq,'اكتب اسم ضابط واحد على الأقل']]))return;$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const q=l.split(/[,،|\t]/).map(x=>x.trim());S.officers.push({id:uid(),name:q[0],ph:q[1]||'',dep:$('nodep').checked?0:S.fee});logIt('إضافة ضابط '+q[0])});save();draw()}
-function delOff(id){if(S.meals.some(m=>m.gasCylinder&&m.eaters.includes(id)))return toast('الضابط مرتبط بوجبات استخدمت غاز في الفترة الحالية. راجع الوجبات قبل حذفه.');const o=S.officers.find(x=>x.id==id);if(o)trashPush('off','ضابط '+o.name,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});logIt('حذف الضابط '+nm(id));S.officers=S.officers.filter(o=>o.id!=id);S.meals.forEach(m=>m.eaters=m.eaters.filter(e=>e!=id));delete S.open[id];S.pays=S.pays.filter(p=>p.o!=id);save();draw()}
+function offBal(id){try{const r=acc().rows.find(x=>x.o.id==id);return r?Math.round(r.bal*100)/100:0}catch(e){return 0}}
+function departedOwe(){return (S.offGone||[]).reduce(function(a,x){return a+(x.how=='debt'?Math.round((+x.a||0)*100)/100:0)},0)}
+function offAskClose(){const b=document.getElementById('offsheet');if(b)b.remove()}
+function offDays(){
+ const now=new Date();now.setHours(0,0,0,0);
+ let p0=S.perStart?new Date(S.perStart+'T00:00:00'):null;
+ if(!p0||isNaN(p0))p0=new Date(now.getFullYear(),now.getMonth(),1);
+ const end=new Date(p0.getFullYear(),p0.getMonth()+1,p0.getDate()-1);
+ const d1=Math.round((now-p0)/864e5)+1,d2=Math.round((end-p0)/864e5)+1;
+ return {served:Math.max(1,Math.min(d1,d2)),period:Math.max(1,d2)};
+}
+function offSettle(id){
+ const o=S.officers.find(x=>x.id==id);if(!o)return null;
+ const dd=offDays(),feeFull=reqOf(o);
+ const prorated=Math.round(feeFull*dd.served/dd.period*100)/100;
+ const paidFee=Math.round(depCash(o)*100)/100;
+ const bal=offBal(id);
+ const owed=Math.round((prorated+bal)*100)/100,net=Math.round((owed-paidFee)*100)/100;
+ return {o:o,served:dd.served,period:dd.period,feeFull:feeFull,prorated:prorated,paidFee:paidFee,bal:bal,owed:owed,net:net,feeDiff:Math.round((paidFee-prorated)*100)/100};
+}
+function offAsk(id){
+ const st=offSettle(id);if(!st)return;
+ offAskClose();
+ const pay=st.net>0;
+ const box=document.createElement('div');box.id='offsheet';
+ box.style.cssText='position:fixed;inset:0;z-index:100003;background:rgba(31,20,24,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+ box.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
+  +'<h2 style="margin:0 0 6px;font-size:17px">تسوية خروج '+esc(st.o.name)+'</h2>'
+  +'<p class="mu" style="margin:0 0 10px">أساسي الميس بيتحسب على الأيام اللي خدمها، وحساب أكله وكل حاجة تانية في نفس التسوية. مش بيتفصل غير بعد ما التسوية تخلص.</p>'
+  +'<div class="li"><span>أساسي الميس للشهر</span><b>'+f(st.feeFull)+'</b></div>'
+  +'<div class="li"><span>خدم <b>'+st.served+'</b> من <b>'+st.period+'</b> يوم</span><b>'+f(st.prorated)+'</b></div>'
+  +'<div class="li"><span>دفع من أساسي الميس</span><b>'+f(st.paidFee)+'</b></div>'
+  +'<div class="li"><span>حساب أكله ونثرياته وكل الباقي</span><b class="'+(st.bal>0?'pay':'ref')+'">'+f(Math.abs(st.bal))+' '+(st.bal>0?'عليه':'ليه')+'</b></div>'
+  +'<div class="li"><span>الفارق في أساسي الميس</span><b class="'+(st.feeDiff>0?'ref':'pay')+'">'+f(Math.abs(st.feeDiff))+' '+(st.feeDiff>0?'ليه':'عليه')+'</b></div>'
+  +'<div class="li" style="border-top:1px solid var(--line)"><span><b>'+(pay?'هيدفع كاش دلوقتي':'هياخد كاش دلوقتي')+'</b></span><b class="'+(pay?'pay':'ref')+'">'+f(Math.abs(st.net))+'</b></div>'
+  +'<button class="b" style="width:100%;margin-top:10px" onclick="offRemove(\''+id+'\')">'+(pay?'اتقبضت الفلوس واتفصل':'اتدفعتله الفلوس واتفصل')+'</button>'
+  +'<button class="g" style="width:100%;margin-top:8px" onclick="offAskClose()">إلغاء</button></div>';
+ document.body.appendChild(box);
+}
+function offRemove(id){
+ offAskClose();
+ const st=offSettle(id);if(!st)return;
+ const o=st.o,who=o.name,d=todayStr(),net=st.net;
+ if(Math.abs(st.owed)>0.005){S.pays=S.pays||[];S.pays.push({o:id,a:st.owed,d:d,at:Date.now(),note:'تسوية خروج '+who})}
+ S.offGone=S.offGone||[];
+ S.offGone.push({id:id,name:who,a:net,how:'settled',d:d,at:Date.now(),by:S.inchg||'المسؤول',per:S.per,
+  feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:0});
+ trashPush('off','ضابط '+who,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
+ logIt('تسوية خروج '+who+': خدم '+st.served+'/'+st.period+' يوم — أساسي الميس '+f(st.prorated)+' من '+f(st.feeFull)+'، دفع '+f(st.paidFee)+'، حسابه '+f(st.bal)+' → '+(net>0?'دفع '+f(net):'خد '+f(-net))+' واتفصل');
+ S.officers=S.officers.filter(x=>x.id!=id);
+ /* وجباته ونصيبه بيفضلوا زي ما هما — مش بنوزّعهم على الباقيين، عشان فلوسه تفضل باسمه */
+ delete S.open[id];
+ save();draw();
+}
+function delOff(id){
+ if(S.meals.some(m=>m.gasCylinder&&m.eaters.includes(id)))return toast('الضابط مرتبط بوجبات استخدمت غاز في الفترة الحالية. راجع الوجبات قبل حذفه.');
+ const o=S.officers.find(x=>x.id==id);if(!o)return;
+ offAsk(id);
+}
+function offGoneCard(){
+ const g=(S.offGone||[]);if(!g.length)return '';
+ return '<div class="card"><h2>ضباط مشيوا</h2><p class="mu">كل واحد مشي وله أو عليه فلوس، متسجل هنا باسمه: يا اتسدد قبل ما يمشي، يا اتحوّل على الميس مديونية باسمه. مش بيختفي معاه.</p>'
+  +g.map(function(x){return '<div class="li"><span>'+esc(x.name)+'<br><span class="mu">'+esc(fmtD(x.d))+' · '+'أساسي الميس '+f(x.prorated||0)+' من '+f(x.feeFull||0)+' ('+(x.served||0)+'/'+(x.period||0)+' يوم) · دفع '+f(x.paidFee||0)+' · حسابه '+f(Math.abs(x.bal||0))+' → '+(x.a>0?'دفع '+f(x.a):'خد '+f(Math.abs(x.a)))+' · سجّلها '+esc(x.by||'المسؤول')+'</span></span><b class="'+(x.a>0?'pay':'ref')+'">'+f(Math.abs(x.a))+'</b></div>'}).join('')
+  +'</div>';
+}
 function gapOpenCard(){
  const g=(S.gaps||[]);
  if(!g.length)return '';
@@ -2176,9 +2241,9 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;con
 /* ---------- التقفيل ---------- */
 function recon(){
  const A=acc(),K=stock(),D=debts();
- const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id),0),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),exp=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()+mvIn()-mvOut(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
- return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
+ const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id),0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()+mvIn()-mvOut(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
 function commitCashCount(raw){
  const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
@@ -3860,7 +3925,7 @@ function closeDay(cntRaw){
  if(cnt!==null)S.count=cnt;
  const sd2=closingSides();
  const rec={d:d,at:Date.now(),inn:m.inn,out:m.out,net:m.net,cash:rd(cs),gap:rd(sd2.gap),n:m.rows.length,
-  cnt:cnt,exp:exp,dg:dg,by:who,sgs:(SGS||null)};
+  cnt:cnt,exp:exp,dg:dg,by:who,sgs:(SGS||null),sys:rd(recon().sys||0)};
  const i=S.days.findIndex(x=>x.d===d);
  if(i>=0)S.days[i]=rec;else S.days.unshift(rec);
  if(S.days.length>120)S.days=S.days.slice(0,120);
@@ -4961,6 +5026,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=203"></script>
+<script src="./app-sync.js?v=204"></script>
 </body>
  </html>
