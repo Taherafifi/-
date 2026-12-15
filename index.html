@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='196';
+window.PAGE_V='197';
 (function(){
- var CUR='sofra-v196';
+ var CUR='sofra-v197';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1066,7 +1066,11 @@ function draw0(){
  if(window.PHV||document.querySelector('img[data-ph]'))loadThumbs();
  enhanceUI();try{chipsGuard()}catch(e){}
  if(attOpen&&$('att-sheet'))showCompact('att-sheet',document.querySelector('[onclick*="att-sheet"]'));
- if(keepV===view&&Math.abs(window.scrollY-keepY)>1){try{window.scrollTo(0,keepY)}catch(e){}}
+ if(keepV===view&&Math.abs(window.scrollY-keepY)>1){
+  try{window.scrollTo(0,keepY)}catch(e){}
+  try{requestAnimationFrame(function(){if(view===keepV)window.scrollTo(0,keepY)})}catch(e){}
+  setTimeout(function(){try{if(view===keepV&&Math.abs(window.scrollY-keepY)>1)window.scrollTo(0,keepY)}catch(e){}},150);
+ }
 }
 [0,400,1200,3000,6000].forEach(ms=>setTimeout(()=>{try{chipsGuard()}catch(e){}},ms));
 /* ---------- حسابات مشتركة ---------- */
@@ -1355,9 +1359,7 @@ function cmpSet(ref,patch){
  if(patch.st&&patch.st!=='open')window.CMPO=null;
  logIt('شكوى '+ref+': '+CMPST[c.st]+(c.note?' — '+c.note.slice(0,60):''));
  /* بنحافظ على مكان السطر على الشاشة بعد إعادة الرسم */
- const el0=document.getElementById('cmp-'+ref),t0=el0?el0.getBoundingClientRect().top:null;
- save();draw();
- if(t0!==null){const el1=document.getElementById('cmp-'+ref);if(el1){const dy=el1.getBoundingClientRect().top-t0;if(Math.abs(dy)>0.5)window.scrollBy(0,dy)}}
+ save();cmpPaint();
  /* الحالة بتتكتب في الشات كرد على الشكوى، فالضابط يشوفها على طول من غير ما يستنى نشر */
  if(patch.st){try{
   const row=cmpParse().find(function(x){return x.ref==ref});
@@ -1406,9 +1408,38 @@ async function cmpLoad(){
  if(window.CMPLOADING)return;window.CMPLOADING=1;
  try{const r=await sel('messages?select=id,user_id,sender_name,body,created_at,deleted_at,reply_to&order=id.asc&limit=800');window.CMPMSGS=r||[];window.CMPERR=''}
  catch(e){window.CMPERR=(e&&e.message)||'مش قادر أجيب الشات';if(!window.CMPMSGS)window.CMPMSGS=null}
- window.CMPLOADING=0;try{draw()}catch(e){}
+ window.CMPLOADING=0;try{cmpPaint()}catch(e){}
 }
 const cmpWhen=x=>{if(!x)return '';const d=new Date(x);if(isNaN(d))return String(x);return fmtD(d)+' · '+fmtT(d)};
+/* بنعيد رسم كارت الشكاوى لوحده — مش التبويب كله — عشان الصفحة ما تنطش */
+function cmpPaint(){
+ const c=document.getElementById('cmpcard');if(!c)return;
+ const y=window.scrollY;
+ const h0=Math.round(c.getBoundingClientRect().height);
+ const cur=window.CMPO?document.getElementById('cmp-'+window.CMPO):null;
+ const top0=cur?cur.getBoundingClientRect().top:null;
+ const cTop0=c.getBoundingClientRect().top;
+ const tmp=document.createElement('div');tmp.innerHTML=cmpCard();
+ const fresh=tmp.firstElementChild;if(!fresh)return;
+ c.replaceWith(fresh);
+ /* لو الكارت قصّر (فلتر فاضي أو سطر اتقفل) بنحط فراغ تحته بنفس الفرق، فطول الصفحة ما يتغيّرش وما فيش زقّة لفوق */
+ const h1=Math.round(fresh.getBoundingClientRect().height);
+ const d=h0-h1;
+ let sp=document.getElementById('cmpspacer');
+ if(d>1){
+  if(!sp){sp=document.createElement('div');sp.id='cmpspacer';sp.style.cssText='pointer-events:none'}
+  sp.style.height=d+'px';fresh.after(sp);
+ }else if(sp){sp.remove()}
+ if(top0!==null){
+  const n2=document.getElementById('cmp-'+window.CMPO);
+  if(n2){const dy=n2.getBoundingClientRect().top-top0;if(Math.abs(dy)>0.5)window.scrollBy(0,dy);return}
+ }
+ const c2=document.getElementById('cmpcard');
+ if(c2){const dy=c2.getBoundingClientRect().top-cTop0;if(Math.abs(dy)>0.5)window.scrollBy(0,dy);return}
+ try{window.scrollTo(0,y)}catch(e){}
+}
+function cmpFilter(k){window.CMPF=k;cmpPaint()}
+function cmpRefresh(){window.CMPMSGS=null;window.CMPERR='';cmpLoad()}
 function cmpOpen(ref){
  /* بنفتح السطر في مكانه: مفيش إعادة رسم للصفحة، والسطر بيفضل تحت الصباع بالظبط */
  const row=document.getElementById('cmp-'+ref);if(!row)return;
@@ -1425,12 +1456,12 @@ function cmpCard(){
  const rows=cmpParse(),F=window.CMPF||'all';
  const shown=F=='all'?rows:rows.filter(r=>r.st==F);
  const nOpen=rows.filter(r=>r.st=='open').length;
- const btn=(k,l)=>`<button class="g${F==k?' pick':''}" style="font-size:11.5px;min-height:28px;padding:0 7px" onclick="window.CMPF='${k}';draw()">${l}</button>`;
+ const btn=(k,l)=>`<button class="g${F==k?' pick':''}" style="font-size:11.5px;min-height:28px;padding:0 7px" onclick="cmpFilter('${k}')">${l}</button>`;
  const brief=r=>{const w=String(r.what||'');const m=/^وجبة\s*(.*)$/.exec(w);if(m&&m[1])return m[1];if(/^الحساب/.test(w))return 'الحساب';return w};
  const tkind=r=>/^شكوى/.test(r.kind)?'شكوى':'اعتراض';
- return `<div class="card"><h2>سجل الشكاوى والاعتراضات</h2>
+ return `<div class="card" id="cmpcard"><h2>سجل الشكاوى والاعتراضات</h2>
  <p class="mu">كل حاجة الضابط بعتها من «في حاجة غلط؟». دوس على السطر يفتح تفاصيله. الأقدم الأول.</p>
- <div class="sb" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rows.length?`<b class="${nOpen?'pay':'ref'}">${rows.length} شكوى · ${nOpen} مفتوحة</b>`:(window.CMPERR?'<b class="pay">مش قادر أجيب الشات دلوقتي</b>':(window.CMPMSGS?'<b class="ref">مفيش شكاوى لسه</b>':'<b class="mu">بجيب الشكاوى…</b>'))}${window.CMPERR?'<br><span class="mu">'+esc(window.CMPERR)+'</span>':''}<button class="g" style="margin-inline-start:auto;font-size:11.5px;min-height:28px;padding:0 7px" onclick="window.CMPMSGS=null;cmpLoad()">تحديث</button></div>
+ <div class="sb" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${rows.length?`<b class="${nOpen?'pay':'ref'}">${rows.length} شكوى · ${nOpen} مفتوحة</b>`:(window.CMPERR?'<b class="pay">مش قادر أجيب الشات دلوقتي</b>':(window.CMPMSGS?'<b class="ref">مفيش شكاوى لسه</b>':'<b class="mu">بجيب الشكاوى…</b>'))}${window.CMPERR?'<br><span class="mu">'+esc(window.CMPERR)+'</span>':''}<button class="g" style="margin-inline-start:auto;font-size:11.5px;min-height:28px;padding:0 7px" onclick="cmpRefresh()">تحديث</button></div>
  <div class="lr" style="flex-wrap:wrap;gap:6px;padding-top:8px">${btn('all','الكل')}${btn('open','مفتوحة')}${btn('done','اتحلت')}${btn('rej','اترفضت')}${btn('closed','مقفولة')}</div>
  ${shown.length?shown.map(r=>{const ex=window.CMPO===r.ref,isOpen=r.st=='open';
   const mb=r.meal?` · مرجع الوجبة: <b>${esc(r.meal)}</b> <button class="g" style="font-size:11px;min-height:26px;padding:0 8px" onclick="${jsq('openMeal('+JSON.stringify(r.meal)+')')}">افتح الوجبة</button>`:'';
@@ -4902,6 +4933,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=196"></script>
+<script src="./app-sync.js?v=197"></script>
 </body>
  </html>
