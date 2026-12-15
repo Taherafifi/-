@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='200';
+window.PAGE_V='201';
 (function(){
- var CUR='sofra-v200';
+ var CUR='sofra-v201';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4935,6 +4935,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=200"></script>
+<script src="./app-sync.js?v=201"></script>
 </body>
  </html>
