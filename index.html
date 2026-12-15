@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='197';
+window.PAGE_V='198';
 (function(){
- var CUR='sofra-v197';
+ var CUR='sofra-v198';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1354,6 +1354,8 @@ function cmpSet(ref,patch){
  Object.assign(c,patch);
  if(patch.st&&patch.st!=='open'&&!c.closedAt)c.closedAt=Date.now();
  if(patch.st==='open')c.closedAt=0;
+ /* بنسجّل اسم الضابط مع القرار، عشان يوصل له حتى لو الشات مش محمّل */
+ try{const rr=cmpParse().find(function(x){return x.ref==ref});if(rr&&rr.off)c.off=rr.off}catch(e){}
  S.cmp[ref]=c;
  /* اللي بيتقفل بيرجع سطر صغير مطفي — مش يفضل مفتوح */
  if(patch.st&&patch.st!=='open')window.CMPO=null;
@@ -4933,6 +4935,6 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=197"></script>
+<script src="./app-sync.js?v=198"></script>
 </body>
  </html>
