@@ -182,6 +182,8 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
+            MARKETING_VERSION=1.4 \
+            CURRENT_PROJECT_VERSION=212 \
             build
 
       - name: Package the unsigned ipa
@@ -189,11 +191,13 @@ jobs:
           APP=$(find ios/App/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
           echo "app bundle: $APP"
           test -n "$APP"
-          rm -rf Payload sufra-unsigned.ipa
+          rm -rf Payload sufra-unsigned-1.4.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry sufra-unsigned.ipa Payload
-          ls -la sufra-unsigned.ipa
+          zip -qry sufra-unsigned-1.4.ipa Payload
+          ls -la sufra-unsigned-1.4.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
 
       - name: Verify the icon is inside the built app
         run: |
@@ -208,9 +212,11 @@ jobs:
           ls -la "$APP"/AppIcon*.png "$APP"/Assets.car
           # the Capacitor template's placeholder icon compresses to exactly 4734 bytes at 120x120
           test "$(stat -f%z "$APP/AppIcon60x60@2x.png")" -ne 4734 || { echo "icon is still the template placeholder"; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")" = "1.4" || { echo "wrong CFBundleShortVersionString"; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")" = "212" || { echo "wrong CFBundleVersion"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
           name: sufra-unsigned-ipa
-          path: sufra-unsigned.ipa
+          path: sufra-unsigned-1.4.ipa
           if-no-files-found: error
