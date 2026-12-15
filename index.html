@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='209';
+window.PAGE_V='211';
 (function(){
- var CUR='sofra-v209';
+ var CUR='sofra-v211';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2413,10 +2413,10 @@ function offReport(c){
  ${pays?`<h2>الدفعات</h2><table><tr><th>التاريخ</th><th>المبلغ</th></tr>${pays}</table>`:(c.old?'<p class="mu">الدفعات التفصيلية مش محفوظة للفترة دي.</p>':'')}
  ${c.dep!==null&&c.dep!==undefined?`<p style='margin-top:8px'>أساسي الميس المدفوع: <b>${f(c.dep)}</b> جنيه (خارج الحساب الشهري).</p>`:''}`;
 }
-function repHtml(id){
+function repHtml(id,issuedOverride){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';const I=mInv();
  const my=S.meals.filter(m=>m.eaters.includes(id)&&gasOfficer(m,id)>0),gasMine=my.reduce((a,m)=>a+gasOfficer(m,id),0);
- return offReport({id,name:r.o.name,by:S.inchg,issued:stamp(),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:S.gas+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
+ return offReport({id,name:r.o.name,by:S.inchg,issued:(issuedOverride!==undefined?issuedOverride:stamp()),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:S.gas+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
 }
 function repHtmlM(e,id){
  const d=e.d,r0=d.rows.find(x=>x.id==id);if(!r0)return '<p>كشف الضابط ده مش متاح للفترة دي.</p>';
@@ -5034,7 +5034,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=209"></script>
-<script src="./updater.js?v=209"></script>
+<script src="./app-sync.js?v=211"></script>
+<script src="./updater.js?v=211"></script>
 </body>
  </html>
