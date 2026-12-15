@@ -166,7 +166,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='199';
+const ASYNC_V='200';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -459,11 +459,21 @@ function oLast(){
  }catch(e){}
  ev.sort(function(a,b){return b.t-a.t});
  try{window.__olast=ev}catch(e){}
- const top=ev.slice(0,6);
+ const lim=OLASTALL?ev.length:6;
+ const top=ev.slice(0,lim);
  if(!top.length)return '<p class="mu">لسه مفيش حاجة حصلت.</p>';
- return top.map(function(x){
+ const row=function(x){
   const ck=x.go?(' onclick="oEvGo(\''+x.go+'\')" style="cursor:pointer"'):'';
-  return '<div class="oev"'+ck+'><span class="oest'+(x.ok?' ok':(x.bad?' bad':''))+'">'+(x.ok?'✓':(x.bad?'✕':'•'))+'</span><span class="oeb"><b>'+esc(x.h)+'</b><small>'+esc(x.s)+'</small></span></div>'}).join('')}
+  return '<div class="oev"'+ck+'><span class="oest'+(x.ok?' ok':(x.bad?' bad':''))+'">'+(x.ok?'✓':(x.bad?'✕':'•'))+'</span><span class="oeb"><b>'+esc(x.h)+'</b><small>'+esc(x.s)+'</small></span></div>'};
+ let h=top.map(row).join('');
+ const rest=ev.length-top.length;
+ if(rest>0){const un=ev.slice(lim).filter(function(x){return x.h==='رد على رسالتك'}).length;
+  h+='<div class="oev" onclick="oLastAll(1)" style="cursor:pointer"><span class="oest">+</span><span class="oeb"><b>شوف الباقي ('+rest+')</b>'+(un?'<small>فيه رد عليك في الشات</small>':'')+'</span></div>'}
+ else if(OLASTALL&&ev.length>6){
+  h+='<div class="oev" onclick="oLastAll(0)" style="cursor:pointer"><span class="oest">−</span><span class="oeb"><b>اقلّ</b><small>أول 6 بس</small></span></div>'}
+ return h}
+let OLASTALL=false;
+function oLastAll(v){OLASTALL=!!v;const b=document.getElementById('oLastBox');if(b)b.innerHTML=oLast()}
 function oEvGo(v){
  if(!v)return;
  if(v.indexOf('cmp:')===0){
@@ -1184,7 +1194,7 @@ let TY={},tyT=0,dvT=null;
 const memOn=x=>x.user_id==AU.get().uid||(x.last_seen&&Date.now()-new Date(x.last_seen)<75000);
 function memDraw(){const el=document.getElementById('cmem');if(!el)return;el.innerHTML=CH.rc.map(x=>`<span style="flex:0 0 auto;white-space:nowrap;background:#4A403A;border-radius:12px;padding:3px 9px;font-size:12px"><span style="color:${memOn(x)?'#5fd6a4':'#9A8578'}">●</span> ${esc(x.display_name)}${x.role!='officer'?' (مسؤول)':''}</span>`).join('')}
 function tyDraw(){const el=document.getElementById('cty');if(!el)return;const n=Date.now(),nm2=Object.values(TY).filter(x=>x.exp>n).map(x=>x.name);el.innerHTML=nm2.length?`<span class="typ"><i></i><i></i><i></i></span> <span class="mu" style="font-size:12px">${esc(nm2.join('، '))} ${nm2.length>1?'بيكتبوا':'بيكتب'}...</span>`:''}
-async function chatRc(){if(!CH.open)return;try{const [r,t]=await Promise.all([rpc('chat_receipts'),rpc('chat_typing_now')]);CH.rc=r;const n=Date.now();TY={};t.forEach(x=>{TY[x.user_id]={name:x.name,exp:n+4500}});memDraw();tyDraw();chatDraw()}catch(e){}}
+async function chatRc(){if(!CH.open)return;try{const [r,t]=await Promise.all([rpc('chat_receipts'),rpc('chat_typing_now')]);CH.rc=Array.isArray(r)?r:[];const n=Date.now();TY={};t.forEach(x=>{TY[x.user_id]={name:x.name,exp:n+4500}});memDraw();tyDraw();chatDraw()}catch(e){}}
 function chatTy(){const i=document.getElementById('cin');if(!i||!i.value.trim())return;const n=Date.now();if(n-tyT<2500)return;tyT=n;rpc('chat_set_typing').catch(()=>{})}
 function delivSoon(id){clearTimeout(dvT);dvT=setTimeout(()=>rpc('mark_delivered',{p_id:id}).catch(()=>{}),400)}
 async function deliverAll(){try{const r=await sel('messages?select=id&order=id.desc&limit=1');if(r[0])rpc('mark_delivered',{p_id:r[0].id}).catch(()=>{})}catch(e){}}
