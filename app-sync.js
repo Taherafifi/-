@@ -1,48 +1,9 @@
 /* ===== الكتائب والمزامنة السحابية ===== */
 const SB='https://rooooavlrrlveuznoxul.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvb29vYXZscnJsdmV1em5veHVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0Mzg3NjIsImV4cCI6MjEwOTAxNDc2Mn0.-5Bs8gOGcnAZXYHCzl7THEjUs28GKreBWkMuXTjORWI';
 
-/* ===== التحقق من إن اللي بيسجّل مش روبوت (Cloudflare Turnstile) ===== */
-/* حط المفتاح هنا وبس. لو فاضي، التحقق مش شغال والتسجيل بيكمل عادي. */
-const TURNSTILE_KEY = '0x4AAAAAAGto3E2owLjbp49J';
-let TS_WID = null, TS_TOKEN = '', TS_T = 0, TS_LOADING = null;
-function tsLoad() {
- if (window.turnstile) return Promise.resolve();
- if (TS_LOADING) return TS_LOADING;
- TS_LOADING = new Promise((ok, no) => {
-  window.__tsReady = () => { try { window.turnstile.ready(() => {}); } catch (e) {} ok(); };
-  const sc = document.createElement('script');
-  sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsReady';
-  sc.async = true; sc.defer = true;
-  sc.onerror = () => { TS_LOADING = null; no(new Error('turnstile')); };
-  document.head.appendChild(sc);
- });
- return TS_LOADING;
-}
-function tsMount() {
- const box = document.getElementById('tsbox');
- if (!box || !TURNSTILE_KEY) return;
- tsLoad().then(() => {
-  if (!window.turnstile || !box.isConnected || box.dataset.on == '1') return;
-  box.dataset.on = '1';
-  box.style.minHeight = '70px';
-  try {
-   TS_WID = window.turnstile.render(box, {
-    sitekey: TURNSTILE_KEY, language: 'ar', theme: 'auto',
-    callback: t => { TS_TOKEN = t; TS_T = Date.now(); const b = document.getElementById('g_go'); if (b) b.disabled = false; },
-    'expired-callback': () => { TS_TOKEN = ''; TS_T = 0; tsReset(); },
-    'error-callback': () => { TS_TOKEN = ''; TS_T = 0; }
-   });
-  } catch (e) {}
- }).catch(() => {});
-}
-function tsReset() { TS_TOKEN = ''; TS_T = 0; try { if (window.turnstile && TS_WID != null) window.turnstile.reset(TS_WID); } catch (e) {} }
-function tsNeed() {
- if (!TURNSTILE_KEY) return;
- if (!TS_TOKEN) throw new Error('لازم تأكيد إنك مش روبوت الأول (المربع اللي تحت)، وبعدها اضغط الزرار تاني.');
- if (TS_T && Date.now() - TS_T > 240000) { tsReset(); throw new Error('تأكيد «مش روبوت» قعد كتير. اضغط المربع اللي تحت تاني، وبعدها اضغط الزرار.'); }
-}
-function tsBody(o) { if (TURNSTILE_KEY && TS_TOKEN) o.gotrue_meta_security = { captcha_token: TS_TOKEN }; return o; }
-const LS=localStorage,ER={code_invalid:'الكود غلط أو مستخدم قبل كده أو منتهي',already_member:'الحساب ده مسجّل في كتيبة بالفعل','Invalid login credentials':'الإيميل أو كلمة السر غلط','User already registered':'الإيميل ده مسجّل قبل كده، سجّل دخول',not_authenticated:'سجّل دخول الأول',session_expired:'الجلسة انتهت. سجّل الدخول تاني.',forbidden:'مش مسموح لك بالعملية دي',bad_proof:'الصورة مش مقبولة، جرّب صورة تانية',bad_amount:'المبلغ غلط',too_many_pending:'عندك ٥ طلبات منتظرة. استنى التأكيد أو الغي واحد',already_decided:'الطلب ده اتقرر فيه قبل كده',balance_unknown:'الأرصدة لسه ما اتحدّثتش. افتح الميس واحفظ أي تعديل وانتظر المزامنة وبعدين حاول تاني',muted:'مسؤول الميس كتّمك مؤقتًا',rate_limited:'بتبعت بسرعة، استنى شوية',too_late:'عدّى ١٥ دقيقة على الرسالة ومينفعش تتحذف','Email not confirmed':'لازم تأكّد الإيميل الأول من الرسالة اللي وصلتلك'};
+/* التحقق من الروبوت اتشال من الصفحة: Supabase مش بيفرض كابتشا، فمفيش أي سكربت من Cloudflare بيتحمّل */
+let TS_WID = null, TS_TOKEN = '';
+const tsNeed = () => {}, tsReset = () => {}, tsMount = () => {}, tsBody = (o) => o;
 function ermAttached(m){
  const p=String(m).split(':'),bn=p[1]||'كتيبة',mg=p[2]||'المسؤول',ph=(p[3]||'').trim();
  const num=/^[0-9]{6,}$/.test(ph)?ph:'';
@@ -196,7 +157,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='215';
+const ASYNC_V='216';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -294,7 +255,7 @@ gate.innerHTML=`<div class="g2wrap m-${GM}">
  <div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg><span class="lab">كلمة السر</span><div class="g2pw"><input id="g_pw" type="password" autocomplete="${inM?'current-password':'new-password'}"><button type="button" id="g_pw_e" class="eye" onclick="eyeT('g_pw')" aria-label="إظهار كلمة السر">${EYE}</button></div></div>
  ${inM?`<a class="g2link" href="#" onclick="fpw();return false">نسيت كلمة السر؟</a>`:''}`}
  ${(!inM&&GSTEP==2&&GM=='new')?`<div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-bank"/></svg><span class="lab">اسم الكتيبة</span><input id="g_bn"></div><div class="g2field"><svg viewBox="0 0 24 24"><use href="#i-person"/></svg><span class="lab">اسمك</span><input id="g_nm"></div>`:''}
- ${a||(!inM&&GSTEP==1)?'':'<div id="tsbox" style="margin:10px 0 2px;min-height:0;display:flex;justify-content:center;align-items:center"></div>'}
+
  <p class="g2err${msg&&msg.indexOf('الجلسة انتهت')===0?' note':''}">${msg?`<span class="dot"></span><span>${esc(msg)}</span>`:''}</p>
  <button class="g2btn" id="g_go" onclick="gateGo()">${inM?'دخول':GSTEP==1?'التالي':(GM=='new'?'إنشاء الكتيبة':'انضمام')}</button>
  ${!a&&GM!='in'&&GSTEP==2?`<p class="g2note">هتوصلك رسالة تأكيد على الإيميل. لو ما ظهرتش بص في السبام (Junk).</p>`:''}
