@@ -4,6 +4,7 @@ const SB='https://rooooavlrrlveuznoxul.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR
 /* التحقق من الروبوت اتشال من الصفحة: Supabase مش بيفرض كابتشا، فمفيش أي سكربت من Cloudflare بيتحمّل */
 let TS_WID = null, TS_TOKEN = '';
 const tsNeed = () => {}, tsReset = () => {}, tsMount = () => {}, tsBody = (o) => o;
+const LS=localStorage,ER={code_invalid:'الكود غلط أو مستخدم قبل كده أو منتهي',already_member:'الحساب ده مسجّل في كتيبة بالفعل','Invalid login credentials':'الإيميل أو كلمة السر غلط','User already registered':'الإيميل ده مسجّل قبل كده، سجّل دخول',not_authenticated:'سجّل دخول الأول',session_expired:'الجلسة انتهت. سجّل الدخول تاني.',forbidden:'مش مسموح لك بالعملية دي',bad_proof:'الصورة مش مقبولة، جرّب صورة تانية',bad_amount:'المبلغ غلط',too_many_pending:'عندك ٥ طلبات منتظرة. استنى التأكيد أو الغي واحد',already_decided:'الطلب ده اتقرر فيه قبل كده',balance_unknown:'الأرصدة لسه ما اتحدّثتش. افتح الميس واحفظ أي تعديل وانتظر المزامنة وبعدين حاول تاني',muted:'مسؤول الميس كتّمك مؤقتًا',rate_limited:'بتبعت بسرعة، استنى شوية',too_late:'عدّى ١٥ دقيقة على الرسالة ومينفعش تتحذف','Email not confirmed':'لازم تأكّد الإيميل الأول من الرسالة اللي وصلتك'};
 function ermAttached(m){
  const p=String(m).split(':'),bn=p[1]||'كتيبة',mg=p[2]||'المسؤول',ph=(p[3]||'').trim();
  const num=/^[0-9]{6,}$/.test(ph)?ph:'';
@@ -157,7 +158,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='216';
+const ASYNC_V='217';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
