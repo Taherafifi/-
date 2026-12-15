@@ -166,7 +166,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='201';
+const ASYNC_V='202';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -360,6 +360,8 @@ window.addEventListener('online',async()=>{if(OFFSTART){OFFSTART=false;try{await
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&!demoMode()&&LS.getItem('mess_dirty'))push()});
 /* ===== لقطات الضباط + الدعوات ===== */
 const sf=fn=>{try{return fn()}catch(e){return ''}};
+function snapMonths(o){const out=[];(S.months||[]).slice(-12).forEach(function(e){let h='';try{h=sf(()=>repHtmlM(e,o.id))}catch(x){h=''}if(h&&!/^<p>كشف الضابط ده/.test(h))out.push({l:'الفترة '+(e.n+1)+' ('+fmtD(e.from||'؟')+' ← '+fmtD(e.to||'؟')+')',h:h})});return out}
+function buildStmts(){return S.officers.map(function(o){const m=snapMonths(o);return {ref:o.id,months:m.map(function(x,i){return {i:i,l:x.l,h:x.h}})}}).filter(function(x){return x.months.length})}
 function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id,data:{wa:String(S.wa||'').replace(/\D/g,''),cmp:(function(){try{
  var me=String(o.name||'').trim();if(!me)return [];
  var map={};
@@ -370,8 +372,17 @@ function buildSnaps(){const AA=sf(()=>acc());return S.officers.map(o=>({ref:o.id
   else if(c.off){map[ref]={ref:ref,off:c.off,st:c.st||'open',note:c.note||'',by:c.by||'',at:c.at||0,closedAt:c.closedAt||0}}
  })}catch(e){}
  return Object.keys(map).map(function(k){return map[k]}).filter(function(x){return String(x.off||'').trim()==me}).slice(-40).map(function(x){return {ref:x.ref,st:x.st,note:x.note,by:x.by,at:x.at,closedAt:x.closedAt}})
-}catch(e){return []}})(),ml:(function(){const rows=[];S.meals.forEach(m=>{if((m.eaters||[]).includes(o.id))rows.push({id:m.id,d:m.date,t:TN[m.t]||'',n:m.name,at:m.at||null,a:Math.round(phOf(m)*100)/100,ing:(m.ings||[]).map(function(i){return {n:esc(i.n),q:i.q,p:Math.round((i.p||0)*100)/100,t:Math.round(i.q*i.p*100)/100,c:i.b=='c'?1:0,s:i.s=='i'?1:0}}),en:(m.eaters||[]).map(function(id){const x=S.officers.find(function(y){return y.id==id});return x?x.name:'ضابط'}),g:(m.g&&m.g.n)?m.g.n:0});if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub){const ga=Math.round(m.g.n*phOf(m)*100)/100;if(ga>0)rows.push({d:m.date,t:'ضيوف',n:'ضيوف على حسابك ('+m.g.n+')',at:m.at||null,a:ga})}});rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));return rows})(),gas:(function(){const ms=S.meals.filter(m=>m.eaters.includes(o.id)&&gasOfficer(m,o.id)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));const tot=ms.reduce((a,m)=>a+gasOfficer(m,o.id),0);if(!(tot>0.004))return null;const cyls=[...new Set(ms.map(m=>m.gasCylinder).filter(Boolean))].map(id=>{const c=gasFind(id);return c?{id:c.id,cost:Math.round(c.costCents)/100,rem:Math.round(c.remainingCents)/100}:{id:id}});return {n:ms.length,t:Math.round(tot*100)/100,rows:ms.map(m=>({d:m.date,t:TN[m.t]||'',n:m.name,a:Math.round(gasOfficer(m,o.id)*100)/100})),cyls:cyls}})(),name:o.name,sh:(function(){const rows=[];(S.cl||[]).forEach(function(x){if(!x.sg)return;if(String(x.who)!==o.name)return;if((x.p||0)!=S.per)return;rows.push({d:x.d||'',a:Math.round((+x.a||0)*100)/100,k:x.k=='adv'?'short':'sur',by:x.by||'',n:x.note||''})});rows.sort(function(a,b){return String(b.d).localeCompare(String(a.d))});return rows})(),lp:(function(){const ps=S.pays.filter(function(p){return p.o==o.id});if(!ps.length)return null;const l=ps[ps.length-1];return {a:Math.round((+l.a||0)*100)/100,d:l.d||'',at:l.at||null}})(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,bd:(function(){const r=AA&&AA.rows?AA.rows.find(x=>x.o.id==o.id):null;if(!r)return null;return {o:Math.round(r.own*100)/100,n:Math.round(r.nc*100)/100,op:Math.round(r.op*100)/100,pd:Math.round(r.paid*100)/100}})(),cur:sf(()=>repHtml(o.id)),months:(S.months||[]).slice(-12).map(e=>({l:'الفترة '+(e.n+1)+' ('+fmtD(e.from||'؟')+' ← '+fmtD(e.to||'؟')+')',h:sf(()=>repHtmlM(e,o.id))})).filter(x=>x.h&&!/^<p>كشف الضابط ده/.test(x.h))}}))}
+}catch(e){return []}})(),ml:(function(){const rows=[];S.meals.forEach(m=>{if((m.eaters||[]).includes(o.id))rows.push({id:m.id,d:m.date,t:TN[m.t]||'',n:m.name,at:m.at||null,a:Math.round(phOf(m)*100)/100,ing:(m.ings||[]).map(function(i){return {n:esc(i.n),q:i.q,p:Math.round((i.p||0)*100)/100,t:Math.round(i.q*i.p*100)/100,c:i.b=='c'?1:0,s:i.s=='i'?1:0}}),en:(m.eaters||[]).map(function(id){const x=S.officers.find(function(y){return y.id==id});return x?x.name:'ضابط'}),g:(m.g&&m.g.n)?m.g.n:0});if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub){const ga=Math.round(m.g.n*phOf(m)*100)/100;if(ga>0)rows.push({d:m.date,t:'ضيوف',n:'ضيوف على حسابك ('+m.g.n+')',at:m.at||null,a:ga})}});rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));return rows})(),gas:(function(){const ms=S.meals.filter(m=>m.eaters.includes(o.id)&&gasOfficer(m,o.id)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));const tot=ms.reduce((a,m)=>a+gasOfficer(m,o.id),0);if(!(tot>0.004))return null;const cyls=[...new Set(ms.map(m=>m.gasCylinder).filter(Boolean))].map(id=>{const c=gasFind(id);return c?{id:c.id,cost:Math.round(c.costCents)/100,rem:Math.round(c.remainingCents)/100}:{id:id}});return {n:ms.length,t:Math.round(tot*100)/100,rows:ms.map(m=>({d:m.date,t:TN[m.t]||'',n:m.name,a:Math.round(gasOfficer(m,o.id)*100)/100})),cyls:cyls}})(),name:o.name,sh:(function(){const rows=[];(S.cl||[]).forEach(function(x){if(!x.sg)return;if(String(x.who)!==o.name)return;if((x.p||0)!=S.per)return;rows.push({d:x.d||'',a:Math.round((+x.a||0)*100)/100,k:x.k=='adv'?'short':'sur',by:x.by||'',n:x.note||''})});rows.sort(function(a,b){return String(b.d).localeCompare(String(a.d))});return rows})(),lp:(function(){const ps=S.pays.filter(function(p){return p.o==o.id});if(!ps.length)return null;const l=ps[ps.length-1];return {a:Math.round((+l.a||0)*100)/100,d:l.d||'',at:l.at||null}})(),bal:AA&&AA.rows?(()=>{const r=AA.rows.find(x=>x.o.id==o.id);return r?Math.round(r.bal*100)/100:null})():null,bd:(function(){const r=AA&&AA.rows?AA.rows.find(x=>x.o.id==o.id):null;if(!r)return null;return {o:Math.round(r.own*100)/100,n:Math.round(r.nc*100)/100,op:Math.round(r.op*100)/100,pd:Math.round(r.paid*100)/100}})(),cur:sf(()=>repHtml(o.id)),mlab:(function(){try{return snapMonths(o).map(function(x){return {l:x.l}})}catch(e){return []}})()}}))}
 function snapSig(s){let h=5381;for(let i=0;i<s.length;i++)h=(((h<<5)+h)^s.charCodeAt(i))|0;return (h>>>0).toString(36)+':'+s.length}
+async function publishStmts(){
+ let all;try{all=buildStmts()}catch(e){return}
+ if(!all.length)return;
+ let prev={};try{prev=JSON.parse(LS.getItem('mess_stmth')||'{}')||{}}catch(e){prev={}}
+ const next={},items=[];
+ all.forEach(function(it){const sig=snapSig(JSON.stringify(it.months));next[it.ref]=sig;if(prev[it.ref]!==sig)items.push(it)});
+ if(!items.length)return;
+ try{await rpc('publish_statements_v2',{p_base:ver,p_items:items});LS.setItem('mess_stmth',JSON.stringify(next))}catch(e){}
+}
 async function publishSnaps(){if(!P||P.role=='officer')return;try{if(!window.CMPMSGS&&typeof cmpLoad=='function'){try{await cmpLoad()}catch(e){}}}catch(e){}
 let all;try{all=buildSnaps()}catch(e){return}
 let prev={};try{prev=JSON.parse(LS.getItem('mess_snaph')||'{}')||{}}catch(e){prev={}}
@@ -379,7 +390,8 @@ const next={},items=[];
 const same=Object.keys(prev).length===all.length;
 all.forEach(function(it){const sig=snapSig(JSON.stringify(it.data));next[it.ref]=sig;if(!same||prev[it.ref]!==sig)items.push(it)});
 if(!items.length)return;
-try{await rpc('publish_snapshots_v2',{p_base:ver,p_items:items});LS.setItem('mess_snaph',JSON.stringify(next))}catch(e){if(e.message!='version_conflict'){markErr((e&&e.message)||'publish');try{pill()}catch(x){}}if(e.message=='version_conflict'){window.CONFLICT&&CONFLICT.show('الكشوف اتعدّلت من جهاز تاني. جرّب تاني بعد المزامنة.')}}}
+try{await rpc('publish_snapshots_v2',{p_base:ver,p_items:items});LS.setItem('mess_snaph',JSON.stringify(next))}catch(e){if(e.message!='version_conflict'){markErr((e&&e.message)||'publish');try{pill()}catch(x){}}if(e.message=='version_conflict'){window.CONFLICT&&CONFLICT.show('الكشوف اتعدّلت من جهاز تاني. جرّب تاني بعد المزامنة.')}}
+try{await publishStmts()}catch(e){}}
 let SN=null,SI=-1,SNCACHE=false;
 async function showOfficer(poll){gate.style.display='block';{const ab=document.getElementById('admb');if(ab)ab.style.display='none'}try{const q='officer_ref=eq.'+encodeURIComponent(P.officer_ref||'');
  const t=await sel('officer_snapshots?select=updated_at&'+q);
@@ -637,7 +649,7 @@ function oPanes(){
   +'<button type="button" onclick="chatOpen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.2c0 3.6-3.6 6.4-8 6.4-.9 0-1.8-.1-2.6-.4L5 20l1.1-3.1C4.8 15.7 4 14 4 12.2 4 8.6 7.6 5.8 12 5.8s8 2.8 8 6.4Z"/></svg><b>الشات</b></button>'
   +'</div>'
   +(meals.length?'<section class="card"><h2>وجباتك ('+meals.length+')</h2><p class="mu" style="margin:0 0 8px">اضغط على أي وجبة تشوف مكوناتها ومين أكل معاك.</p>'+meals.map(function(m,i){return '<div class="li mrow-tap" onclick="mdOpen('+i+')"><span style="min-width:0">'+esc(fmtD(m.d))+' · '+esc(m.t)+'<br><span class="mu">'+esc(m.n)+'</span></span><span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><b>'+f(m.a)+'</b><button type="button" class="g" style="min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap;flex:0 0 auto" onclick="event.stopPropagation();wcOpen(\'m'+i+'\')">في حاجة غلط؟</button></span></div>'}).join('')+'</section>':'');
- const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.months||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt" id="oStmt" style="display:none"><div class="rpt">'+OSHTML+'</div></div><div id="oStmtList" class="olist"></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
+ const stm=d?('<section class="card"><h2>كشفي</h2><select style="margin:6px 0 10px" onchange="SI=+this.value;snDraw()"><option value="-1">الحساب الحالي</option>'+((d.mlab||[]).map(function(m,i){return '<option value="'+i+'"'+(SI==i?' selected':'')+'>'+esc(m.l)+'</option>'}).join(''))+'</select><div class="ostmt" id="oStmt" style="display:none"><div class="rpt">'+OSHTML+'</div></div><div id="oStmtList" class="olist"></div><button class="g" style="margin-top:8px" onclick="osOpen()">الكشف بالحجم الكامل</button>'+((SI<0&&d.gas)?'<button class="b" style="width:100%;margin-top:8px" onclick="gasPanel()">تفاصيل الغاز</button>':'')+'</section>'):'<section class="card"><p class="mu">لسه مفيش كشف اتنشر لك. اطلب من مسؤول الميس.</p></section>';
  return '<div class="opane" id="opane-acc">'+acc+'</div><div class="opane" id="opane-stm" style="display:none">'+stm+'</div><div class="opane" id="opane-pay" style="display:none">'+prCard()+'</div><div class="opane" id="opane-cmp" style="display:none">'+oCmpPane()+'</div>'}
 /* ===== كشف الضابط في الكارت: تلات أعمدة بس — التاريخ / الأكلة / نصيبه ===== */
 function oStmtRows(){const d=(SN&&SN.data)||{},ml=d.ml||[],out=[];
@@ -670,8 +682,26 @@ function oStmtList(){const box=document.getElementById('oStmtList');if(!box)retu
  box.innerHTML='<div class="othd"><span>التاريخ</span><span>الأكلة</span><span>نصيبه</span></div>'
   +rows.map(function(r){return '<div class="orow'+(r.idx>=0?' mrow-tap':'')+'"'+(r.idx>=0?' onclick="mdOpen('+r.idx+')"':'')+'><span class="od">'+esc(r.date)+(r.time?'<br><span class="mu" style="font-size:10.5px">'+esc(r.time)+'</span>':'')+'</span><span class="on">'+esc(r.name)+'</span><span class="oa">'+esc(r.amount)+'</span></div>'}).join('')
   +'<div class="onote">اضغط على أي وجبة تشوف مكوناتها وأسعارها كاملة. الكشف الكامل بالستة أعمدة من الزرار اللي تحت.</div>'}
+let OSC={};
+async function stmtLoad(i){
+ if(OSC[i])return;
+ try{
+  const r=await sel('officer_statements?select=html&idx=eq.'+i+'&officer_ref=eq.'+encodeURIComponent(P.officer_ref||''));
+  const h=(r&&r[0]&&r[0].html)||'';
+  if(!h){OSC[i]='<p class="mu">الكشف ده مش متاح دلوقتي.</p>'}
+  else OSC[i]=h;
+ }catch(e){if(SI==i)setTimeout(function(){OSC[i]=''},2000);return}
+ if(SI!=i)return;
+ OSHTML=OSC[i]||'';
+ const rpt=document.querySelector('.ostmt .rpt');
+ if(rpt){rpt.innerHTML=OSHTML;try{stmtTag(rpt)}catch(e){}}
+ const wrap=document.getElementById('oStmt');if(wrap)wrap.style.display='';
+ try{oStmtList()}catch(e){}
+}
 function snDraw(){const __ab=document.getElementById('admb');if(__ab)__ab.style.display='none';const d=SN&&SN.data;
- OSHTML=d?((SI<0||!d.months[SI])?(d.cur||''):((d.months[SI]||{}).h||'')):'';
+ const __ML=(d&&(d.mlab||[]))||[];
+ OSHTML=d?((SI<0||!__ML[SI])?(d.cur||''):(((d.months&&d.months[SI]&&d.months[SI].h)||OSC[SI])||'')):'';
+ if(d&&SI>=0&&__ML[SI]&&!(((d.months&&d.months[SI]&&d.months[SI].h)||OSC[SI])))stmtLoad(SI);
  const __t0=+LS.getItem('mess_snap_at')||0;
  const cacheBar=SNCACHE?('<div class="cachebar"><b>مفيش اتصال بالنت.</b> اللي تحت نسخة محفوظة على الجهاز من '+(__t0?esc(fmtDT(new Date(__t0))):'غير معروف')+'، مش أرقام حالية. <button type="button" class="g" style="min-height:28px;padding:0 8px;font-size:12px;margin-inline-start:6px" onclick="showOfficer()">جرّب تحديث</button></div>'):'';
  const keep=gate.scrollTop||0;
