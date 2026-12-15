@@ -46,7 +46,7 @@ jobs:
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/keys/sufra.jks" -storepass "$KS_PASS" | awk '/PrivateKeyEntry/{print $1; exit}')
+          ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/keys/sufra.jks" -storepass "$KS_PASS" | awk -F, '/PrivateKeyEntry/{gsub(/ /,"",$1); print $1; exit}')
           echo "key alias: $ALIAS"
           cd android
           ./gradlew assembleRelease --no-daemon \
