@@ -7,6 +7,10 @@
     "limitsNavigationsToAppBoundDomains": false
   },
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "hostname": "sufra-mis.pages.dev"
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "disable"
   }
 }

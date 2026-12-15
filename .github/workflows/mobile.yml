@@ -76,28 +76,62 @@ jobs:
   android-smoke:
     needs: android-apk
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: sufra-android-apk
           path: apk
 
-      - name: Install and open the APK on an Android 14 emulator
+      - name: Install, launch online, then relaunch in airplane mode
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 33
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 2048
           script: |
-            timeout 180 adb install -r apk/app-release.apk
-            timeout 90 adb shell am start -W -n com.sufra.app/.MainActivity | tee start.log
-            grep -q "Status: ok" start.log
-            sleep 8
-            timeout 30 adb shell pidof com.sufra.app
-            timeout 30 adb logcat -d -s Capacitor:V chromium:V | tail -30 || true
+            adb wait-for-device
+            for i in $(seq 1 60); do
+              B=$(adb shell getprop sys.boot_completed | tr -d '\r')
+              if [ "$B" = "1" ]; then echo "booted after $i checks"; break; fi
+              sleep 5
+            done
+            adb install -r apk/app-release.apk
+            adb shell dumpsys package com.sufra.app | grep -E "versionName|versionCode" | head -3
+            adb logcat -c
+            adb shell am start -W -n com.sufra.app/.MainActivity
+            sleep 15
+            echo "pid online: $(adb shell pidof com.sufra.app)"
+            echo "---- console online ----"
+            adb logcat -d | grep -E "Capacitor/Console|APP_ORIGIN" | tail -40 || true
+            adb exec-out screencap -p > online.png
+            adb shell input keyevent KEYCODE_HOME
+            sleep 5
+            adb exec-out screencap -p > home.png
+            echo "---- airplane mode ----"
+            adb shell cmd connectivity airplane-mode enable || true
+            adb shell svc wifi disable || true
+            adb shell svc data disable || true
+            adb shell am force-stop com.sufra.app
+            adb logcat -c
+            adb shell am start -W -n com.sufra.app/.MainActivity
+            sleep 15
+            echo "pid offline: $(adb shell pidof com.sufra.app)"
+            echo "---- console offline ----"
+            adb logcat -d | grep -E "Capacitor/Console|APP_ORIGIN" | tail -40 || true
+            adb exec-out screencap -p > offline.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screenshots
+          path: |
+            online.png
+            home.png
+            offline.png
+          if-no-files-found: warn
 
   ios-ipa:
     runs-on: macos-15

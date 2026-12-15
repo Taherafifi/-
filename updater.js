@@ -67,6 +67,7 @@ function show(info){
 
 function check(){
  if(!isApp()||!CUR_V)return;
+ try{console.log('APP_ORIGIN='+location.origin+' APP_V='+CUR_V+' APP_VC='+CUR_VC)}catch(e){}
  if(!signedIn())return;
  if(document.getElementById('updStrip'))return;
  var ac=null,to=null;
