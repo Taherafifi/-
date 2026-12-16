@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='239';
+window.PAGE_V='240';
 (function(){
- var CUR='sofra-v239';
+ var CUR='sofra-v240';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -765,6 +765,8 @@ html[data-th="dark"] .rvbadge.warn{color:#FFB03A}
 .lr.offwarn{border-inline-start:3px solid rgba(255,59,48,.55)}
 table.bst tr.h td{background:var(--fill);font-weight:700;font-size:12.5px;color:var(--label2)}
 table.bst tr.t td{font-weight:800}
+/* الرقم في التقفيل ما يتكسرش على سطرين لو طال */
+table.bst td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 table.walk td{vertical-align:top}
 table.walk td.amt{white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums;width:74px}
 table.walk tr.red td{color:var(--red);font-weight:700}
@@ -5158,7 +5160,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=239"></script>
-<script src="./updater.js?v=239"></script>
+<script src="./app-sync.js?v=240"></script>
+<script src="./updater.js?v=240"></script>
 </body>
  </html>
