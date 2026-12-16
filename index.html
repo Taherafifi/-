@@ -1091,6 +1091,9 @@ const shIn=()=>shAll().filter(c=>c.p==S.per).reduce((a,c)=>a+c.a,0);
 const guestCash=()=>S.meals.filter(m=>m.g&&m.g.mode=='c').reduce((a,m)=>a+m.g.n*phOf(m),0);
 const guestFree=()=>S.meals.filter(m=>m.g&&m.g.mode=='f').reduce((a,m)=>a+m.g.n*phOf(m),0);
 /* القسمة بالتساوي، والقرش اللي مش بيتقسم بياخده آخر ضابط في القايمة */
+/* فيه أنبوبة اتسجلت الفترة دي؟ ساعتها المبلغ اليدوي بيتلغي عشان الغاز ما يتعدّش مرتين */
+function gasCylPeriod(){return (S.buys||[]).some(b=>b.k==='gas'&&(b.p||0)==S.per)||(S.gasCylinders||[]).some(c=>(c.fromPeriod!==undefined?c.fromPeriod:0)==S.per)}
+function gasM(){return gasCylPeriod()?0:num(S.gas)}
 function eqSplit(total,ids){const n=(ids||[]).length,out={};if(!n||!isFinite(total))return out;
  const base=Math.round(total/n*100)/100;
  ids.forEach((id,i)=>{out[id]=i===n-1?Math.round((total-base*(n-1))*100)/100:base});return out}
@@ -1353,7 +1356,7 @@ function acc(){
  /* النثريات بالمتوسط الشهري (صابون ومنظفات) بتتقسم بالتساوي على كل الضباط، حتى اللي في أجازة.
     الغاز اليدوي والهالك بيفضلوا على اللي أكلوا، زي ما هما. غاز الأنبوبة بيتحسب على الوجبة لوحده. */
  const N=S.officers.length+(S.offGone||[]).filter(x=>x.per==S.per).length,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
- const poolEq=S.misc+miscUsed(),poolMv=S.gas+wasteDist(),TI=poolEq+poolMv,por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,sub1=N?subT/N:0;
+ const poolEq=S.misc+miscUsed(),poolMv=gasM()+wasteDist(),TI=poolEq+poolMv,por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,sub1=N?subT/N:0;
  const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
  return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,rows:S.officers.map(o=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
   const pool=eq[o.id]||0,nc=pool+cnt*rate+gas,sh=sub1+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,nc,sh,op,paid,tot,bal:tot-paid}})};
@@ -1532,7 +1535,7 @@ function setCashDate(k,v){
 function commitCashSetting(k,raw){
  if(!['gas','misc','cash0'].includes(k))return;
  const prev=num(S[k]),next=num(raw);if(prev===next)return;
- if(k==='gas'&&next>0&&S.buys.some(b=>b.k==='gas'&&(b.p||0)===S.per)&&!confirm('اتأكد إن المبلغ مش لنفس الأنبوبة اللي سجلتها في المشتريات. تكمل؟')){draw();return}
+ if(k==='gas'&&next>0&&gasCylPeriod()){draw();setTimeout(function(){var m=document.getElementById('fmgas');if(m)m.textContent='مش هينفع. الفترة دي فيها أنبوبة غاز مسجّلة، وسعرها بيتوزع على الوجبات اللي استخدمتها. المبلغ اليدوي مش هيتحسب عشان الغاز ما يتعدّش مرتين.'},60);return}
  S[k]=next;
  if(k==='gas'||k==='misc')S[k+'D']=S[k+'D']||todayStr();
  const name=k==='gas'?'الديزل (الغاز)':k==='misc'?'النثريات الإضافية':'رصيد أول المدة';
@@ -1544,7 +1547,7 @@ function vst(){
  <div class="card"><h2>رقم واتساب المسؤول</h2><p class="mu">الرقم اللي الضابط يبعت عليه لو في حاجة غلط في كشفه. بيتبعت مع كشفه وقت النشر، ولو فاضي الزرار مش هيظهر عنده.</p><label class="f">رقم واتساب المسؤول</label><input id="waadm" type="tel" inputmode="tel" placeholder="01..." value="${esc(S.wa||'')}"><button class="b" onclick="saveWa()">حفظ</button><div id="fm3" class="ref"></div></div>
  <div class="card"><h2>أساسي الميس</h2><div class="row"><div><label class="f">المبلغ الافتراضي لكل ضابط (جنيه)</label><input id="fee" type="number" value="${S.fee}"></div></div><button class="b" onclick="saveFee()">حفظ</button><div id="fm" class="ref"></div><p class="mu">ده الافتراضي لأي ضابط لسه مالوش مبلغ خاص. اللي ليه مبلغ مختلف اكتبه في خانة «المطلوب منه» جنب اسمه في تبويب «الضباط»، والبرنامج يمشي بمبلغه هو في كل حاجة. التغيير مش بيغيّر اللي الضباط دفعوه فعلاً، بس بيحدد المطلوب. اللي دفع أقل بيظهر عليه «ناقص».</p></div>
  <div class="card"><h2>الإعدادات الشهرية</h2><div class="row">
- <div><label class="f">مصاريف الغاز اليدوية (الطريقة القديمة)</label><input type="number" value="${S.gas}" onchange="commitCashSetting('gas',this.value)"></div>
+ <div><label class="f">مصاريف الغاز اليدوية (الطريقة القديمة)</label><input type="number" value="${gasM()}" onchange="commitCashSetting('gas',this.value)"${gasCylPeriod()?' disabled style="opacity:.45"':''}><div id="fmgas" class="mu" style="font-size:12px;line-height:1.6">${gasCylPeriod()?'الفترة فيها أنبوبة غاز مسجّلة، فالمبلغ اليدوي مش بيتحسب. سعر الأنبوبة بيتوزع على الوجبات اللي استخدمتها.':''}</div></div>
  <div><label class="f">تاريخها في دفتر الخزنة</label><input type="date" value="${esc(S.gasD||'')}" onchange="setCashDate('gas',this.value)"></div>
  <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="commitCashSetting('misc',this.value)"></div>
  <div><label class="f">تاريخها في دفتر الخزنة</label><input type="date" value="${esc(S.miscD||'')}" onchange="setCashDate('misc',this.value)"></div>
@@ -2067,7 +2070,7 @@ function v2(){
  const cards=`<div class="grp olist">`+srt.map(r=>{const isOpen=!!OPEN[r.o.id]||ST==r.o.id;
   const bal=r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص';
   return `<div class="oitem${isOpen?' open':''}"><div class="ohead" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="togOff('${r.o.id}')"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${bal}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${isOpen?`<div class="obody"><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="togSettle('${r.o.id}')">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div>${ST==r.o.id?settleHtml(r):''}</div>`:''}</div>`}).join('')+`</div>`;
- const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+S.gas+miscT();
+ const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+gasM()+miscT();
  const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">النثريات: إجمالي ${f(A.TI)} ÷ ${A.por} وجبة = ${f(A.rate)} للوجبة، × عدد وجبات كل ضابط.${A.subT?' أكل مدعوم قديم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>إجمالي مصروفات الوجبات والغاز والنثريات: ${f(exp)}.</p></div>`;
  const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
  <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
@@ -2155,7 +2158,7 @@ function vm(){
  <p class='mu'>سجّلها في «المشتريات» بنوع «نثريات» أو في «الصرف» بنوع «نثريات». هنا بتكتب المتبقي منها آخر الشهر (سيبه فاضي لو اتستهلكت كلها)، والمتبقي بيتنقل للشهر الجديد.</p>
  ${ks.length?`<div class='tw'><table class='sund'><colgroup><col style='width:30%'><col style='width:20%'><col style='width:22%'><col style='width:28%'></colgroup><tr><th>الصنف</th><th>المتاح</th><th>المتبقي</th><th>قيمة المستهلك</th></tr>${rows}</table></div>`:`<p class='mu'>لسه مفيش نثريات مسجلة.</p>`}</div>
  <div class='card'><h2>سعر الوجبة من النثريات</h2>
- <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + غاز يدوي (مش من الأنبوبة) ${f(S.gas)} + نثريات يدوية ${f(S.misc)} + هالك موزّع ${f(wasteDist())} = <b>${f(A.TI)}</b> جنيه<br>مجموع الوجبات اللي اتاكلت الشهر ده: <b>${A.por}</b> وجبة<br>سعر الوجبة: <b>${f(A.rate)}</b> جنيه</div>
+ <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + غاز يدوي (مش من الأنبوبة) ${f(gasM())} + نثريات يدوية ${f(S.misc)} + هالك موزّع ${f(wasteDist())} = <b>${f(A.TI)}</b> جنيه<br>مجموع الوجبات اللي اتاكلت الشهر ده: <b>${A.por}</b> وجبة<br>سعر الوجبة: <b>${f(A.rate)}</b> جنيه</div>
  ${(()=>{const c=gasActive();if(!c)return '';const ch=gasCharged(c),s=ch.reduce((a,m)=>a+(m.gasCents||0),0)/100;return `<p class='mu'>غاز الأنبوبة: <b>${f(s)}</b> جنيه ${ch.length?'اتحسبت على '+ch.length+' وجبة':'— مفيش وجبة متعلّم عليها استخدام الأنبوبة'}، وبيتحسب جوّه تكلفة كل وجبة لوحدها، مش جوّه سعر الوجبة اللي فوق.</p>`})()}
  ${A.por?'':`<p class='pay'>مفيش وجبات مسجلة، فالنثريات لسه ما اتوزعتش.</p>`}
  <div class='tw'><table><tr><th>الضابط</th><th>عدد وجباته</th><th>نثرياته (وجباته × سعر الوجبة)</th></tr>${per}</table></div></div>`;
@@ -2218,7 +2221,7 @@ function stock(){
  return m;
 }
 function useOf(x){const s=(x.s=='i'?stockI():stock())[x.n];return x.b=='c'&&s&&s.ratio?x.q/s.ratio:x.q}
-function cash(){return S.cash0+guestCash()+depCashT()+S.pays.reduce((a,p)=>a+p.a,0)-S.buys.filter(b=>(b.p||0)==S.per&&!b.cu).reduce((a,b)=>a+b.paid,0)-(S.cl||[]).filter(x=>x.k=='adv'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)+(S.cl||[]).filter(x=>x.k=='ret'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)-S.sp.filter(s=>(s.p||0)==S.per).reduce((a,s)=>a+s.a,0)-S.gas-S.misc+shIn()}
+function cash(){return S.cash0+guestCash()+depCashT()+S.pays.reduce((a,p)=>a+p.a,0)-S.buys.filter(b=>(b.p||0)==S.per&&!b.cu).reduce((a,b)=>a+b.paid,0)-(S.cl||[]).filter(x=>x.k=='adv'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)+(S.cl||[]).filter(x=>x.k=='ret'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)-S.sp.filter(s=>(s.p||0)==S.per).reduce((a,s)=>a+s.a,0)-gasM()-S.misc+shIn()}
 function vs(){
  const K=stock(),ks=Object.keys(K);let tv=0;window.SK=ks;
  const rows=ks.map((k,i)=>{const s=K[k],v=Math.max(0,s.q)*s.ppu;tv+=v;return `<tr><td>${esc(k)}</td><td class='${s.q<0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td>${f(v)}</td><td><input id='ak${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjStock(${i})'>جرد</button></td></tr>`}).join('');
@@ -2248,7 +2251,7 @@ function recon(){
  const A=acc(),K=stock(),D=debts();
  const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id),0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
  const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
- return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
+ return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:gasM(),misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
 function commitCashCount(raw){
  const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
@@ -2415,7 +2418,7 @@ function offReport(c){
 function repHtml(id,issuedOverride){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';const I=mInv();
  const my=S.meals.filter(m=>m.eaters.includes(id)&&gasOfficer(m,id)>0),gasMine=my.reduce((a,m)=>a+gasOfficer(m,id),0);
- return offReport({id,name:r.o.name,by:S.inchg,issued:(issuedOverride!==undefined?issuedOverride:stamp()),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:S.gas+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
+ return offReport({id,name:r.o.name,by:S.inchg,issued:(issuedOverride!==undefined?issuedOverride:stamp()),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:gasM()+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
 }
 function repHtmlM(e,id){
  const d=e.d,r0=d.rows.find(x=>x.id==id);if(!r0)return '<p>كشف الضابط ده مش متاح للفترة دي.</p>';
@@ -3036,7 +3039,7 @@ function monthData(){
  const mT=sum(ms,m=>m.total+gasCost(m)),allP=sum(ms,m=>portions(m)),sp={};buys.forEach(b=>{sp[b.item]=(sp[b.item]||0)+b.total});
  return {per:S.per,from:dates[0]||'',to:dates[dates.length-1]||'',issued:stamp(),by:S.inchg||'',nOff:A.N,mN:ms.length,mT,por:A.por,gp:sum(ms,m=>(m.g&&m.g.n)||0),avg:allP?mT/allP:0,TI:A.TI,rate:A.rate,wd:wasteDist(),wl:wasteLoss(),
   buyF:sum(buys.filter(b=>b.k!='m'&&b.k!=='gas'),b=>b.total),buyGas:sum(buys.filter(b=>b.k==='gas'),b=>b.total),buyM:sum(buys.filter(b=>b.k=='m'),b=>b.total),owe:sum(A.rows,r=>r.bal),debt:Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),cash:cash(),sv:rc.sv,mv:rc.mv,gasRemaining:rc.gasRemaining,exp:rc.exp,act:rc.act,ch:custHeld(),
-  pays:S.pays.map(p=>({o:p.o,a:p.a,d:p.d})),inc:Object.values(mInv()).filter(x=>x.used>1e-9).map(x=>({item:x.item,src:x.src,unit:x.unit,used:x.used,usedV:x.usedV})),manual:S.gas+S.misc,share:A.share,
+  pays:S.pays.map(p=>({o:p.o,a:p.a,d:p.d})),inc:Object.values(mInv()).filter(x=>x.used>1e-9).map(x=>({item:x.item,src:x.src,unit:x.unit,used:x.used,usedV:x.usedV})),manual:gasM()+S.misc,share:A.share,
   rows:A.rows.map(r=>({id:r.o.id,dep:dep(r.o),sub:r.sh-r.nc,n:r.o.name,cnt:r.cnt,own:r.own,nc:r.nc,op:r.op,paid:r.paid,bal:r.bal})),
   meals:ms.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(m=>({d:m.date,t:m.t||'l',n:m.name,tot:m.total+gasCost(m),gas:gasCost(m),ph:phOf(m),np:(m.eaters||[]).length,g:(m.g&&m.g.n)||0,k:kind(m)})),
   shP:shortPeople(),top:Object.keys(sp).map(k=>[k,sp[k]]).sort((a,b)=>b[1]-a[1]).slice(0,5),sh:(S.short||[]).filter(x=>x.per==S.per).map(x=>({from:x.from,to:x.to,total:x.total,rem:shRem(x),paid:x.paid,items:x.items.map(i=>({n:i.n}))}))};
@@ -4179,8 +4182,8 @@ function auditStock(src){
  return m;
 }
 function auditAcc(){
- const ms=S.meals,wd=(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0),TI=S.gas+S.misc+auditMisc().used+wd;
- const poolEq=S.misc+auditMisc().used,poolMv=S.gas+wd,por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,N=S.officers.length,sub1=N?ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0)/N:0;
+ const ms=S.meals,wd=(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0),TI=gasM()+S.misc+auditMisc().used+wd;
+ const poolEq=S.misc+auditMisc().used,poolMv=gasM()+wd,por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,N=S.officers.length,sub1=N?ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0)/N:0;
  const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
  const per=m=>m.sub?0:m.total/Math.max(1,(m.eaters||[]).length+((m.g&&m.g.n)||0));
  const rows=S.officers.map(o=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=per(m)+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+cnt*rate;return {o,own,cnt,nc,paid,bal:own+nc+sub1+(S.open[o.id]||0)+odueOf(o.id)-paid}});
@@ -4236,7 +4239,7 @@ function ledgerRows(){
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2,at:b.at||null}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2,at:s.at||null}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1,at:c.at||null}));
- if(S.gas)rows.push({d:S.gasD||perFrom||todayStr(),t:'غاز (يدوي)',i:0,o:S.gas,k:3});
+ if(gasM())rows.push({d:S.gasD||perFrom||todayStr(),t:'غاز (يدوي)',i:0,o:gasM(),k:3});
  if(S.misc)rows.push({d:S.miscD||perFrom||todayStr(),t:'نثريات يدوية',i:0,o:S.misc,k:3});
  const first=rows.shift();rows.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||a.k-b.k);rows.unshift(first);
  let bal=0;rows.forEach(r=>{bal+=r.i-r.o;r.bal=bal});return rows;
@@ -4489,7 +4492,7 @@ function vwiz(){
 /* ---------- التسليم والتقرير ---------- */
 function snap(){
  const A=acc(),K=stock(),D=debts(),KI=stockI();
- return {hl:hlList().map(n=>({n,ok:!!(S.hck||{})[n]})),eq:S.eq.map(x=>({...x})),eqp:!!((S.hand[S.hand.length-1]||{}).s||{}).eq,eqd:eqCmp(((S.hand[S.hand.length-1]||{}).s||{}).eq,S.eq),rc:recon(),d:todayStr(),cash:cash(),gas:S.gas,misc:miscT(),subT:A.subT,rate:A.rate,por:A.por,TI:A.TI,wd:wasteDist(),wl:wasteLoss(),mN:S.meals.length,mT:S.meals.reduce((a,m)=>a+m.total+gasCost(m),0),dep:depT(),
+ return {hl:hlList().map(n=>({n,ok:!!(S.hck||{})[n]})),eq:S.eq.map(x=>({...x})),eqp:!!((S.hand[S.hand.length-1]||{}).s||{}).eq,eqd:eqCmp(((S.hand[S.hand.length-1]||{}).s||{}).eq,S.eq),rc:recon(),d:todayStr(),cash:cash(),gas:gasM(),misc:miscT(),subT:A.subT,rate:A.rate,por:A.por,TI:A.TI,wd:wasteDist(),wl:wasteLoss(),mN:S.meals.length,mT:S.meals.reduce((a,m)=>a+m.total+gasCost(m),0),dep:depT(),
   rows:A.rows.map(r=>({n:r.o.name,own:r.own,sh:r.sh,op:r.op,paid:r.paid,bal:r.bal})),
   stock:Object.keys(K).map(k=>({n:k,q:K[k].q,u:K[k].unit,v:Math.max(0,K[k].q)*K[k].ppu})),
   iss:Object.keys(KI).map(k=>({n:k,q:KI[k].q,u:KI[k].unit})),
