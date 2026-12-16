@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='232';
+window.PAGE_V='233';
 (function(){
- var CUR='sofra-v232';
+ var CUR='sofra-v233';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2335,20 +2335,24 @@ function closingCard(r,inp,z){
  const mineTot=rd(mine.reduce((a,x)=>a+x.v,0)),owedTot=rd(owed.reduce((a,x)=>a+x.v,0));
  const sub=(lab,v)=>`<tr><td style='font-weight:600'>${lab}</td><td style='font-weight:600;white-space:nowrap'>${num2(v,'')}</td></tr>`;
  const liyya=bs.sA,aleyya=owedTot,own=rd(liyya-aleyya);
- const okOwn=Math.abs(own-mineTot)<0.5;
+ const wlv=rd(bs.rc.wl||0),gfv=rd(bs.rc.gf||0),wd=rd(wasteDist());
+ const sumVal=rd(rd(bs.rc.base)+rd(bs.rc.ob||0)-wlv-gfv);
+ const okOwn=Math.abs(sumVal-own)<0.5;
  let h=`<div class='tw'><table class='bst'>
   <tr class='h'><td colspan='2'>أساسي الميس المدفوع فعلاً</td></tr>
   <tr class='t'><td>اللي اتحصّل من الضباط ودخل الخزنة</td><td>${num2(bs.rc.base,'')}</td></tr>
-  <tr class='h'><td colspan='2'>ليّا</td></tr>${bs.A.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(liyya,'')}</td></tr>
+  <tr class='h'><td colspan='2'>ليّا</td></tr>${bs.A.filter(show).map(x=>rowHtml(x)+(x.t.indexOf('اللي على الضباط')>=0&&wd>0.005?`<tr><td colspan='2' style='font-size:12px;color:var(--label2);padding-top:0'>منها ${f(wd)} هالك موزّع على الوجبات</td></tr>`:'')).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(liyya,'')}</td></tr>
   <tr class='h'><td colspan='2'>عليّا</td></tr>${owed.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(aleyya,'')}</td></tr>
-  ${(Math.abs(recon().wl)>0.005||Math.abs(recon().gf)>0.005)?`<tr class='h'><td colspan='2'>بيتخصم من فلوس الميس</td></tr>${Math.abs(recon().wl)>0.005?`<tr><td>− هالك على الميس</td><td style='white-space:nowrap'>${num2(-recon().wl,'−')}</td></tr>`:''}${Math.abs(recon().gf)>0.005?`<tr><td>− ضيوف على الميس</td><td style='white-space:nowrap'>${num2(-recon().gf,'−')}</td></tr>`:''}`:''}
+  <tr class='h'><td colspan='2'>فلوس الميس</td></tr>
+  <tr><td>المرحّل</td><td style='white-space:nowrap'>${num2(rd(bs.rc.ob||0),'')}</td></tr>
+  <tr><td>− هالك على الميس</td><td style='white-space:nowrap'>${num2(-wlv,'−')}</td></tr>
+  <tr><td>− ضيوف على الميس</td><td style='white-space:nowrap'>${num2(-gfv,'−')}</td></tr>
   <tr class='t'><td>فلوس الميس (ليّا − عليّا)</td><td>${num2(own,'')}</td></tr></table></div>
   <div class='sb'><b>فلوس الميس = ${f(liyya)} − ${f(aleyya)} = ${f(own)}</b></div>`;
  if(!bs.has)h+=`<div class='sb'><span class='mu'>لسه مفيش عدّ خزنة مسجل، فالكاش فوق هو المسجّل في الدفتر. اكتب العدّ الحقيقي تحت.</span></div>`;
- const wlv=rd(bs.rc.wl||0),gfv=rd(bs.rc.gf||0);
- const ownParts=`أساسي الميس ${f(bs.rc.base)} + المرحّل ${f(bs.rc.ob||0)}`+(wlv>0.005?` − هالك على الميس ${f(wlv)}`:'')+(gfv>0.005?` − ضيوف على الميس ${f(gfv)}`:'');
- h+=okOwn?`<div class='sb'><b class='ref'>✓ ${ownParts} = ${f(mineTot)}، وليّا − عليّا = ${f(liyya)} − ${f(aleyya)} = ${f(own)}</b></div>`
-      :`<div class='sb'><b class='pay'>✗ مش متساوي: ليّا ناقص عليّا = ${f(own)}، وأساسي الميس + المرحّل = ${f(mineTot)}، والفرق ${f(Math.abs(own-mineTot))} جنيه</b><br><span class='mu'>الفرق ده حركة اتحركت وماتسجلتش، أو سطر متسجل غلط. مش مخبّي: ${f(liyya)} − ${f(aleyya)} مقابل ${f(bs.sB)}</span></div>`;
+ const ownParts=`أساسي الميس ${f(bs.rc.base)} + المرحّل ${f(rd(bs.rc.ob||0))} − هالك على الميس ${f(wlv)} − ضيوف على الميس ${f(gfv)}`;
+ h+=okOwn?`<div class='sb'><b class='ref'>✓ فلوس الميس ${f(own)} = ${ownParts}</b></div>`
+      :`<div class='sb'><b class='pay'>✗ فلوس الميس ${f(own)} ≠ ${ownParts} — الفرق ${f(Math.abs(own-sumVal))} جنيه</b><br><span class='mu'>الفرق ده حركة اتحركت وماتسجلتش، أو سطر متسجل غلط. مش مخبّي: ليّا ${f(liyya)} − عليّا ${f(aleyya)} = ${f(own)}، والبنود = ${f(sumVal)}</span></div>`;
  if(!okOwn){
   const C=closingCand(g),W=closingWhy(g).walk;
   h+=`<h3 style='margin:12px 0 4px;font-size:15px'>الفرق ${f(Math.abs(g))}${C.length?' — بنود محسوبة تستاهل تشوفها':' — حركة مش مسجلة'}</h3>`;
@@ -5119,7 +5123,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=232"></script>
-<script src="./updater.js?v=232"></script>
+<script src="./app-sync.js?v=233"></script>
+<script src="./updater.js?v=233"></script>
 </body>
  </html>
