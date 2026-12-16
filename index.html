@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='231';
+window.PAGE_V='232';
 (function(){
- var CUR='sofra-v231';
+ var CUR='sofra-v232';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2341,10 +2341,13 @@ function closingCard(r,inp,z){
   <tr class='t'><td>اللي اتحصّل من الضباط ودخل الخزنة</td><td>${num2(bs.rc.base,'')}</td></tr>
   <tr class='h'><td colspan='2'>ليّا</td></tr>${bs.A.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(liyya,'')}</td></tr>
   <tr class='h'><td colspan='2'>عليّا</td></tr>${owed.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(aleyya,'')}</td></tr>
+  ${(Math.abs(recon().wl)>0.005||Math.abs(recon().gf)>0.005)?`<tr class='h'><td colspan='2'>بيتخصم من فلوس الميس</td></tr>${Math.abs(recon().wl)>0.005?`<tr><td>− هالك على الميس</td><td style='white-space:nowrap'>${num2(-recon().wl,'−')}</td></tr>`:''}${Math.abs(recon().gf)>0.005?`<tr><td>− ضيوف على الميس</td><td style='white-space:nowrap'>${num2(-recon().gf,'−')}</td></tr>`:''}`:''}
   <tr class='t'><td>فلوس الميس (ليّا − عليّا)</td><td>${num2(own,'')}</td></tr></table></div>
   <div class='sb'><b>فلوس الميس = ${f(liyya)} − ${f(aleyya)} = ${f(own)}</b></div>`;
  if(!bs.has)h+=`<div class='sb'><span class='mu'>لسه مفيش عدّ خزنة مسجل، فالكاش فوق هو المسجّل في الدفتر. اكتب العدّ الحقيقي تحت.</span></div>`;
- h+=okOwn?`<div class='sb'><b class='ref'>✓ ليّا ناقص عليّا = فلوس الميس: ${f(liyya)} − ${f(aleyya)} = ${f(own)}</b><br><span class='mu'>وهي نفس أساسي الميس + المرحّل: ${f(mineTot)}${Math.abs(own-mineTot)<0.005?'':' (فرق '+f(own-mineTot)+')'}</span></div>`
+ const wlv=rd(bs.rc.wl||0),gfv=rd(bs.rc.gf||0);
+ const ownParts=`أساسي الميس ${f(bs.rc.base)} + المرحّل ${f(bs.rc.ob||0)}`+(wlv>0.005?` − هالك على الميس ${f(wlv)}`:'')+(gfv>0.005?` − ضيوف على الميس ${f(gfv)}`:'');
+ h+=okOwn?`<div class='sb'><b class='ref'>✓ ${ownParts} = ${f(mineTot)}، وليّا − عليّا = ${f(liyya)} − ${f(aleyya)} = ${f(own)}</b></div>`
       :`<div class='sb'><b class='pay'>✗ مش متساوي: ليّا ناقص عليّا = ${f(own)}، وأساسي الميس + المرحّل = ${f(mineTot)}، والفرق ${f(Math.abs(own-mineTot))} جنيه</b><br><span class='mu'>الفرق ده حركة اتحركت وماتسجلتش، أو سطر متسجل غلط. مش مخبّي: ${f(liyya)} − ${f(aleyya)} مقابل ${f(bs.sB)}</span></div>`;
  if(!okOwn){
   const C=closingCand(g),W=closingWhy(g).walk;
@@ -2365,7 +2368,7 @@ function closingCard(r,inp,z){
   <tr class='t'><td>= الفرق${dd<-0.005?' (زيادة)':''}</td><td class='${dd>0.005?'pay':'ref'}'>${f(Math.abs(dd))}</td><td></td></tr>`})()}</table></div>
   <p class='mu'>البداية = أساسي الميس اللي دخل + المرحّل، وبعدها كل بند بيتحسب بالزيادة أو النقصان لحد الكاش المفروض. كل سطر بمبلغه من السجلات، ومجموع السطور بيوصل للفرق بالظبط. دوس السهم تروح للبند اللي عمل الفرق وتظبطه من مكانه.</p>`;
  }else{
-  h+=`<p class='mu'>ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل.</p>`;
+  h+=`<p class='mu'>ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل، ناقص هالك على الميس والضيوف.</p>`;
  }
  h+=`<details class='compactDetails'><summary class='lr'><span class='rl'><b>تفصيل المعادلة</b><small>بند بند زي الأول</small></span>${compactChevron}</summary>${eqTable(r)}</details>`;
  return h;
@@ -5116,7 +5119,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=231"></script>
-<script src="./updater.js?v=231"></script>
+<script src="./app-sync.js?v=232"></script>
+<script src="./updater.js?v=232"></script>
 </body>
  </html>
