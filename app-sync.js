@@ -12,7 +12,7 @@ function ermAttached(m){
   +(num?('رقمه <a href="tel:'+num+'" style="font-weight:700">'+num+'</a> — كلّمه واطلب منه الفصل، وبعدها ادخل بالكود الجديد.'):'كلّم مسؤول الكتيبة واطلب منه الفصل، وبعدها ادخل بالكود الجديد.');
 }
 const NETRE=/^(timeout|offline)$|Load failed|Failed to fetch|NetworkError|Network request failed|ERR_NETWORK|The Internet connection appears to be offline/i;
-const erm=m=>/^still_attached:/.test(String(m))?ermAttached(String(m)):/captcha/i.test(String(m))?'تأكيد «مش روبوت» انتهت مدته أو اتستخدم قبل كده. اضغط المربع اللي تحت تاني، وبعدها اضغط الزرار.':NETRE.test(String(m))?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?'كلمة السر لازم تكون ٨ حروف على الأقل':(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
+const erm=m=>/^still_attached:/.test(String(m))?ermAttached(String(m)):/captcha/i.test(String(m))?'تأكيد «مش روبوت» انتهت مدته أو اتستخدم قبل كده. اضغط المربع اللي تحت تاني، وبعدها اضغط الزرار.':NETRE.test(String(m))?'مفيش اتصال بالإنترنت. تسجيل الدخول أول مرة محتاج نت، وبعد كده التطبيق بيفتح أوفلاين.':/^balance_not_zero:/.test(m)?('مينفعش تفصله، حسابه مش مصفّى ('+(+m.split(':')[1]>0?'عليه ':'له ')+Math.abs(+m.split(':')[1])+' جنيه). صفّي حسابه الأول.'):ER[m]||(/password/i.test(m)?pwMsg(String(m)):(/Expected 3 parts|JWT|jwt|invalid claim|token is expired|Invalid API key|PGRST30[0-9]/i.test(String(m))?'الجلسة انتهت. سجّل الدخول تاني.':(/[\u0600-\u06FF]/.test(String(m))?m:'حصلت مشكلة مؤقتة. جرّب تاني بعد شوية')));
 const AU={get:()=>{try{return JSON.parse(LS.getItem('mess_auth'))}catch(e){return null}},set:v=>LS.setItem('mess_auth',JSON.stringify(v))};
 function authOK(a){try{
  if(!a||typeof a!=='object')return false;
@@ -158,7 +158,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='219';
+const ASYNC_V='220';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -970,11 +970,66 @@ if(PN.createChannel){await PN.createChannel({id:'chat',name:'الشات',importa
 /* ===== إصلاحات: شات + نسيت كلمة السر ===== */
 function vvFix(){if(!cpan||!window.visualViewport)return;const v=visualViewport;cpan.style.bottom='auto';cpan.style.height=v.height+'px';cpan.style.top=v.offsetTop+'px'}
 if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(CH.open){vvFix();const el=document.getElementById('cl');if(el)el.scrollTop=el.scrollHeight}});visualViewport.addEventListener('scroll',()=>{if(CH.open)vvFix()})}
+if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(document.getElementById('rcw'))rcFit()});visualViewport.addEventListener('scroll',()=>{if(document.getElementById('rcw'))rcFit()})}
 async function fpw(){const em=gv('g_em').trim();if(!em){gateDraw('اكتب الإيميل الأول وبعدها اضغط «نسيت كلمة السر»');return}
 try{tsNeed();await raw('/auth/v1/recover?redirect_to='+encodeURIComponent(isNative()?'taher.sofra://login':location.origin+location.pathname),{method:'POST',body:JSON.stringify(tsBody({email:em}))});gateDraw('لو الإيميل مسجّل هتوصلك رسالة فيها رابط تغيير كلمة السر (بص في السبام/Junk).')}catch(e){tsReset();gateDraw(erm(e.message))}}
-function recovDraw(msg){gate.style.display='block';gate.innerHTML=`<div class="card" style="max-width:420px;margin:20px auto"><h2>كلمة سر جديدة</h2><label class="f">اكتب كلمة السر الجديدة (٨ حروف على الأقل)</label>${pwBox('g_np','new-password')}<div class="pay" style="color:var(--red);margin:8px 0">${esc(msg||'')}</div><button class="b" onclick="recovGo()">حفظ ودخول</button></div>`}
-async function recovGo(){const pw=gv('g_np');if(pw.length<8){recovDraw('كلمة السر لازم تكون ٨ حروف على الأقل');return}
-try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},await tok());RECOV=false;await boot()}catch(e){recovDraw(erm(e.message))}}
+/* ===== شاشة كلمة السر الجديدة: في نص الشاشة، قواعد بتتعلّم، وتأكيد ===== */
+const PWMIN=8;
+const arD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function rcFit(){const w=document.getElementById('rcw');if(!w)return;const v=window.visualViewport;
+ if(!v){w.style.top='0px';w.style.bottom='0px';w.style.height='';return}
+ w.style.top=Math.round(v.offsetTop)+'px';w.style.bottom='auto';w.style.height=Math.round(v.height)+'px'}
+/* كل سبب رفض لكلمة السر له جملته. الترتيب مهم: الطول الأول، وبعده التشابه، وبعده القوة */
+function pwMsg(m){const s=String(m||'').trim();
+ const n=/(?:at least|minimum(?: of)?|least)\s+(\d+)/i.exec(s);if(n)return 'كلمة السر لازم تكون '+arD(n[1])+' حروف على الأقل.';
+ if(/same_password|different from the old|same as (?:the )?old|previously used|reuse|used before|already in use/i.test(s))return 'كلمة السر دي هي نفس كلمة سرك الحالية. لازم تكتب واحدة جديدة مختلفة عنها.';
+ if(/weak|easy to guess|pwned|breach|leaked|too common|strength/i.test(s))return 'كلمة السر دي سهلة التخمين. اكتب واحدة أصعب.';
+ if(/should contain|characters of each|character types|required characters|lowercase|uppercase|digits|symbols/i.test(s))return 'كلمة السر لازم تحتوي على حروف كبيرة وصغيرة وأرقام ورموز.';
+ if(/rate limit|too many|for security purposes|only request this after/i.test(s))return 'محاولات كتير ورا بعض. استنى دقيقة وجرّب تاني.';
+ if(/session|jwt|token|expired|not_authenticated/i.test(s))return 'الجلسة انتهت. اطلب رابط جديد من «نسيت كلمة السر» وافتحه تاني.';
+ return 'الحفظ اترفض. رد السيرفر: '+s.slice(0,140)}
+function rcErrShow(m){const e=document.getElementById('rcErr');if(e)e.textContent=m||''}
+function rcMmShow(m){const e=document.getElementById('rcMm');if(e)e.textContent=m||''}
+function rcRule1(){const p=document.getElementById('g_np'),t=document.getElementById('rcR1t'),r=document.getElementById('rcR1');
+ if(!p||!t||!r)return;const ok=(p.value||'').length>=PWMIN;t.textContent=ok?'✓':'';r.style.color=ok?'var(--green)':'var(--label2)'}
+function rcRule2(bad){const t=document.getElementById('rcR2t'),r=document.getElementById('rcR2');
+ if(!t||!r)return;t.textContent=bad?'✕':'';r.style.color=bad?'var(--red)':'var(--label3)'}
+function rcChk(){const p=document.getElementById('g_np'),c=document.getElementById('g_np2');if(!p)return;
+ const v=p.value||'',v2=c?c.value:'',rl=document.getElementById('rcRules');
+ if(rl)rl.style.display=(v||v2)?'block':'none';
+ rcRule1();
+ const bad=!!(v2&&v2!==v);rcMmShow(bad?'كلمتين السر مش زي بعض.':'');
+ const b=document.getElementById('rcGo');if(b)b.disabled=bad}
+function recovDraw(msg){
+ gate.style.display='block';
+ gate.innerHTML=`<div id="rcw" style="position:fixed;left:0;right:0;top:0;bottom:0;display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:24px 16px;box-sizing:border-box;background:var(--bg);z-index:1">
+ <div class="card" style="margin:auto;width:100%;max-width:420px">
+  <h2>كلمة سر جديدة</h2>
+  <label class="f">كلمة السر الجديدة</label>
+  ${pwBox('g_np','new-password')}
+  <div id="rcRules" style="display:none;margin:10px 2px 2px;font-size:13px;line-height:2">
+   <div id="rcR1" style="display:flex;align-items:center;gap:6px;color:var(--label2)"><span id="rcR1t" style="width:15px;display:inline-block;font-weight:700;text-align:center"></span><span>${arD(PWMIN)} حروف على الأقل</span></div>
+   <div id="rcR2" style="display:flex;align-items:center;gap:6px;color:var(--label3)"><span id="rcR2t" style="width:15px;display:inline-block;font-weight:700;text-align:center"></span><span>مش زي كلمة السر الحالية</span></div>
+  </div>
+  <label class="f" style="margin-top:12px">أكّد كلمة السر</label>
+  ${pwBox('g_np2','new-password')}
+  <div id="rcMm" style="color:var(--red);font-size:13px;line-height:1.6;min-height:20px;margin:8px 2px 0"></div>
+  <div id="rcErr" style="color:var(--red);font-size:13px;line-height:1.6;margin:0 2px 8px"></div>
+  <button class="b" id="rcGo" style="width:100%" onclick="recovGo()">حفظ ودخول</button>
+ </div></div>`;
+ const a=document.getElementById('g_np'),b=document.getElementById('g_np2');
+ if(a)a.addEventListener('input',rcChk);
+ if(b)b.addEventListener('input',rcChk);
+ rcFit();rcErrShow(msg);rcChk();
+}
+async function recovGo(){
+ const p=document.getElementById('g_np'),c=document.getElementById('g_np2');if(!p)return;
+ const pw=p.value||'',pw2=c?c.value:'';
+ if(pw.length<PWMIN){rcErrShow('كلمة السر لازم تكون '+arD(PWMIN)+' حروف على الأقل.');return}
+ if(c&&pw2!==pw){rcMmShow('كلمتين السر مش زي بعض.');return}
+ rcErrShow('');const bt=document.getElementById('rcGo');if(bt)bt.disabled=true;
+ try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},await tok());RECOV=false;await boot()}
+ catch(e){const m=pwMsg(e.message);rcRule2(/نفس كلمة سرك الحالية/.test(m));rcErrShow(m);const b2=document.getElementById('rcGo');if(b2)b2.disabled=false}}
 /* ===== تنبيهات الضابط (Web Push) ===== */
 const PUSH_PUB='BKIcH7r5awyDk5Ql2c998kMlkVBXcdKQ7-9z_9baQG6kc6vEueQZG7lZMtym2_6idER5v8yDiYJi9GSfdPTPhfM';
 const pushU8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
