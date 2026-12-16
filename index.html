@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='228';
+window.PAGE_V='229';
 (function(){
- var CUR='sofra-v228';
+ var CUR='sofra-v229';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2363,7 +2363,7 @@ function closingCard(r,inp,z){
   <tr class='t'><td>= الفرق${dd<-0.005?' (زيادة)':''}</td><td class='${dd>0.005?'pay':'ref'}'>${f(Math.abs(dd))}</td><td></td></tr>`})()}</table></div>
   <p class='mu'>البداية = أساسي الميس اللي دخل + المرحّل، وبعدها كل بند بيتحسب بالزيادة أو النقصان لحد الكاش المفروض. كل سطر بمبلغه من السجلات، ومجموع السطور بيوصل للفرق بالظبط. دوس السهم تروح للبند اللي عمل الفرق وتظبطه من مكانه.</p>`;
  }else{
-  h+=`<p class='mu'>فلوس الميس هي كل جنيه دخل الميس متحسب: أساسي الميس اللي اتدفع = الكاش + البضاعة + الغاز + العهد + اللي على الضباط، ناقص اللي للموردين والخسائر.</p>`;
+  h+=`<p class='mu'>ليّا = الكاش + البضاعة + النثريات المتبقية + الغاز + العهدة + اللي على العساكر + اللي على الضباط. عليّا = اللي للموردين. الفرق بينهم فلوس الميس، وهو نفسه أساسي الميس اللي دخل الخزنة + الرصيد المرحّل.</p>`;
  }
  h+=`<details class='compactDetails'><summary class='lr'><span class='rl'><b>تفصيل المعادلة</b><small>بند بند زي الأول</small></span>${compactChevron}</summary>${eqTable(r)}</details>`;
  return h;
@@ -3494,7 +3494,7 @@ function vclose2() {
   const r = recon();
   const noOpen=!num(S.cash0)&&!num(S.ob)&&!(S.ost||[]).length&&!(S.ogas||[]).length&&!(S.odebt||[]).length&&!(S.odue||[]).length&&!(S.cl||[]).filter(x=>x.k=='oadv').length&&!(S.short||[]).filter(x=>x.op).length;
   const openCard=noOpen?`<div class='card'><h2>لسه مفيش بداية مسجلة</h2><p class='mu'>الأرقام اللي فوق بتبدأ من صفر: مفيش كاش بداية ولا بضاعة ولا عهد ولا ديون قديمة. لو الميس شغال من قبل البرنامج، اكتب اللي موجود فعلًا مرة واحدة، والباقي كله يتحسب منه.</p><button class='b' onclick='go(28)'>افتح البداية من هنا</button></div>`:'';
-  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. الطرفين لازم يتساووا، ولو مش متساويين بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
+  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. ليّا ناقص عليّا لازم يساوي فلوس الميس، ولو مش متساوي بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
 }
 /* ================= شاشة الحركة الجديدة: كل حركة بتكتب طرفيها ================= */
 const BKT = [
@@ -5114,7 +5114,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=228"></script>
-<script src="./updater.js?v=228"></script>
+<script src="./app-sync.js?v=229"></script>
+<script src="./updater.js?v=229"></script>
 </body>
  </html>
