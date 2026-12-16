@@ -158,7 +158,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='220';
+const ASYNC_V='221';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -1018,16 +1018,17 @@ function recovDraw(msg){
   <button class="b" id="rcGo" style="width:100%" onclick="recovGo()">حفظ ودخول</button>
  </div></div>`;
  const a=document.getElementById('g_np'),b=document.getElementById('g_np2');
- if(a)a.addEventListener('input',rcChk);
+ if(a)a.addEventListener('input',()=>{rcErrShow('');rcChk()});
  if(b)b.addEventListener('input',rcChk);
- rcFit();rcErrShow(msg);rcChk();
+ rcFit();rcChk();rcErrShow(msg);
 }
 async function recovGo(){
  const p=document.getElementById('g_np'),c=document.getElementById('g_np2');if(!p)return;
  const pw=p.value||'',pw2=c?c.value:'';
+ rcErrShow('');rcRule2(false);
  if(pw.length<PWMIN){rcErrShow('كلمة السر لازم تكون '+arD(PWMIN)+' حروف على الأقل.');return}
  if(c&&pw2!==pw){rcMmShow('كلمتين السر مش زي بعض.');return}
- rcErrShow('');const bt=document.getElementById('rcGo');if(bt)bt.disabled=true;
+ const bt=document.getElementById('rcGo');if(bt)bt.disabled=true;
  try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},await tok());RECOV=false;await boot()}
  catch(e){const m=pwMsg(e.message);rcRule2(/نفس كلمة سرك الحالية/.test(m));rcErrShow(m);const b2=document.getElementById('rcGo');if(b2)b2.disabled=false}}
 /* ===== تنبيهات الضابط (Web Push) ===== */
