@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='223';
+window.PAGE_V='224';
 (function(){
- var CUR='sofra-v223';
+ var CUR='sofra-v224';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1094,6 +1094,7 @@ const guestFree=()=>S.meals.filter(m=>m.g&&m.g.mode=='f').reduce((a,m)=>a+m.g.n*
 /* فيه أنبوبة اتسجلت الفترة دي؟ ساعتها المبلغ اليدوي بيتلغي عشان الغاز ما يتعدّش مرتين */
 function gasCylPeriod(){return (S.buys||[]).some(b=>b.k==='gas'&&(b.p||0)==S.per)||(S.gasCylinders||[]).some(c=>(c.fromPeriod!==undefined?c.fromPeriod:0)==S.per)}
 function gasM(){return gasCylPeriod()?0:num(S.gas)}
+const offWord=n=>n===1?'ضابط':'ضباط';
 function eqSplit(total,ids){const n=(ids||[]).length,out={};if(!n||!isFinite(total))return out;
  const base=Math.round(total/n*100)/100;
  ids.forEach((id,i)=>{out[id]=i===n-1?Math.round((total-base*(n-1))*100)/100:base});return out}
@@ -1552,7 +1553,7 @@ function vst(){
  <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="commitCashSetting('misc',this.value)"></div>
  <div><label class="f">تاريخها في دفتر الخزنة</label><input type="date" value="${esc(S.miscD||'')}" onchange="setCashDate('misc',this.value)"></div>
  <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="commitCashSetting('cash0',this.value)"></div></div>
- <p class="mu">الغاز والنثريات والوجبات المدعومة بتتوزع بالتساوي على كل الضباط. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.<br>لو سيبت تاريخ الغاز أو النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.</p></div>
+ <p class="mu">النثريات بالمتوسط الشهري والوجبات المدعومة بتتوزع بالتساوي على كل الضباط، والغاز والهالك بيتوزعوا على الوجبات اللي اتاكلت. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.<br>لو سيبت تاريخ الغاز أو النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.</p></div>
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input id="bkfile" class="filein" type="file" accept=".json,application/json" onchange="bkRead(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bkfile').click()">اختار ملف نسخة</button><span id="bkfilelbl" class="mu">مفيش ملف مختار</span></div></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
@@ -2071,7 +2072,7 @@ function v2(){
   const bal=r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص';
   return `<div class="oitem${isOpen?' open':''}"><div class="ohead" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="togOff('${r.o.id}')"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${bal}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${isOpen?`<div class="obody"><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="togSettle('${r.o.id}')">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div>${ST==r.o.id?settleHtml(r):''}</div>`:''}</div>`}).join('')+`</div>`;
  const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+gasM()+miscT();
- const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">النثريات: إجمالي ${f(A.TI)} ÷ ${A.por} وجبة = ${f(A.rate)} للوجبة، × عدد وجبات كل ضابط.${A.subT?' أكل مدعوم قديم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>إجمالي مصروفات الوجبات والغاز والنثريات: ${f(exp)}.</p></div>`;
+ const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>إجمالي مصروفات الوجبات والغاز والنثريات: ${f(exp)}.</p></div>`;
  const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
  <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
  const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(nm(p.o))}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
@@ -2157,11 +2158,11 @@ function vm(){
  return `${gasCard()}<div class='card'><h2>النثريات (غاز، توابل، صابون...)</h2>
  <p class='mu'>سجّلها في «المشتريات» بنوع «نثريات» أو في «الصرف» بنوع «نثريات». هنا بتكتب المتبقي منها آخر الشهر (سيبه فاضي لو اتستهلكت كلها)، والمتبقي بيتنقل للشهر الجديد.</p>
  ${ks.length?`<div class='tw'><table class='sund'><colgroup><col style='width:30%'><col style='width:20%'><col style='width:22%'><col style='width:28%'></colgroup><tr><th>الصنف</th><th>المتاح</th><th>المتبقي</th><th>قيمة المستهلك</th></tr>${rows}</table></div>`:`<p class='mu'>لسه مفيش نثريات مسجلة.</p>`}</div>
- <div class='card'><h2>سعر الوجبة من النثريات</h2>
- <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + غاز يدوي (مش من الأنبوبة) ${f(gasM())} + نثريات يدوية ${f(S.misc)} + هالك موزّع ${f(wasteDist())} = <b>${f(A.TI)}</b> جنيه<br>مجموع الوجبات اللي اتاكلت الشهر ده: <b>${A.por}</b> وجبة<br>سعر الوجبة: <b>${f(A.rate)}</b> جنيه</div>
+ <div class='card'><h2>النثريات إزاي اتقسمت</h2>
+ <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + نثريات يدوية ${f(S.misc)} = <b>${f(A.poolEq)}</b> جنيه، بتتقسم بالتساوي على <b>${A.rows.length}</b> ${offWord(A.rows.length)} = <b>${f(A.rows.length?A.poolEq/A.rows.length:0)}</b> لكل ضابط<br>غاز يدوي ${f(gasM())} + هالك موزّع ${f(wasteDist())} = <b>${f(A.poolMv)}</b> جنيه على الوجبات اللي اتاكلت: <b>${A.por}</b> وجبة × <b>${f(A.rate)}</b> للوجبة</div>
  ${(()=>{const c=gasActive();if(!c)return '';const ch=gasCharged(c),s=ch.reduce((a,m)=>a+(m.gasCents||0),0)/100;return `<p class='mu'>غاز الأنبوبة: <b>${f(s)}</b> جنيه ${ch.length?'اتحسبت على '+ch.length+' وجبة':'— مفيش وجبة متعلّم عليها استخدام الأنبوبة'}، وبيتحسب جوّه تكلفة كل وجبة لوحدها، مش جوّه سعر الوجبة اللي فوق.</p>`})()}
- ${A.por?'':`<p class='pay'>مفيش وجبات مسجلة، فالنثريات لسه ما اتوزعتش.</p>`}
- <div class='tw'><table><tr><th>الضابط</th><th>عدد وجباته</th><th>نثرياته (وجباته × سعر الوجبة)</th></tr>${per}</table></div></div>`;
+ ${!A.rows.length?`<p class='pay'>مفيش ضباط مسجلين، فالنثريات لسه ما اتوزعتش.</p>`:(A.poolMv>0.005&&!A.por?`<p class='pay'>مفيش وجبات مسجلة، فالغاز والهالك لسه ما اتوزعوا.</p>`:'')}
+ <div class='tw'><table><tr><th>الضابط</th><th>عدد وجباته</th><th>نصيبه (نثريات + غاز)</th></tr>${per}</table></div></div>`;
 }
 /* ---------- الصرف ---------- */
 function stockI(){
@@ -2406,8 +2407,8 @@ function offReport(c){
  <h2>الوجبات اللي أكلها (${r.cnt})</h2>
  ${ms.length?`<table data-mtb="1"><tr><th>التاريخ</th><th>الأكلة</th><th>المكونات وأسعارها</th><th>إجمالي الوجبة</th><th>عدد الآكلين</th><th>نصيبه</th></tr>${mrows}<tr class='tot'><td colspan='5'>إجمالي أكله</td><td>${f(r.own)}</td></tr></table>`:`<p>${c.old?'تفاصيل الوجبات مش محفوظة للفترة دي.':'مفيش وجبات مسجلة له.'}</p>`}
  <h2>النثريات (غاز، توابل، صابون...)</h2>
- <table>${inc?`<tr><th>الصنف</th><th>المستهلك</th><th>القيمة</th></tr>${inc}`:''}${c.manual?`<tr><td colspan='2'>غاز يدوي ونثريات يدوية</td><td>${f(c.manual)}</td></tr>`:''}${c.wd?`<tr><td colspan='2'>هالك/تالف موزّع</td><td>${f(c.wd)}</td></tr>`:''}<tr class='tot'><td colspan='2'>إجمالي النثريات ${f(c.TI)} ÷ ${c.por} وجبة = ${f(c.rate)} للوجبة</td><td>${f(c.TI)}</td></tr>
- ${c.gasMine>0.004?`<tr class='gaslnk' onclick="gasLayer('${id}')"><td>غاز الأنبوبة</td><td>${c.gasMeals} وجبة</td><td>${f(c.gasMine)}</td></tr>`:''}<tr class='tot'><td colspan='2'>نثرياته: ${r.cnt} وجبة × ${f(c.rate)}${c.gasMine>0.004?' + غاز '+f(c.gasMine):''}</td><td>${f(r.nc)}</td></tr></table>
+ <table>${inc?`<tr><th>الصنف</th><th>المستهلك</th><th>القيمة</th></tr>${inc}`:''}${c.manual?`<tr><td colspan='2'>غاز يدوي ونثريات يدوية</td><td>${f(c.manual)}</td></tr>`:''}${c.wd?`<tr><td colspan='2'>هالك/تالف موزّع</td><td>${f(c.wd)}</td></tr>`:''}<tr class='tot'><td colspan='2'>نثريات الشهر ${f(c.TI)}: ${f(c.poolEq||0)} بالتساوي على الضباط + ${f(c.poolMv||0)} على الوجبات</td><td>${f(c.TI)}</td></tr>
+ ${c.gasMine>0.004?`<tr class='gaslnk' onclick="gasLayer('${id}')"><td>غاز الأنبوبة</td><td>${c.gasMeals} وجبة</td><td>${f(c.gasMine)}</td></tr>`:''}<tr class='tot'><td colspan='2'>نصيبه من النثريات${c.gasMine>0.004?' + غاز '+f(c.gasMine):''}</td><td>${f(r.nc)}</td></tr></table>
  <h2>الحساب</h2>
  <table><tr><td>أكله</td><td>${f(r.own)}</td></tr><tr><td>نثرياته</td><td>${f(r.nc)}</td></tr>${c.share?`<tr><td>أكل مدعوم موزع</td><td>${f(c.share)}</td></tr>`:''}<tr><td>مرحّل من قبل</td><td>${f(r.op)}</td></tr>
  <tr class='tot'><td>الإجمالي</td><td>${f(r.tot)}</td></tr><tr><td>المدفوع</td><td>${f(r.paid)}</td></tr>
@@ -2418,7 +2419,7 @@ function offReport(c){
 function repHtml(id,issuedOverride){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';const I=mInv();
  const my=S.meals.filter(m=>m.eaters.includes(id)&&gasOfficer(m,id)>0),gasMine=my.reduce((a,m)=>a+gasOfficer(m,id),0);
- return offReport({id,name:r.o.name,by:S.inchg,issued:(issuedOverride!==undefined?issuedOverride:stamp()),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:gasM()+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
+ return offReport({id,name:r.o.name,by:S.inchg,issued:(issuedOverride!==undefined?issuedOverride:stamp()),meals:S.meals.filter(m=>m.eaters.includes(id)),r,rate:A.rate,TI:A.TI,por:A.por,poolEq:A.poolEq,poolMv:A.poolMv,share:A.share,inc:Object.keys(I).map(k=>I[k]).filter(x=>x.used>1e-9),manual:gasM()+S.misc,wd:wasteDist(),gasMine:gasMine,gasMeals:my.length,pays:S.pays.filter(p=>p.o==id).map(p=>({d:p.d,a:p.a,at:p.at||null})),dep:dep(r.o)});
 }
 function repHtmlM(e,id){
  const d=e.d,r0=d.rows.find(x=>x.id==id);if(!r0)return '<p>كشف الضابط ده مش متاح للفترة دي.</p>';
@@ -2427,7 +2428,7 @@ function repHtmlM(e,id){
 }
 function waText(id){
  const A=acc(),r=A.rows.find(x=>x.o.id==id);if(!r)return '';
- return `كشف حساب الميس، ${r.o.name}\nتاريخ الإصدار: ${stamp()}\nأصدره: ${S.inchg||'-'}\nعدد وجباته: ${r.cnt}\nأكله: ${f(r.own)}\nنثرياته: ${f(r.nc)} (${f(A.rate)} للوجبة)\nمرحّل: ${f(r.op)}\nالإجمالي: ${f(r.tot)}\nالمدفوع: ${f(r.paid)}\nالمتبقي: ${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}${depShortOf(r.o)>0.005?'\nأساسي الميس: المطلوب '+f(reqOf(r.o))+' ودفع '+f(dep(r.o))+' — ناقص '+f(depShortOf(r.o))+'\nإجمالي اللي عليه: '+f(r.bal+depShortOf(r.o))+' (أساسي الميس '+f(depShortOf(r.o))+' + أكل ونثريات '+f(r.bal)+')':''}`;
+ return `كشف حساب الميس، ${r.o.name}\nتاريخ الإصدار: ${stamp()}\nأصدره: ${S.inchg||'-'}\nعدد وجباته: ${r.cnt}\nأكله: ${f(r.own)}\nنصيبه من النثريات: ${f(r.nc)}\nمرحّل: ${f(r.op)}\nالإجمالي: ${f(r.tot)}\nالمدفوع: ${f(r.paid)}\nالمتبقي: ${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}${depShortOf(r.o)>0.005?'\nأساسي الميس: المطلوب '+f(reqOf(r.o))+' ودفع '+f(dep(r.o))+' — ناقص '+f(depShortOf(r.o))+'\nإجمالي اللي عليه: '+f(r.bal+depShortOf(r.o))+' (أساسي الميس '+f(depShortOf(r.o))+' + أكل ونثريات '+f(r.bal)+')':''}`;
 }
 function waLink(id){const o=S.officers.find(x=>x.id==id);return 'https://wa.me/'+waNum(o&&o.ph)+'?text='+encodeURIComponent(waText(id))}
 function pdfActHtml(id){
@@ -3015,7 +3016,7 @@ function vhome(){
   <div class="d1h">أرقام الفترة</div>
   <div class="d1line"><span class="lb">قيمة المخزون</span><span class="vv">${f(sv)}</span></div>
   <div class="d1line"><span class="lb">وجبات الفترة</span><span class="vv">${S.meals.length}، ${f(mT)} جنيه</span></div>
-  <div class="d1line"><span class="lb">سعر الوجبة من النثريات</span><span class="vv">${f(A.rate)}</span></div>
+  <div class="d1line"><span class="lb">غاز وهالك للوجبة</span><span class="vv">${f(A.rate)}</span></div>
  </section>
  ${attCard()}
  ${pushSection()}
@@ -3052,10 +3053,10 @@ function monthRepCore(d,prev){
  <h2>ملخص الفترة</h2>
  <table><tr><td>عدد الضباط</td><td>${d.nOff}</td><td>عدد الوجبات المسجلة</td><td>${d.mN}</td></tr>
  <tr><td>إجمالي تكلفة الوجبات</td><td>${f(d.mT)}</td><td>متوسط تكلفة الفرد في الوجبة</td><td>${f(d.avg)}</td></tr>
- <tr><td>مجموع وجبات الضباط</td><td>${d.por}${d.gp?' (+'+d.gp+' ضيف)':''}</td><td>سعر الوجبة من النثريات</td><td>${f(d.rate)}</td></tr>
+ <tr><td>مجموع وجبات الضباط</td><td>${d.por}${d.gp?' (+'+d.gp+' ضيف)':''}</td><td>غاز وهالك للوجبة</td><td>${f(d.rate)}</td></tr>
  <tr><td>إجمالي النثريات</td><td>${f(d.TI)}</td><td>هالك (موزّع / على الميس)</td><td>${f(d.wd)} / ${f(d.wl)}</td></tr>
  <tr><td>مشتريات أكل</td><td>${f(d.buyF)}</td><td>مشتريات نثريات</td><td>${f(d.buyM)}</td></tr>${d.buyGas?`<tr><td>مشتريات غاز</td><td>${f(d.buyGas)}</td><td>باقي الغاز المرحّل</td><td>${f(d.gasRemaining||0)}</td></tr>`:''}</table>
- ${prev?`<h2>مقارنة بالفترة السابقة</h2><table><tr><th>المؤشر</th><th>الآن</th><th>السابق</th><th>الفرق</th></tr>${row('متوسط تكلفة الفرد في الوجبة',d.avg,prev.avg)}${row('سعر الوجبة من النثريات',d.rate,prev.rate)}${row('إجمالي تكلفة الوجبات',d.mT,prev.mT)}${row('عدد الوجبات',d.mN,prev.mN)}${row('إجمالي النثريات',d.TI,prev.TI)}</table>`:''}
+ ${prev?`<h2>مقارنة بالفترة السابقة</h2><table><tr><th>المؤشر</th><th>الآن</th><th>السابق</th><th>الفرق</th></tr>${row('متوسط تكلفة الفرد في الوجبة',d.avg,prev.avg)}${row('غاز وهالك للوجبة',d.rate,prev.rate)}${row('إجمالي تكلفة الوجبات',d.mT,prev.mT)}${row('عدد الوجبات',d.mN,prev.mN)}${row('إجمالي النثريات',d.TI,prev.TI)}</table>`:''}
  <h2>حسابات الضباط</h2><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>المدفوع</th><th>المتبقي</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.cnt}</td><td>${f(r.own)}</td><td>${f(r.nc)}</td><td>${f(r.op)}</td><td>${f(r.paid)}</td><td>${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td></tr>`).join('')}</table>
  <h2>الوضع المالي</h2><table><tr><td>رصيد الخزنة (دفتر)</td><td>${f(d.cash)}</td><td>مطلوب من الضباط</td><td>${f(d.owe)}</td></tr><tr><td>قيمة مخزون الأكل</td><td>${f(d.sv)}</td><td>قيمة النثريات المرحّلة</td><td>${f(d.mv)}</td></tr>
  <tr><td>عهدة مع المسؤولين</td><td>${f(d.ch||0)}</td><td></td><td></td></tr>
@@ -3665,7 +3666,7 @@ const GUIDE=[
  {t:'الصرف (أكل من غير فلوس)',b:`<p>أي أكل بيجيلكم من غير ما تدفعوا (توريد مثلاً) سجّله في «الصرف»: الصنف والوحدة والكمية. مثال: <b>رز ٢٠ كيلو</b>.</p><p>بيدخل مخزون الصرف بسعر صفر، ولما تستخدمه في وجبة (مصدر «صرف») بيتخصم منه ومبيتحسبش على الضباط.</p>`},
  {t:'تسجيل وجبة',b:`<p>اختار التاريخ والنوع (فطار/غداء/عشاء) واسم الأكلة، وبعدين ضيف المكونات من القايمة. المصدر والسعر بيتحددوا لوحدهم وبيتقفلوا، وإنت بتكتب الكمية بس.</p><p><b>مثال:</b> فراخ ٦ قطع بـ ٦٢٫٥ (٣٧٥) + رز ١ كيلو صرف (من غير سعر) → التكلفة ٣٧٥ ÷ ٥ ضباط = <b>٧٥ للفرد</b>.</p><p>علّم مين أكل. الضابط اللي في إجازة بيتشال لوحده. وتقدر تضيف ضيوف: <b>على ضابط مضيف</b> أو <b>الضيف بيدفع كاش</b>.</p>`},
  {t:'الحضور المتوقع والجدول والمنيو الأسبوعي',b:`<p>في «الرئيسية» حدد مين هيأكل في وجبة معينة، وبعدين «سجّل الوجبة بالحضور ده».</p><p>في «الجدول» اكتب منيو الأسبوع مرة واحدة واملا الشهر منه بضغطة. الخانات المسجّلة بتظهر بالغامق مع التفاصيل.</p>`},
- {t:'النثريات: إزاي بتتحسب',b:`<p>كل نثريات الشهر (المستهلك) بتتجمع وتتقسم على <b>مجموع وجبات الضباط</b>.</p><p><b>مثال:</b> أنبوبة ٢٠٠ + صابون ٤٠ = ٢٤٠ ÷ ٦٠ وجبة = ٤ جنيه للوجبة. ضابط أكل ٢٥ وجبة نثرياته ٢٥ × ٤ = <b>١٠٠</b>.</p><p>في «النثريات» اكتب المتبقي آخر الشهر (الأنبوبة فاضل نصها: ٠٫٥)، والمتبقي بيترحّل للشهر الجديد.</p>`},
+ {t:'النثريات: إزاي بتتحسب',b:`<p>في نوعين وكل واحد ليه قاعدته. <b>نثريات بالمتوسط الشهري</b> (صابون، منظفات): بتتجمع وتتقسم <b>بالتساوي على كل الضباط</b>، حتى اللي في أجازة. <b>نثريات على الوجبة</b> (زيت، توابل): بتتحسب على اللي أكلوا الوجبة دي بس.</p><p><b>مثال:</b> صابون ومنظفات ١٠٠٠ جنيه ÷ ١٠ ضباط = <b>١٠٠</b> على كل ضابط، أكل أو ماكلش. والقرش اللي مش بيتقسم بياخده آخر ضابط في القايمة.</p><p>غاز الأنبوبة بيتوزع على الوجبات اللي استخدمتها، ولو الفترة فيها أنبوبة مسجّلة المبلغ اليدوي بيتلغي عشان الغاز ما يتعدّش مرتين. الهالك الموزّع بيتقسم على الوجبات كمان.</p><p>في «النثريات» اكتب المتبقي آخر الشهر (الأنبوبة فاضل نصها: ٠٫٥)، والمتبقي بيترحّل للشهر الجديد.</p>`},
  {t:'الحساب والتحصيل وكشف الضابط',b:`<p>حساب الضابط = أكله + نثرياته + المرحّل − اللي دفعه.</p><p>من «التحصيل» سجّل دفعات كل الضباط مرة واحدة. ومن «الحساب» دوس «كشف» لأي ضابط: بتشوف التفاصيل وتجهّز PDF وتبعته على واتساب («جهّز PDF» ثم «إرسال»).</p>`},
  {t:'المخزون والجرد والهالك والوحدات',b:`<p>الرصيد = المشتريات − اللي اتصرف في الوجبات. لو العدّ الفعلي مختلف اكتبه في «جرد».</p><p>اللي اتبوظ سجّله في «هالك وتالف» واختار يتحمله الضباط أو الميس.</p><p>الوحدات بتتحول لوحدها (كيلو/جرام، قطعة/دستة، لتر/مللي)، فاشتري بأي وحدة براحتك.</p>`},
  {t:'قفل الشهر والاعتماد',b:`<p>«قفل الشهر» بيفتح <b>معالج</b> بخطوات: جرد، عدّ الخزنة، فحص البيانات، إرسال الكشوف، نسخة احتياطية، ثم القفل.</p><p>لو طلع <b>عجز</b> في عدّ الخزنة، «مساعد البحث عن العجز» بيقترح الأسباب. بعد القفل الشهر بيتحفظ في «الأرشيف» وتقدر <b>تعتمده بتوقيعين</b> فيتقفل ضد التعديل.</p>`},
@@ -4502,7 +4503,7 @@ function snap(){
 function rep(s){
  const sv=s.stock.reduce((a,x)=>a+x.v,0),tb=s.rows.reduce((a,r)=>a+r.bal,0),td=s.debts.reduce((a,x)=>a+x.a,0);
  return `<p class='mu'>التاريخ: ${esc(s.d)}</p><div class='sb'>رصيد الخزنة (مرحّل فلوس): <b>${f(s.cash)}</b> جنيه<br>قيمة المخزون (مرحّل أكل): <b>${f(sv)}</b> جنيه<br>مستحقات للموردين: <b class='pay'>${f(td)}</b> جنيه<br>صافي المتبقي على الضباط: <b>${f(tb)}</b> جنيه<br>أساسي الميس محتجز: <b>${f(s.dep)}</b> جنيه (مش داخلة في الخزنة)</div>
- ${s.rc?`<h2 style='margin-top:12px'>تقفيل الميس</h2>${rcHtml(s.rc,false)}`:''}<h2 style='margin-top:12px'>الوجبات والمصاريف</h2><p class='mu'>${s.mN} وجبة بتكلفة ${f(s.mT)} (منها مدعوم ${f(s.subT)})، غاز ${f(s.gas)}، نثريات ${f(s.misc)}${s.rate!==undefined?'، سعر الوجبة من النثريات '+f(s.rate):''}${s.wd?'، هالك موزّع '+f(s.wd):''}${s.wl?'، خسائر هالك على الميس '+f(s.wl):''}</p>
+ ${s.rc?`<h2 style='margin-top:12px'>تقفيل الميس</h2>${rcHtml(s.rc,false)}`:''}<h2 style='margin-top:12px'>الوجبات والمصاريف</h2><p class='mu'>${s.mN} وجبة بتكلفة ${f(s.mT)} (منها مدعوم ${f(s.subT)})، غاز ${f(s.gas)}، نثريات ${f(s.misc)}${s.rate!==undefined?'، غاز وهالك للوجبة '+f(s.rate):''}${s.wd?'، هالك موزّع '+f(s.wd):''}${s.wl?'، خسائر هالك على الميس '+f(s.wl):''}</p>
  <h2>حسابات الضباط</h2><div class='tw'><table><tr><th>الضابط</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>المدفوع</th><th>المتبقي</th></tr>${s.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${f(r.own)}</td><td>${f(r.sh)}</td><td>${f(r.op)}</td><td>${f(r.paid)}</td><td class='${r.bal>0?'pay':'ref'}'>${r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص'}</td></tr>`).join('')}</table></div>
  <h2 style='margin-top:12px'>مرحّل مشتريات (بفلوس)</h2>${s.stock.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>القيمة</th></tr>${s.stock.map(x=>`<tr><td>${esc(x.n)}</td><td>${f(x.q)} ${esc(x.u)}</td><td>${f(x.v)}</td></tr>`).join('')}</table></div>`:`<p class='mu'>لا يوجد.</p>`}
  <h2 style='margin-top:12px'>مرحّل صرف (من غير فلوس)</h2>${(s.iss&&s.iss.length)?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th></tr>${s.iss.map(x=>`<tr><td>${esc(x.n)}</td><td>${f(x.q)} ${esc(x.u)}</td></tr>`).join('')}</table></div>`:`<p class='mu'>لا يوجد.</p>`}
@@ -5028,7 +5029,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=223"></script>
-<script src="./updater.js?v=223"></script>
+<script src="./app-sync.js?v=224"></script>
+<script src="./updater.js?v=224"></script>
 </body>
  </html>
