@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='222';
+window.PAGE_V='223';
 (function(){
- var CUR='sofra-v222';
+ var CUR='sofra-v223';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1711,6 +1711,9 @@ async function offRemove(id){
   feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:0});
  trashPush('off','ضابط '+who,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
  logIt('تسوية خروج '+who+': خدم '+st.served+'/'+st.period+' يوم — أساسي الميس '+f(st.prorated)+' من '+f(st.feeFull)+'، دفع '+f(st.paidFee)+'، حسابه '+f(st.bal)+' → '+(net>0?'دفع '+f(net):'خد '+f(-net))+' واتفصل');
+ /* وديعته اللي في الخزنة اتسوّت في التسوية، فالسطر بتاعها في الدفتر يتقفل —
+    وإلا الدفتر يفضل شايلها كسطر جديد فوق التسوية، ويبقى أعلى من الخزنة بقيمة وديعته بالظبط */
+ (S.deps||[]).forEach(r=>{if(r.o==id&&r.cash)r.folded=1});
  S.officers=S.officers.filter(x=>x.id!=id);
  /* وجباته ونصيبه بيفضلوا زي ما هما — مش بنوزّعهم على الباقيين، عشان فلوسه تفضل باسمه */
  delete S.open[id];
@@ -5041,7 +5044,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=222"></script>
-<script src="./updater.js?v=222"></script>
+<script src="./app-sync.js?v=223"></script>
+<script src="./updater.js?v=223"></script>
 </body>
  </html>
