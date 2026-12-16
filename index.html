@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='225';
+window.PAGE_V='226';
 (function(){
- var CUR='sofra-v225';
+ var CUR='sofra-v226';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -3482,7 +3482,9 @@ function vclose2() {
   /* التقفيل بيتقري من سجلات الميس نفسها: الوجبات والمشتريات والمدفوعات والعهد والعجز.
      مفيش أي حاجة من دفتر الحساب القديم بتدخل فيه. */
   const r = recon();
-  return `<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. الطرفين لازم يتساووا، ولو مش متساويين بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
+  const noOpen=!num(S.cash0)&&!num(S.ob)&&!(S.ost||[]).length&&!(S.ogas||[]).length&&!(S.odebt||[]).length&&!(S.odue||[]).length&&!(S.cl||[]).filter(x=>x.k=='oadv').length&&!(S.short||[]).filter(x=>x.op).length;
+  const openCard=noOpen?`<div class='card'><h2>لسه مفيش بداية مسجلة</h2><p class='mu'>الأرقام اللي فوق بتبدأ من صفر: مفيش كاش بداية ولا بضاعة ولا عهد ولا ديون قديمة. لو الميس شغال من قبل البرنامج، اكتب اللي موجود فعلًا مرة واحدة، والباقي كله يتحسب منه.</p><button class='b' onclick='go(28)'>افتح البداية من هنا</button></div>`:'';
+  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. الطرفين لازم يتساووا، ولو مش متساويين بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
 }
 /* ================= شاشة الحركة الجديدة: كل حركة بتكتب طرفيها ================= */
 const BKT = [
@@ -3700,7 +3702,47 @@ function oTotals(){
  const og=(S.ogas||[]).reduce((a,g)=>a+g.q*g.uv,0);
  return {sv:R(sv),ch:R(ch),sh:R(sh),od:R(od),sup:R(sup),og:R(og),assets:R(S.cash0+sv+ch+sh+od+og-sup)};
 }
-function openingLocked(){return !!(S.meals.length||S.pays.length||S.buys.length||S.sp.length||(S.hv||[]).length||(S.short||[]).some(x=>!x.op))}
+function openingLocked(){if(S.opening&&S.opening.open)return false;return !!(S.meals.length||S.pays.length||S.buys.length||S.sp.length||(S.hv||[]).length||(S.short||[]).some(x=>!x.op))}
+/* صورة أرقام البداية زي ما هي دلوقتي — بتتكتب في سجل التعديلات قبل وبعد أي فتح للتعديل */
+function openSnap(){
+ const R=n=>Math.round((num(n)||0)*100)/100;
+ return {cash0:R(S.cash0),ost:R((S.ost||[]).reduce((a,o)=>a+o.q*o.uv,0)),ogas:R((S.ogas||[]).reduce((a,g)=>a+g.q*g.uv,0)),
+  cl:R((S.cl||[]).filter(x=>x.k=='oadv').reduce((a,x)=>a+x.a,0)),short:R((S.short||[]).filter(x=>x.op).reduce((a,x)=>a+shRem(x),0)),
+  odebt:R((S.odebt||[]).reduce((a,x)=>a+x.a,0)),odue:R((S.odue||[]).reduce((a,x)=>a+x.a,0)),ob:R(S.ob||0)};
+}
+function openLine(sn){
+ return 'كاش '+f(sn.cash0)+'، بضاعة '+f(sn.ost)+'، غاز '+f(sn.ogas)+'، عهدة '+f(sn.cl)+'، عجز '+f(sn.short)+'، موردين '+f(sn.odebt)+'، على الضباط '+f(sn.odue)+'، مرحّل '+f(sn.ob);
+}
+function openingReopen(){
+ if(S.opening&&S.opening.open){toast('البداية مفتوحة للتعديل بالفعل');return}
+ const cl=(S.months||[]);
+ if(cl.length){alert('مينفعش: فيه فترة مقفولة (فترة '+cl.map(m=>(m.n+1)).join('، ')+'). البداية بتتعدل قبل قفل أول شهر بس، وبعد القفل بتتصحح بتسوية في الشهر الجديد.');return}
+ const msg='هيفتح خانات البداية للتعديل على مستند فيه حركات مسجلة ('+S.meals.length+' وجبة، '+S.buys.length+' مشترى، '+S.pays.length+' دفعة). مفيش أي سجل هيتشال. رصيد البداية المرحّل هيتحسب من الأول لما تدوس «تثبيت رصيد البداية»، والفرق هيتكتب في سجل التعديلات.';
+ if(!confirm(msg))return;
+ S.opening={open:true,at:stamp(),by:S.inchg||'',before:openSnap()};
+ logIt('فتح البداية للتعديل — قبل: '+openLine(S.opening.before));
+ save();draw();
+}
+/* أساسي الميس في البداية: المطلوب واللي دفعه. المدفوع بيتسجل على الضابط مش كحركة كاش جديدة،
+   لأن الفلوس دي محسوبة أصلًا في كاش البداية اللي في القسم الأول. */
+function setOpenDue(i){
+ const o=S.officers[i];if(!o)return;
+ const rqEl=$('orq'+i),dpEl=$('odp'+i);
+ const before=dep(o),cashIn=depCash(o);
+ if(rqEl){const rv=num(rqEl.value);if(rv>0)o.req=rv;else delete o.req}
+ const after=dpEl?Math.round(num(dpEl.value)*100)/100:before;
+ if(after<cashIn-0.005){alert('اللي دفعه '+o.name+' فيه '+f(cashIn)+' جنيه دخلوا الخزنة فعلًا. مينفعش أنزّله تحت كده من هنا — عدّل الدفعة من دفتر الخزنة.');draw();return}
+ const rows=depRows(o.id).filter(r=>!r.cash&&!r.folded);
+ const sum=Math.round(rows.reduce((a,r)=>a+(num(r.a)||0),0)*100)/100;
+ const delta=Math.round((after-sum)*100)/100;
+ if(Math.abs(delta)>0.005){
+  if(delta>0){S.deps=S.deps||[];S.deps.push({id:uid(),o:o.id,a:delta,cash:false,d:todayStr(),kind:'dep',opening:1})}
+  else{let cut=-delta;rows.slice().reverse().forEach(r=>{if(cut<=0.005)return;const take=Math.min(num(r.a)||0,cut);r.a=Math.round(((num(r.a)||0)-take)*100)/100;cut=Math.round((cut-take)*100)/100;if(r.a<=0.005){const k=S.deps.indexOf(r);if(k>=0)S.deps.splice(k,1)}})}
+ }
+ o.dep=after;
+ logIt('أساسي الميس '+o.name+' في البداية: المطلوب '+f(reqOf(o))+'، دفع '+f(after)+' (مسجل على حسابه)');
+ save();draw();
+}
 function addOst(){
  const n=($('on').value||'').trim(),u=($('ou').value||'').trim()||'وحدة',q=num($('oq').value),v=num($('ov').value);
  if(!vCheck([['on',vReq,'اكتب الصنف'],['oq',vPos,'اكتب الكمية'],['ov',vPos,'اكتب قيمة الوحدة']]))return;
@@ -3734,18 +3776,29 @@ function addOshort(){
  logIt('عجز أول المدة (بضاعة) على '+w+': '+n+' '+q+' بقيمة '+f(tot));save();draw();
 }
 function fixOpening(){
- const keep=S.ob;S.ob=0;
- const rc=recon();
- const ob=Math.round((rc.led-rc.exp)*100)/100;
- if(!isFinite(ob)||Math.abs(ob)>1e9){S.ob=keep;toast('مش قادر أحسب رصيد البداية');return}
+ /* رصيد البداية = الفرق بين طرفي التقفيل: اللي مع الميس ناقص اللي دخل وموّل.
+    بيتحسب من نفس الشاشة اللي بيشوفها، والعدّ مؤقتًا بره الحسبة لأنه بتاع درج النهارده مش البداية. */
+ const keep=S.ob,keepCount=S.count;S.ob=0;S.count='';
+ const bs=closingSides(),rc=recon();
+ const ob=Math.round(bs.gap*100)/100;
+ S.count=keepCount;
+ if(!isFinite(ob)||Math.abs(ob)>1e9){S.ob=keep;S.count=keepCount;toast('مش قادر أحسب رصيد البداية');return}
  if(ob<-0.005){
-  S.ob=keep;
+  S.ob=keep;S.count=keepCount;
   window.OBERR={gap:Math.round(-ob*100)/100,base:rc.base,pay:rc.pay,cash0:Math.round(num(S.cash0)*100)/100,sv:rc.sv,gas:rc.gasRemaining,ch:rc.ch,owe:rc.owe,so:rc.so};
   save();draw();return;
  }
  window.OBERR=null;
  S.ob=ob;
- logIt('تثبيت رصيد البداية: '+f(S.ob));save();toast('تم تثبيت رصيد البداية ✓');
+ if(S.opening&&S.opening.open){
+  const b=S.opening.before||openSnap(),a=openSnap();
+  S.openHist=(S.openHist||[]).concat([{at:stamp(),by:S.inchg||'',before:b,after:a,diff:Math.round((a.ob-b.ob)*100)/100}]);
+  logIt('تثبيت رصيد البداية بعد التعديل — قبل: '+openLine(b)+' — بعد: '+openLine(a)+' — الفرق في المرحّل '+f(a.ob-b.ob));
+  S.opening.open=false;
+ }else{
+  logIt('تثبيت رصيد البداية: '+f(S.ob));
+ }
+ save();toast('تم تثبيت رصيد البداية ✓');
 }
 function addOdebt(){
  const w=($('odw').value||'').trim(),a=num($('oda').value);
@@ -3773,7 +3826,9 @@ function delOgas(i){const x=(S.ogas||[])[i];if(!x)return;S.ogas.splice(i,1);logI
 function vopen(){
  const T=oTotals(),rc=recon(),lock=openingLocked();
  const diff=Math.round((rc.exp-rc.led)*100)/100,ok=Math.abs(diff)<0.5;
- const html=`<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والغاز اللي فاضل، والفلوس اللي في إيد الناس، والفلوس اللي على الضباط، وديون الموردين، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p><p class='mu'>الحقول اللي عليها <span class='req'>*</span> مطلوبة.</p>${lock?`<p class='pay' style='font-weight:600'>البداية اتقفلت بعد أول حركة، والخانات تحت للعرض بس.</p>`:''}
+ const html=`<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والغاز اللي فاضل، والفلوس اللي في إيد الناس، والفلوس اللي على الضباط، وديون الموردين، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p><p class='mu'>الحقول اللي عليها <span class='req'>*</span> مطلوبة.</p>${(function(){if(lock)return `<p class='pay' style='font-weight:600'>البداية اتقفلت بعد أول حركة، والخانات تحت للعرض بس.</p><button class='g' onclick='openingReopen()'>فتح البداية للتعديل</button><p class='mu'>لو المستند فيه حركات والبداية لسه فاضية، ده الباب اللي بيدخّلها: بيفتح الخانات، وبعد ما تثبّت بيتكتب في سجل التعديلات إيه اللي اتغير.</p>`;
+ if(S.opening&&S.opening.open)return `<p class='pay' style='font-weight:600'>البداية مفتوحة للتعديل دلوقتي. خلّص الخانات وبعدين دوس «تثبيت رصيد البداية» تحت.</p>`;
+ return ''})()}
  <div class='sb ${ok?'ref':'pay'}'>${ok?'✓ الخزنة ومعادلة التقفيل متطابقين':'⚠ في فرق '+f(diff)+' جنيه بين الخزنة والمعادلة'}</div></div>
  <div class='card'><h2>١. الكاش اللي في الخزنة دلوقتي</h2><label class='f'>المبلغ الموجود فعلاً في الخزنة</label><input id='ocash' type='number' value='${S.cash0}' onchange='S.cash0=num(this.value);save();draw()'><p class='mu'>ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.</p></div>
  <div class='card'><h2>٢. بضاعة في المخزن (${(S.ost||[]).length})</h2><p class='mu'>اللي موجود فعلاً في المخزن بكميته وقيمة الوحدة. مش بيتسجل مشتريات ولا صرف.</p>
@@ -3805,6 +3860,17 @@ function vopen(){
  ${(S.ogas||[]).length?`<div class='tw'><table><tr><th>العدد</th><th>قيمة الوحدة</th><th>القيمة</th><th>التاريخ</th><th></th></tr>${(S.ogas||[]).map((x,i)=>`<tr><td>${f(x.q)}</td><td>${f(x.uv)}</td><td>${f(x.q*x.uv)}</td><td>${esc(x.d||'')}</td><td><button class='g' onclick='delOgas(${i})'>حذف</button></td></tr>`).join('')}<tr class='t'><td>الإجمالي</td><td></td><td>${f(T.og)}</td><td></td><td></td></tr></table></div>`:''}
  <div class='row'><div><label class='f'>العدد (أنابيب أو وحدات)</label><input id='ogq' type='number'></div><div><label class='f'>قيمة الوحدة</label><input id='ogv' type='number'></div><div><label class='f'>التاريخ</label><input id='ogd' type='date' value='${todayStr()}'></div></div>
  <button class='b' onclick='addOgas()'>إضافة غاز مرحّل</button></div>
+ <div class='card'><h2>٩. أساسي الميس: المطلوب من كل ضابط واللي دفعه</h2>
+ <p class='mu'>المطلوب هو اللي على الضابط من أساسي الميس، واللي دفعه هو اللي اتحصّل منه. المدفوع بيتسجل على حسابه ومش بيتضاف للخزنة من هنا، لأن الفلوس دي محسوبة في الكاش اللي كتبته في القسم الأول.</p>
+ ${(function(){const none=S.officers.filter(o=>reqOf(o)<=0.005),unpaid=S.officers.filter(o=>reqOf(o)>0.005&&depShortOf(o)>0.005);
+  let w='';if(none.length)w+=`<p class='pay' style='font-weight:600'>${none.length} ${offWord(none.length)} مالهم مبلغ متسجل: ${none.map(o=>esc(o.name)).join('، ')} — اكتب المطلوب بتاعهم، وإلا اللي عليهم مش داخل في الحساب.</p>`;
+  if(unpaid.length)w+=`<p class='pay'>${unpaid.length} ${offWord(unpaid.length)} لسه ما دفعوش ${f(Math.round(unpaid.reduce((a,o)=>a+depShortOf(o),0)*100)/100)} جنيه من أساسي الميس: ${unpaid.map(o=>esc(o.name)+' ('+f(depShortOf(o))+')').join('، ')}</p>`;
+  return w||`<p class='ref'>كل الضباط مبلغهم متسجل ودافعوا اللي عليهم.</p>`})()}
+ <div class='tw'><table><tr><th>الضابط</th><th>المطلوب</th><th>اللي دفعه</th><th>المتبقي</th></tr>
+ ${S.officers.map((o,i)=>{const rq=(o.req!==undefined&&o.req!==null&&o.req!=='')?num(o.req):'';
+  return `<tr><td>${esc(o.name)}</td><td><input id='orq${i}' type='number' value='${rq}' placeholder='${reqOf(o)||'—'}' onchange='setOpenDue(${i})'></td><td><input id='odp${i}' type='number' value='${dep(o)}' onchange='setOpenDue(${i})'></td><td class='${depShortOf(o)>0.005?'pay':''}'>${f(depShortOf(o))}</td></tr>`}).join('')}
+ <tr class='t'><td>الإجمالي</td><td>${f(depT())}</td><td>${f(S.officers.reduce((a,o)=>a+depCash(o),0))}</td><td>${f(depDueT())}</td></tr></table></div>
+ <p class='mu'>اللي دفعه هنا هو المسجّل على الضابط، واللي دخل الخزنة فعلًا هو اللي في عمود الخزنة.</p></div>
  <div class='card'><h2>٨. المطابقة</h2>
  <div class='tw'><table><tr><td>كاش في الخزنة</td><td>${f(S.cash0)}</td></tr><tr><td>بضاعة في المخزن</td><td>${f(T.sv)}</td></tr><tr><td>غاز مرحّل</td><td>${f(T.og)}</td></tr><tr><td>فلوس في إيد ناس</td><td>${f(T.ch)}</td></tr><tr><td>فلوس على ضباط من قبل</td><td>${f(T.od)}</td></tr><tr><td>عجز موجود من قبل</td><td>${f(T.sh)}</td></tr><tr><td>− ديون للموردين من قبل</td><td>${f(T.sup)}</td></tr><tr class='t'><td>إجمالي أصول البداية</td><td>${f(T.assets)}</td></tr></table></div>
  <p class='mu'>أساسي الميس (اللي دخل الخزنة) ${f(rc.base)}، ورصيد البداية المسجّل ${f(S.ob||0)}. الفرق بين الخزنة والمعادلة دلوقتي: <b class='${ok?'ref':'pay'}'>${f(diff)}</b>.</p>
@@ -3813,7 +3879,7 @@ function vopen(){
  ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`}
  <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن أساسي الميس مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p></div>`;
  if(!lock)return html;
- return html.replace(/<(input|select|textarea) /g,'<$1 disabled ').replace(/onclick='(addOst|addOcust|addOshort|addOdebt|addOdue|addOgas|delOst|delOdebt|delOdue|delOgas|fixOpening)\([^)]*\)'/g,"onclick='void 0'");
+ return html.replace(/<(input|select|textarea) /g,'<$1 disabled ').replace(/onclick='(addOst|addOcust|addOshort|addOdebt|addOdue|addOgas|delOst|delOdebt|delOdue|delOgas|fixOpening|openingReopen)\([^)]*\)'/g,"onclick='void 0'");
 }
 
 /* ---------- حساب الأشخاص + تسليم ميس ---------- */
@@ -4067,7 +4133,7 @@ function vmore(){
  const row=(i,icon,tint,extra)=>`<div class="lr link" onclick="go(${i})"><span class="tile ${tint}"><svg viewBox="0 0 24 24"><use href="#i-${icon}"/></svg></span><span class="rl">${TABS[i]}</span>${extra||''}<svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`;
  const grp=(title,rows)=>`<section class="sec">${title?`<h2 class="gh">${title}</h2>`:''}<div class="grp">${rows}</div></section>`;
  return `<section class="sec"><div class="grp"><div class="lr tall link" onclick="go(10)"><span class="av">${esc(initial)}</span><span class="rl"><b>${esc(title)}</b>${battalion?`<small>${esc(battalion)}</small>`:''}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>
- ${grp('الحساب الجديد',row(32,'cart','o')+row(30,'wallet','g')+row(31,'chart','t'))}
+ ${grp('الحساب',row(31,'chart','t')+row(28,'spark','t'))}
  ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(33,'chart','g')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
@@ -5038,7 +5104,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=225"></script>
-<script src="./updater.js?v=225"></script>
+<script src="./app-sync.js?v=226"></script>
+<script src="./updater.js?v=226"></script>
 </body>
  </html>
