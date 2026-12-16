@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='233';
+window.PAGE_V='234';
 (function(){
- var CUR='sofra-v233';
+ var CUR='sofra-v234';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -3497,13 +3497,25 @@ function adoptCountGap() {
   logIt('اعتماد فرق عدّ ' + f(amt) + ' جنيه عجز على ' + w);
   window.GDN = ''; save(); draw(); toast('اتسجل العجز على ' + w + ' ✓');
 }
+function wasteSection(){
+ const rd=x=>Math.round(x*100)/100;
+ const rows=(S.waste||[]).filter(w=>(w.mode==='d'&&(w.p||0)==S.per)||w.mode==='l');
+ const onOff=rd(wasteDist()),onMess=rd(wasteLoss());
+ if(!rows.length)return `<div class='card'><h2>الهوالك</h2><p class='mu'>مفيش هوالك في الفترة دي.</p></div>`;
+ const body=rows.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))).map(w=>{
+  const off=w.mode!=='l';
+  return `<div class='li' style='flex-wrap:wrap'><span><b>${esc(w.item||'—')}</b> ${f(num(w.qty))} ${esc(w.unit||'')} — ${f(num(w.v))} جنيه<br><span class='mu'>${esc(w.d||'')} · ${esc(w.note||'من غير ملاحظة')}${(w.p||0)!==S.per?' · فترة سابقة':''} · سجّلها ${esc(w.by||'—')}</span></span><span class='${off?'pay':'mu'}' style='font-weight:600;white-space:nowrap'>${off?'على الضباط':'على الميس'}</span></div>`}).join('');
+ return `<div class='card'><h2>الهوالك (${rows.length})</h2>${body}
+  <div class='tw'><table><tr class='t'><td>إجمالي الهوالك</td><td style='white-space:nowrap'>${f(rd(onOff+onMess))}</td></tr></table></div>
+  <p class='mu'>منها ${f(onOff)} على الضباط — اتوزّعت على الوجبات اللي اتاكلت، فهي جوه اللي عليهم. و${f(onMess)} على الميس — خرجت من فلوسه ومش على حد.</p></div>`;
+}
 function vclose2() {
   /* التقفيل بيتقري من سجلات الميس نفسها: الوجبات والمشتريات والمدفوعات والعهد والعجز.
      مفيش أي حاجة من دفتر الحساب القديم بتدخل فيه. */
   const r = recon();
   const noOpen=!num(S.cash0)&&!num(S.ob)&&!(S.ost||[]).length&&!(S.ogas||[]).length&&!(S.odebt||[]).length&&!(S.odue||[]).length&&!(S.cl||[]).filter(x=>x.k=='oadv').length&&!(S.short||[]).filter(x=>x.op).length;
   const openCard=noOpen?`<div class='card'><h2>لسه مفيش بداية مسجلة</h2><p class='mu'>الأرقام اللي فوق بتبدأ من صفر: مفيش كاش بداية ولا بضاعة ولا عهد ولا ديون قديمة. لو الميس شغال من قبل البرنامج، اكتب اللي موجود فعلًا مرة واحدة، والباقي كله يتحسب منه.</p><button class='b' onclick='go(28)'>افتح البداية من هنا</button></div>`:'';
-  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. ليّا ناقص عليّا لازم يساوي فلوس الميس، ولو مش متساوي بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
+  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. ليّا ناقص عليّا لازم يساوي فلوس الميس، ولو مش متساوي بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}${wasteSection()}`;
 }
 /* ================= شاشة الحركة الجديدة: كل حركة بتكتب طرفيها ================= */
 const BKT = [
@@ -5123,7 +5135,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=233"></script>
-<script src="./updater.js?v=233"></script>
+<script src="./app-sync.js?v=234"></script>
+<script src="./updater.js?v=234"></script>
 </body>
  </html>
