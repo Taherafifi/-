@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='237';
+window.PAGE_V='238';
 (function(){
- var CUR='sofra-v237';
+ var CUR='sofra-v238';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2805,6 +2805,17 @@ function monPlanDelMeals(ms,lab){
   ch:[['الوجبات اللي هتتحذف',ms.length],['اللي هيطلع من إجمالي الوجبات',f(ms.reduce((a,m)=>a+(m.total||0),0))+' جنيه'],['الفلوس والخزنة','زي ما هي'],['الرجوع','من السلة أو «تراجع عن آخر عملية»']],
   run:()=>{ms.forEach(m=>{trashPush('meal',(m.name||'وجبة')+' · '+(m.date||''),m)});const ids=new Set(ms.map(m=>m.id));S.meals=S.meals.filter(x=>!ids.has(x.id))}};
 }
+function dupMeals(){
+ const g={};
+ (S.meals||[]).forEach(m=>{
+  const nmz=String(m.name||'').trim().replace(/\s+/g,' ');
+  if(!nmz||!m.date)return;
+  const k=[m.date,m.t||'',nmz].join('|');
+  (g[k]=g[k]||{k,date:m.date,t:m.t||'',name:nmz,ids:[],amounts:[]});
+  g[k].ids.push(m.id);g[k].amounts.push(Math.round((m.total||0)*100)/100);
+ });
+ return Object.keys(g).map(k=>g[k]).filter(x=>x.ids.length>1);
+}
 function monChecks(){
  const F=[],push=o=>F.push(Object.assign({sev:'warn',id:'',t:'',why:'',fix:'',nav:null,act:null},o));
  try{
@@ -2820,12 +2831,10 @@ function monChecks(){
    why:'سعرها صفر ومفيش فيها مكونات، فغالبًا اتسجلت بالغلط أو قبل ما تكمّلها.',
    fix:'هحذفها وأحطها في السلة. مفيش فلوس هتتغيّر لأنها بصفر.',
    nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(noP[0].id)+')'},act:{b:'احذفها',plan:()=>monPlanDelMeals(noP,'سعر صفر ومفيش مكونات')}});
-  const seen={},dups=[];
-  S.meals.forEach(m=>{const k=[m.date,m.t||'',String(m.name||'').trim(),Math.round((m.total||0)*100),(m.eaters||[]).slice().sort().join('+'),(m.ings||[]).length].join('|');if(seen[k])dups.push(m);else seen[k]=m.id});
-  if(dups.length)push({id:'dup',t:dups.length+' وجبة مكررة بالحرف',
-   why:'نفس اليوم ونفس النوع ونفس الاسم ونفس المبلغ ونفس الآكلين — أغلب الظن اتسجلت مرتين.',
-   fix:'هسيب أول نسخة وأحذف الباقي للسلة.',
-   nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(dups[0].id)+')'},act:{b:'احذف المكرر',plan:()=>monPlanDelMeals(dups,'نسخ مكررة')}});
+  dupMeals().forEach(g=>push({id:'dup:'+g.k,t:'وجبة مكررة: '+g.name+' (\u200e'+g.date+'\u200e)',
+   why:'مسجلة '+g.ids.length+' مرات في نفس اليوم ونفس النوع'+(g.amounts.join(' و ')===g.amounts.map(()=>g.amounts[0]).join(' و ')?' بنفس المبلغ':' بمبالغ مختلفة: '+g.amounts.map(f).join(' و '))+'، فممكن تكون اتسجلت مرتين.',
+   fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.',
+   nav:{b:'افتح الوجبة',js:'openMeal('+JSON.stringify(g.ids[0])+')'}}));
   const late=gasLateMeals();
   if(late.length)push({id:'late',t:late.length+' وجبة اتسجلت بعد آخر توزيع للغاز',
    why:'الوجبات دي اتسجلت بعد ما الغاز اتوزّع في الفترة دي، فمش داخلة في التوزيع وتوزيع الغاز على الوجبات مش متساوي.',
@@ -4337,8 +4346,10 @@ function auditBrief(){
 function vaudit(){
  const a=audit(),bad=a.rows.filter(x=>!x.ok);
  return `<div class='card'><h2>مراجعة الأرقام</h2><p class='mu'>بيراجع الأرقام من الأول ويقارنها باللي ظاهر لك. أي اختلاف معناه إن في تسجيلة غريبة أو خطأ في الحساب، وبيبان لك هنا.</p>
- <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}</div>
- <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr${x.act?` onclick="${jsq(x.act)}" style="cursor:pointer"`:''}><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div></div>`;
+ <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}${(function(){const d=dupMeals();return d.length?`<br><b class='pay'>⚠ ${d.length} ملاحظة على الوجبات — تحت</b>`:''})()}</div>
+ <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr${x.act?` onclick="${jsq(x.act)}" style="cursor:pointer"`:''}><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div>
+ ${(function(){const d=dupMeals();if(!d.length)return '';
+  return `<div class='card'><h2>ملاحظات على الوجبات</h2><p class='mu'>مش فروق في الأرقام، لكن تسجيلات محتاجة مراجعة. البرنامج مش بيحذف ولا بيدمج حاجة لوحده.</p>${d.map(g=>`<div class="li"><span><b class='pay'>وجبة مكررة: ${esc(g.name)} (\u200e${esc(g.date)}\u200e)</b><br><span class="mu">${esc(TN[g.t]||g.t||'وجبة')} · مسجلة ${g.ids.length} مرات · المبالغ: ${g.amounts.map(f).join(' و ')}</span></span><button class="g" style="min-height:32px;padding:0 10px" onclick="openMeal('${g.ids[0]}')">افتحها</button></div>`).join('')}</div>`})()}</div>`;
 }
 /* ---------- نمط الوجبات / دفتر الخزنة / جرد موجّه / حاسبة / صوت / سلة / بنود التسليم ---------- */
 const patOf=(o,t)=>!(o&&o.pat&&o.pat[t]===false);
@@ -5143,7 +5154,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=237"></script>
-<script src="./updater.js?v=237"></script>
+<script src="./app-sync.js?v=238"></script>
+<script src="./updater.js?v=238"></script>
 </body>
  </html>
