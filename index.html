@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='229';
+window.PAGE_V='230';
 (function(){
- var CUR='sofra-v229';
+ var CUR='sofra-v230';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2337,6 +2337,8 @@ function closingCard(r,inp,z){
  const liyya=bs.sA,aleyya=owedTot,own=rd(liyya-aleyya);
  const okOwn=Math.abs(own-mineTot)<0.5;
  let h=`<div class='tw'><table class='bst'>
+  <tr class='h'><td colspan='2'>أساسي الميس المدفوع فعلاً</td></tr>
+  <tr class='t'><td>اللي اتحصّل من الضباط ودخل الخزنة</td><td>${num2(bs.rc.base,'')}</td></tr>
   <tr class='h'><td colspan='2'>ليّا</td></tr>${bs.A.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(liyya,'')}</td></tr>
   <tr class='h'><td colspan='2'>عليّا</td></tr>${owed.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(aleyya,'')}</td></tr>
   <tr class='t'><td>فلوس الميس (ليّا − عليّا)</td><td>${num2(own,'')}</td></tr></table></div>
@@ -5114,7 +5116,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=229"></script>
-<script src="./updater.js?v=229"></script>
+<script src="./app-sync.js?v=230"></script>
+<script src="./updater.js?v=230"></script>
 </body>
  </html>
