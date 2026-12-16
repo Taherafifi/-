@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='226';
+window.PAGE_V='227';
 (function(){
- var CUR='sofra-v226';
+ var CUR='sofra-v227';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2273,11 +2273,11 @@ function closingSides(){
   {t:'عهد بره الخزنة',v:rc.ch||0,act:'go(24)'},
   {t:'عجز مستحق على العساكر',v:rc.so||0,act:'go(24)'},
   {t:'اللي على الضباط (أكلهم ونثرياتهم)',v:rc.owe,act:'go(6)'}];
- const B=[{t:'أساسي الميس اللي دخل الخزنة',v:rc.base,act:'go(0)'},
-  {t:'رصيد مرحّل من الشهر اللي فات (فلوس الميس)',v:rc.ob||0,act:'go(28)'},
-  {t:'مين له فلوس عندنا (بضاعة ما اتدفعتش)',v:rc.pay||0,act:'go(24)'},
-  {t:'− هالك وتالف',v:-(rc.wl||0),act:'go(3)'},
-  {t:'− ضيوف على الميس',v:-(rc.gf||0),act:'go(4)'}];
+ const B=[{t:'أساسي الميس اللي دخل الخزنة',v:rc.base,act:'go(0)',g:'mine'},
+  {t:'رصيد مرحّل من الشهر اللي فات (فلوس الميس)',v:rc.ob||0,act:'go(28)',g:'mine'},
+  {t:'مين له فلوس عندنا (بضاعة ما اتدفعتش)',v:rc.pay||0,act:'go(24)',g:'owed'},
+  {t:'− هالك وتالف',v:-(rc.wl||0),act:'go(3)',g:'mine'},
+  {t:'− ضيوف على الميس',v:-(rc.gf||0),act:'go(4)',g:'mine'}];
  const rd=x=>Math.round(x*100)/100;
  const sA=rd(A.reduce((a,x)=>a+x.v,0)),sB=rd(B.reduce((a,x)=>a+x.v,0));
  return {A:A,B:B,sA:sA,sB:sB,gap:rd(sA-sB),has:has,rc:rc};
@@ -2329,10 +2329,19 @@ function closingCand(gap){
 function closingCard(r,inp,z){
  const bs=closingSides(),rd=x=>Math.round(x*100)/100,g=bs.gap,eq=Math.abs(g)<0.5;
  const num2=(x,lab)=>`${(x<0&&String(lab).indexOf('−')<0)?'−':''}${f(Math.abs(x))}`;
- const side=(title,rows,tot,cls)=>`<tr class='h'><td colspan='2'>${title}</td></tr>`+rows.filter(x=>z||Math.abs(x.v)>0.005).map(x=>`<tr><td>${esc(x.t)}</td><td>${num2(x.v,x.t)}</td></tr>`).join('')+`<tr class='t'><td>الإجمالي</td><td>${num2(tot,'')}</td></tr>`;
- let h=`<div class='tw'><table class='bst'>${side('الطرف الأول — اللي موجود',bs.A,bs.sA)}${side('الطرف التاني — الفلوس دي جت منين',bs.B,bs.sB)}</table></div>`;
+ const show=x=>z||Math.abs(x.v)>0.005;
+ const rowHtml=x=>`<tr><td>${esc(x.t)}</td><td style='white-space:nowrap'>${num2(x.v,x.t)}</td></tr>`;
+ const mine=bs.B.filter(x=>x.g!=='owed'),owed=bs.B.filter(x=>x.g==='owed');
+ const mineTot=rd(mine.reduce((a,x)=>a+x.v,0)),owedTot=rd(owed.reduce((a,x)=>a+x.v,0));
+ const sub=(lab,v)=>`<tr><td style='font-weight:600'>${lab}</td><td style='font-weight:600;white-space:nowrap'>${num2(v,'')}</td></tr>`;
+ let h=`<div class='tw'><table class='bst'>
+  <tr class='h'><td colspan='2'>الطرف الأول — اللي موجود عندي</td></tr>${bs.A.filter(show).map(rowHtml).join('')}<tr class='t'><td>الإجمالي</td><td>${num2(bs.sA,'')}</td></tr>
+  <tr class='h'><td colspan='2'>الطرف التاني — الفلوس دي جت منين</td></tr>
+  <tr class='h' style='background:transparent'><td colspan='2' style='font-size:13px;color:var(--label2)'>اللي ليّا</td></tr>${mine.filter(show).map(rowHtml).join('')}${sub('اللي ليّا',mineTot)}
+  <tr class='h' style='background:transparent'><td colspan='2' style='font-size:13px;color:var(--label2)'>اللي عليّا</td></tr>${owed.filter(show).map(rowHtml).join('')}${sub('اللي عليّا',owedTot)}
+  <tr class='t'><td>الإجمالي (اللي ليّا + اللي عليّا)</td><td>${num2(bs.sB,'')}</td></tr></table></div>`;
  if(!bs.has)h+=`<div class='sb'><span class='mu'>لسه مفيش عدّ خزنة مسجل، فالكاش فوق هو المسجّل في الدفتر. اكتب العدّ الحقيقي تحت.</span></div>`;
- h+=eq?`<div class='sb'><b class='ref'>✓ الطرفين متساويين: ${f(bs.sA)} = ${f(bs.sB)}</b></div>`
+ h+=eq?`<div class='sb'><b class='ref'>✓ الطرفين متساويين: ${f(bs.sA)} = ${f(bs.sB)}</b><br><span class='mu'>اللي ليّا ${f(mineTot)} + اللي عليّا ${f(owedTot)} = ${f(rd(mineTot+owedTot))}، واللي موجود ${f(bs.sA)}</span></div>`
       :`<div class='sb'><b class='pay'>✗ الطرفين مش متساويين: ${g<0?'اللي موجود أقل':'اللي موجود أكتر'} بـ ${f(Math.abs(g))} جنيه</b><br><span class='mu'>${f(bs.sA)} مقابل ${f(bs.sB)}</span></div>`;
  if(!eq){
   const C=closingCand(g),W=closingWhy(g).walk;
@@ -5104,7 +5113,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=226"></script>
-<script src="./updater.js?v=226"></script>
+<script src="./app-sync.js?v=227"></script>
+<script src="./updater.js?v=227"></script>
 </body>
  </html>
