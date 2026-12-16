@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='224';
+window.PAGE_V='225';
 (function(){
- var CUR='sofra-v224';
+ var CUR='sofra-v225';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2072,7 +2072,7 @@ function v2(){
   const bal=r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص';
   return `<div class="oitem${isOpen?' open':''}"><div class="ohead" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="togOff('${r.o.id}')"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${bal}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${isOpen?`<div class="obody"><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="togSettle('${r.o.id}')">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div>${ST==r.o.id?settleHtml(r):''}</div>`:''}</div>`}).join('')+`</div>`;
  const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+gasM()+miscT();
- const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>إجمالي مصروفات الوجبات والغاز والنثريات: ${f(exp)}.</p></div>`;
+ const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>مصروف الشهر: أكل ${f(S.meals.reduce((a,m)=>a+m.total,0))} + غاز ${f(S.meals.reduce((a,m)=>a+gasCost(m),0))} + نثريات ${f(miscT())} = ${f(exp)} جنيه.${(Math.round(exp*100)/100-Math.round(T.tot*100)/100)>0.005?` مجموع أرصدة الضباط ${f(T.tot)} أقل منه بـ ${f(Math.round(exp*100)/100-Math.round(T.tot*100)/100)}، لأن فلوس الضيوف بتتخصم من الوجبة ومش على الضباط.`:''}</p></div>`;
  const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
  <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
  const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(nm(p.o))}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
@@ -2153,13 +2153,14 @@ function setRem(i,v){
 }
 function vm(){
  const A=acc(),I=mInv(),ks=Object.keys(I);window.MK=ks;
+ const cylGas=S.meals.reduce((a,m)=>a+((m.gasCents||0)/100),0);
  const rows=ks.map((k,i)=>{const r=I[k];return `<tr><td>${esc(r.item)}</td><td>${f(r.av)} ${esc(r.unit)}</td><td><input type='number' value='${S.mrem[k]===undefined?'':S.mrem[k]}' placeholder='0' onchange='setRem(${i},this.value)'></td><td>${f(r.usedV)}</td></tr><tr class='sub'><td colspan='4'><small class='mu'>${sundSub(r)}</small></td></tr>`}).join('');
  const per=A.rows.map(r=>`<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${f(r.nc)}</td></tr>`).join('');
  return `${gasCard()}<div class='card'><h2>النثريات (غاز، توابل، صابون...)</h2>
  <p class='mu'>سجّلها في «المشتريات» بنوع «نثريات» أو في «الصرف» بنوع «نثريات». هنا بتكتب المتبقي منها آخر الشهر (سيبه فاضي لو اتستهلكت كلها)، والمتبقي بيتنقل للشهر الجديد.</p>
  ${ks.length?`<div class='tw'><table class='sund'><colgroup><col style='width:30%'><col style='width:20%'><col style='width:22%'><col style='width:28%'></colgroup><tr><th>الصنف</th><th>المتاح</th><th>المتبقي</th><th>قيمة المستهلك</th></tr>${rows}</table></div>`:`<p class='mu'>لسه مفيش نثريات مسجلة.</p>`}</div>
  <div class='card'><h2>النثريات إزاي اتقسمت</h2>
- <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + نثريات يدوية ${f(S.misc)} = <b>${f(A.poolEq)}</b> جنيه، بتتقسم بالتساوي على <b>${A.rows.length}</b> ${offWord(A.rows.length)} = <b>${f(A.rows.length?A.poolEq/A.rows.length:0)}</b> لكل ضابط<br>غاز يدوي ${f(gasM())} + هالك موزّع ${f(wasteDist())} = <b>${f(A.poolMv)}</b> جنيه على الوجبات اللي اتاكلت: <b>${A.por}</b> وجبة × <b>${f(A.rate)}</b> للوجبة</div>
+ <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + نثريات يدوية ${f(S.misc)} = <b>${f(A.poolEq)}</b> جنيه، بتتقسم بالتساوي على <b>${A.rows.length}</b> ${offWord(A.rows.length)} = <b>${f(A.rows.length?A.poolEq/A.rows.length:0)}</b> لكل ضابط<br>غاز الأنبوبة اللي اتحسب على الوجبات ${f(cylGas)} + غاز يدوي ${f(gasM())} + هالك موزّع ${f(wasteDist())} = <b>${f(cylGas+A.poolMv)}</b> جنيه على <b>${A.por}</b> وجبة، وبيتحسب على اللي أكل الوجبة بس</div>
  ${(()=>{const c=gasActive();if(!c)return '';const ch=gasCharged(c),s=ch.reduce((a,m)=>a+(m.gasCents||0),0)/100;return `<p class='mu'>غاز الأنبوبة: <b>${f(s)}</b> جنيه ${ch.length?'اتحسبت على '+ch.length+' وجبة':'— مفيش وجبة متعلّم عليها استخدام الأنبوبة'}، وبيتحسب جوّه تكلفة كل وجبة لوحدها، مش جوّه سعر الوجبة اللي فوق.</p>`})()}
  ${!A.rows.length?`<p class='pay'>مفيش ضباط مسجلين، فالنثريات لسه ما اتوزعتش.</p>`:(A.poolMv>0.005&&!A.por?`<p class='pay'>مفيش وجبات مسجلة، فالغاز والهالك لسه ما اتوزعوا.</p>`:'')}
  <div class='tw'><table><tr><th>الضابط</th><th>عدد وجباته</th><th>نصيبه (نثريات + غاز)</th></tr>${per}</table></div></div>`;
@@ -2325,10 +2326,10 @@ function closingCand(gap){
  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(eq(v[i].a+v[j].a))C.push({t:'مجموع '+v[i].n+' + '+v[j].n,v:v[i].a+v[j].a,act:'go(22)',sub:'الاتنين مع بعض بيساووا الفرق'});
  return C;
 }
-function closingCard(r,inp){
+function closingCard(r,inp,z){
  const bs=closingSides(),rd=x=>Math.round(x*100)/100,g=bs.gap,eq=Math.abs(g)<0.5;
  const num2=(x,lab)=>`${(x<0&&String(lab).indexOf('−')<0)?'−':''}${f(Math.abs(x))}`;
- const side=(title,rows,tot,cls)=>`<tr class='h'><td colspan='2'>${title}</td></tr>`+rows.filter(x=>Math.abs(x.v)>0.005).map(x=>`<tr><td>${esc(x.t)}</td><td>${num2(x.v,x.t)}</td></tr>`).join('')+`<tr class='t'><td>الإجمالي</td><td>${num2(tot,'')}</td></tr>`;
+ const side=(title,rows,tot,cls)=>`<tr class='h'><td colspan='2'>${title}</td></tr>`+rows.filter(x=>z||Math.abs(x.v)>0.005).map(x=>`<tr><td>${esc(x.t)}</td><td>${num2(x.v,x.t)}</td></tr>`).join('')+`<tr class='t'><td>الإجمالي</td><td>${num2(tot,'')}</td></tr>`;
  let h=`<div class='tw'><table class='bst'>${side('الطرف الأول — اللي مع الميس',bs.A,bs.sA)}${side('الطرف التاني — اللي دخل وموّل',bs.B,bs.sB)}</table></div>`;
  if(!bs.has)h+=`<div class='sb'><span class='mu'>لسه مفيش عدّ خزنة مسجل، فالكاش فوق هو المسجّل في الدفتر. اكتب العدّ الحقيقي تحت.</span></div>`;
  h+=eq?`<div class='sb'><b class='ref'>✓ الطرفين متساويين: ${f(bs.sA)} = ${f(bs.sB)}</b></div>`
@@ -2371,9 +2372,9 @@ function eqTable(r){
  <tr><td>+ مستحقات للموردين (آجل)</td><td>${f(r.pay)}</td></tr>
  <tr class='t'><td>الفلوس اللي المفروض تكون في الخزنة</td><td>${f(r.exp)}</td></tr></table></div>`;
 }
-function rcHtml(r,inp){
+function rcHtml(r,inp,z){
  const st=r.diff===null?`<span class='mu'>اعدّ الفلوس اللي في الخزنة فعلاً واكتبها في الخانة.</span>`:Math.abs(r.diff)<0.5?`<b class='ref'>العدّ مطابق للمسجّل، مفيش عجز ولا زيادة</b>`:r.diff<0?`<b class='pay'>عجز ${f(-r.diff)} جنيه عن المسجّل</b>`:`<b class='ref'>زيادة ${f(r.diff)} جنيه عن المسجّل</b>`;
- return closingCard(r,inp)+`<p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. دفتر الخزنة المسجل: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة)`:''}.</p>
+ return closingCard(r,inp,z)+`<p class='mu'>النثريات ${f(r.misc)} والغاز ${f(r.gas)} والأكل المدعوم ${f(r.sub)} متحسبين جوه حساب الضباط. الكاش المسجل في الخزنة: ${f(r.led)}${Math.abs(r.led-r.exp)>0.5?` (فرق ${f(r.led-r.exp)} عن المعادلة)`:''}.</p>
  ${Math.abs(r.led-r.exp)>0.5?`<div class='mu'>أسباب الفرق من السجلات:${gapCauseText()}${gapRankText()}</div>`:''}${depUncollectedText()}
  ${inp?`<div class="lr link" onclick="go(25)"><span class="rl">افتح المراجع (كل الملاحظات على البيانات)</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`:''}
  ${inp?`<label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input type='number' value='${S.count}' onchange='commitCashCount(this.value)'>`:r.act!==null?`<p>الفعلي بعد العدّ: <b>${f(r.act)}</b></p>`:''}
@@ -3443,37 +3444,45 @@ function vbooks() {
   h += `<div class='card'><h2>السجلات القديمة (تجريبية)</h2><p class='mu'>${oldTot ? 'عندك ' + old.officers + ' ضابط و' + old.meals + ' وجبة و' + old.buys + ' مشتريات و' + old.pays + ' دفعة و' + old.cl + ' عهدة من الإدخال القديم.' : 'مفيش سجلات قديمة.'} السجلات دي <b>مش داخلة الحساب الجديد</b> ومش هتتحول ومش هتتمسح — باقية زي ما هي تشوفها من شاشاتها. الحساب الجديد بيبدأ من الأرصدة اللي كتبتها فوق بس.</p></div>`;
   return h;
 }
+function countDiffCard() {
+  const r = recon();
+  if (r.diff === null || r.diff === undefined) return '';
+  const d = Math.round(r.diff * 100) / 100;
+  if (Math.abs(d) < 0.5) return '';
+  if (d > 0) {
+    return `<div class='card'><h2>فرق العدّ</h2><div class='tw'><table>
+     <tr><td>المفروض في الخزنة</td><td>${f(r.exp)}</td></tr>
+     <tr><td>اللي عدّيته</td><td>${f(r.act)}</td></tr>
+     <tr class='t'><td>زيادة</td><td>${f(d)}</td></tr></table></div>
+     <p class='mu'>الخزنة فيها أكتر من المسجّل بـ ${f(d)} جنيه. الزيادة معناها دخل اتحصّل وماتسجلش — سجّله من مكانه، أو ارجع للعدّ لو الرقم غلط.</p></div>`;
+  }
+  const amt = Math.round(-d * 100) / 100;
+  return `<div class='card'><h2>فرق العدّ</h2><div class='tw'><table>
+   <tr><td>المفروض في الخزنة</td><td>${f(r.exp)}</td></tr>
+   <tr><td>اللي عدّيته</td><td>${f(r.act)}</td></tr>
+   <tr class='t'><td>عجز</td><td>${f(amt)}</td></tr></table></div>
+   <p class='mu'>الخزنة أقل من المسجّل بـ ${f(amt)} جنيه. سجّله عجز على الاسم اللي كان ماسك الفلوس، وطرفي التقفيل يتساووا. مفيش فلوس بتتحرك من الخزنة.</p>
+   <label class='f'>على مين يتسجل العجز؟</label>
+   <select onchange='window.GDN=this.value'><option value=''>اختار الاسم</option>${monNames().map(n => `<option value="${esc(n)}"${n === (window.GDN || '') ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+   <button class='b' onclick='adoptCountGap()'>اعتمد الفرق</button></div>`;
+}
+function adoptCountGap() {
+  const r = recon();
+  if (r.diff === null || r.diff >= -0.5) return;
+  const w = String(window.GDN || '').trim();
+  if (!w) { alert('اختار الاسم اللي هيتسجل عليه العجز'); return; }
+  const amt = Math.round(-r.diff * 100) / 100;
+  if (!confirm('هيتسجل عجز ' + f(amt) + ' جنيه على ' + w + '؟ مفيش فلوس بتتحرك من الخزنة، وطرفي التقفيل يتساووا.')) return;
+  S.short = S.short || [];
+  S.short.push({ id: uid(), d: todayStr(), per: S.per, from: w, to: '', kind: 'cash', items: [], total: amt, pays: [], got: [], reason: 'فرق عدّ الخزنة' });
+  logIt('اعتماد فرق عدّ ' + f(amt) + ' جنيه عجز على ' + w);
+  window.GDN = ''; save(); draw(); toast('اتسجل العجز على ' + w + ' ✓');
+}
 function vclose2() {
-  const B = S.books || { open: false, entries: [] };
-  if (!B.open) return `<div class='card'><h2>التقفيل</h2><p class='mu'>افتح الحساب الأول من «بداية الحساب».</p><button class='b' onclick='go(30)'>بداية الحساب</button></div>`;
-  const s = bkSnap();
-  if (!bkArr().length) return `<div class='card'><h2>التقفيل</h2><p class='mu'>الكتب مفتوحة، بس مفيش أي حركة متسجلة لسه. أول ما تسجل أول حركة (أساسي الميس، أو شراء، أو عهدة) هتلاقي هنا تلات مصارف لكل جنيه.</p><button class='b' onclick='go(30)'>بداية الحساب</button></div>`;
-  const line = (t, v, cls) => `<tr class='${cls || ''}'><td>${t}</td><td>${f(v)}</td></tr>`;
-  let h = `<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس له تلات مصارف: لسه موجود، أو على حد، أو اتصرف وضاع. مفيش رابع.</p>
-  <div class='tw'><table>
-   <tr class='h'><td colspan='2'>١ لسه موجود</td></tr>
-   ${line('كاش في الخزنة', s.cash)}${line('عهد بره الخزنة', s.custody)}${line('بضاعة', s.stock)}${line('غاز في الأنبوبة', s.gas)}
-   <tr class='t'><td>الإجمالي</td><td>${f(s.held)}</td></tr>
-   <tr class='h'><td colspan='2'>٢ على حد</td></tr>
-   ${line('على الضباط', s.offD)}${line('على العساكر', s.sold)}${line('على الموردين', s.supD)}
-   <tr class='t'><td>الإجمالي</td><td>${f(s.claims)}</td></tr>
-   <tr class='h'><td colspan='2'>٣ اتصرف وضاع</td></tr>
-   ${line('أكل وضيوف وهالك وعجز جرد', s.losses)}
-   <tr class='t'><td>الإجمالي</td><td>${f(s.losses)}</td></tr>
-   <tr class='t'><td>المجموع</td><td>${f(s.left)}</td></tr>
-   <tr class='h'><td colspan='2'>اللي دخل الميس</td></tr>
-   ${line('أساسي الميس (أمانة)', s.deposits)}${line('اللي للضباط (دفعوا زيادة)', s.offC)}${line('اللي للموردين', s.supC)}${line('حق الميس (أول المدة)', s.equity)}
-   <tr class='t'><td>الإجمالي</td><td>${f(s.inflow)}</td></tr></table></div>
-  <div class='sb ${Math.abs(s.diff) < 0.5 ? 'ref' : 'pay'}'>${Math.abs(s.diff) < 0.5 ? '✓ الطرفين متساويين: ' + f(s.left) + ' = ' + f(s.inflow) : '✗ فرق ' + f(s.diff)}</div>
-  <p class='mu'>«حق الميس» هو الفرق بين اللي كتبته في بداية الحساب — مش رقم بتحسبه. لو بدأت من صفر يبقى صفر.</p>
-  <label class='f'>الفلوس الفعلية في الخزنة (بعد العدّ)</label><input id='bk-count' type='number' placeholder='${s.cash}' onchange='bkCount()'>
-  <p class='mu'>لو العدّ مختلف، الفرق بيتسجل قيد باسمه (عجز جرد) — يتسجل مش يتفسر.</p></div>`;
-  const offs = Object.keys(s.pd).concat(Object.keys(s.offC));
-  const brk = k => { let bas = 0, eat = 0, pay = 0; bkArr().forEach(e => { (e.dr || []).forEach(x => { if (x[0] === k) { if (String(e.t).indexOf('أساسي') === 0) bas += num(x[1]); else eat += num(x[1]); } }); (e.cr || []).forEach(x => { if (x[0] === k) pay += num(x[1]); }); }); return { bas, eat, pay }; };
-  h += `<div class='card'><h2>حساب كل ضابط</h2><div class='tw'><table>${[...new Set(offs)].map(k => { const b = s.pd[k] || 0, c = s.offC[k] || 0; const n = b - c, B = brk(k); return `<tr><td>${esc(k.replace('ضابط:', ''))}${B.bas || B.eat ? `<br><span class='mu'>أساسي الميس ${f(B.bas)} + أكل ونثريات ${f(B.eat)}${B.pay ? ' − دفعاته ' + f(B.pay) : ''}</span>` : ''}</td><td class='${n > 0 ? 'pay' : n < 0 ? 'ref' : ''}'>${n > 0 ? 'عليه ' + f(n) : n < 0 ? 'ليه ' + f(-n) : 'خالص'}</td></tr>`; }).join('')}</table></div></div>`;
-  const last = bkArr().slice(-14).reverse();
-  h += `<div class='card'><h2>آخر الحركات (كل واحدة بطرفين)</h2>${last.map(e => `<div class='li' style='display:block'><b>${esc(e.t)}</b><br><span class='mu'>${(() => { const fl = bkFlow(e); return esc(fl.from) + ' ← ' + esc(fl.to); })()}</span></div>`).join('') || `<p class='mu'>مفيش حركات.</p>`}</div>`;
-  return h;
+  /* التقفيل بيتقري من سجلات الميس نفسها: الوجبات والمشتريات والمدفوعات والعهد والعجز.
+     مفيش أي حاجة من دفتر الحساب القديم بتدخل فيه. */
+  const r = recon();
+  return `<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. الطرفين لازم يتساووا، ولو مش متساويين بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}`;
 }
 /* ================= شاشة الحركة الجديدة: كل حركة بتكتب طرفيها ================= */
 const BKT = [
@@ -5029,7 +5038,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=224"></script>
-<script src="./updater.js?v=224"></script>
+<script src="./app-sync.js?v=225"></script>
+<script src="./updater.js?v=225"></script>
 </body>
  </html>
