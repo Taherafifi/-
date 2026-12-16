@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='221';
+window.PAGE_V='222';
 (function(){
- var CUR='sofra-v221';
+ var CUR='sofra-v222';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2207,8 +2207,10 @@ function stock(){
  return m;
 }
 function useOf(x){const s=(x.s=='i'?stockI():stock())[x.n];return x.b=='c'&&s&&s.ratio?x.q/s.ratio:x.q}
-function mvIn(){return Math.round((S.mv||[]).filter(x=>x.dir=='in').reduce((a,x)=>a+num(x.a),0)*100)/100}
-function mvOut(){return Math.round((S.mv||[]).filter(x=>x.dir=='out').reduce((a,x)=>a+num(x.a),0)*100)/100}
+/* الحركة اليدوية بتتحسب في الشهر اللي هي فيه بس، زي الدفتر بالظبط.
+   من غير الفلتر ده، حركة الشهر اللي فات بتتعد مرتين بعد التقفيل: مرة جوه رصيد الافتتاحي ومرة لوحدها. */
+function mvIn(p){const P=(p===undefined?S.per:p);return Math.round((S.mv||[]).filter(x=>x.dir=='in'&&(x.p||0)==P).reduce((a,x)=>a+num(x.a),0)*100)/100}
+function mvOut(p){const P=(p===undefined?S.per:p);return Math.round((S.mv||[]).filter(x=>x.dir=='out'&&(x.p||0)==P).reduce((a,x)=>a+num(x.a),0)*100)/100}
 function addMv(){
  const dir=($('mvd')||{}).value=='out'?'out':'in', a=num(($('mva')||{}).value), why=(($('mvw')||{}).value||'').trim(), d=($('mvt')||{}).value||todayStr();
  const msg=$('mvmsg');
@@ -5039,7 +5041,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=221"></script>
-<script src="./updater.js?v=221"></script>
+<script src="./app-sync.js?v=222"></script>
+<script src="./updater.js?v=222"></script>
 </body>
  </html>
