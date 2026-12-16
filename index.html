@@ -2210,26 +2210,7 @@ function stock(){
  return m;
 }
 function useOf(x){const s=(x.s=='i'?stockI():stock())[x.n];return x.b=='c'&&s&&s.ratio?x.q/s.ratio:x.q}
-/* الحركة اليدوية بتتحسب في الشهر اللي هي فيه بس، زي الدفتر بالظبط.
-   من غير الفلتر ده، حركة الشهر اللي فات بتتعد مرتين بعد التقفيل: مرة جوه رصيد الافتتاحي ومرة لوحدها. */
-function mvIn(p){const P=(p===undefined?S.per:p);return Math.round((S.mv||[]).filter(x=>x.dir=='in'&&(x.p||0)==P).reduce((a,x)=>a+num(x.a),0)*100)/100}
-function mvOut(p){const P=(p===undefined?S.per:p);return Math.round((S.mv||[]).filter(x=>x.dir=='out'&&(x.p||0)==P).reduce((a,x)=>a+num(x.a),0)*100)/100}
-function addMv(){
- const dir=($('mvd')||{}).value=='out'?'out':'in', a=num(($('mva')||{}).value), why=(($('mvw')||{}).value||'').trim(), d=($('mvt')||{}).value||todayStr();
- const msg=$('mvmsg');
- if(!(a>0)){if(msg)msg.textContent='اكتب مبلغ أكبر من صفر';return}
- if(!why){if(msg)msg.textContent='اكتب السبب — الحركة من غير سبب مش بتتسجل';return}
- S.mv=S.mv||[];S.mv.push({id:uid(),dir:dir,a:Math.round(a*100)/100,why:why,d:d,p:S.per,at:Date.now()});
- logIt((dir=='in'?'دخل يدوي في الخزنة: ':'خرج يدوي من الخزنة: ')+f(a)+' — '+why);
- save();draw();
-}
-function delMv(id){
- const x=(S.mv||[]).find(y=>y.id==id);if(!x)return;
- S.mv=S.mv.filter(y=>y.id!=id);
- logIt('حذف حركة يدوية: '+(x.dir=='in'?'دخل ':'خرج ')+f(x.a)+' — '+x.why);
- save();draw();
-}
-function cash(){return S.cash0+guestCash()+depCashT()+mvIn()-mvOut()+S.pays.reduce((a,p)=>a+p.a,0)-S.buys.filter(b=>(b.p||0)==S.per&&!b.cu).reduce((a,b)=>a+b.paid,0)-(S.cl||[]).filter(x=>x.k=='adv'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)+(S.cl||[]).filter(x=>x.k=='ret'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)-S.sp.filter(s=>(s.p||0)==S.per).reduce((a,s)=>a+s.a,0)-S.gas-S.misc+shIn()}
+function cash(){return S.cash0+guestCash()+depCashT()+S.pays.reduce((a,p)=>a+p.a,0)-S.buys.filter(b=>(b.p||0)==S.per&&!b.cu).reduce((a,b)=>a+b.paid,0)-(S.cl||[]).filter(x=>x.k=='adv'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)+(S.cl||[]).filter(x=>x.k=='ret'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)-S.sp.filter(s=>(s.p||0)==S.per).reduce((a,s)=>a+s.a,0)-S.gas-S.misc+shIn()}
 function vs(){
  const K=stock(),ks=Object.keys(K);let tv=0;window.SK=ks;
  const rows=ks.map((k,i)=>{const s=K[k],v=Math.max(0,s.q)*s.ppu;tv+=v;return `<tr><td>${esc(k)}</td><td class='${s.q<0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td>${f(v)}</td><td><input id='ak${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjStock(${i})'>جرد</button></td></tr>`}).join('');
@@ -2258,7 +2239,7 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;con
 function recon(){
  const A=acc(),K=stock(),D=debts();
  const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id),0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()+mvIn()-mvOut(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
  return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:S.gas,misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
 function commitCashCount(raw){
@@ -4217,7 +4198,7 @@ function audit(){
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
- add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id))+payI-loss-cust-guestFree()-shOwed()+(S.ob||0)+mvIn()-mvOut());
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id))+payI-loss-cust-guestFree()-shOwed()+(S.ob||0));
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -4246,7 +4227,6 @@ function ledgerRows(){
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2,at:b.at||null}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2,at:s.at||null}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1,at:c.at||null}));
- (S.mv||[]).filter(x=>(x.p||0)==P).forEach(x=>rows.push(x.dir=='in'?{d:x.d||'',t:'دخل يدوي — '+x.why,i:x.a,o:0,k:1,at:x.at||null}:{d:x.d||'',t:'خرج يدوي — '+x.why,i:0,o:x.a,k:2,at:x.at||null}));
  if(S.gas)rows.push({d:S.gasD||perFrom||todayStr(),t:'غاز (يدوي)',i:0,o:S.gas,k:3});
  if(S.misc)rows.push({d:S.miscD||perFrom||todayStr(),t:'نثريات يدوية',i:0,o:S.misc,k:3});
  const first=rows.shift();rows.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||a.k-b.k);rows.unshift(first);
@@ -4254,15 +4234,7 @@ function ledgerRows(){
 }
 function vledger(){
  const R=ledgerRows(),end=R[R.length-1].bal,rc=recon(),cnt=S.count!==''&&S.count!==undefined&&S.count!==null;
- return `<div class='card'><h2>حركة يدوية في الخزنة</h2>
- <p class='mu'>تدخل فلوس الخزنة أو تخرجها بإيدك — بتتسجل في الدفتر وفي الحركات، والتقفيل بيحسبها في مكانها. السبب مطلوب عشان تفضل عارف الحركة دي كانت ليه.</p>
- <div class='row'><div><label class='f'>الحركة</label><select id='mvd'><option value='in'>دخلت الخزنة</option><option value='out'>خرجت من الخزنة</option></select></div><div><label class='f'>المبلغ</label><input id='mva' type='number' placeholder='0'></div></div>
- <label class='f'>السبب</label><input id='mvw' placeholder='مثال: رجّعت فكة من جيبي'>
- <div class='row'><div><label class='f'>التاريخ</label><input id='mvt' type='date' value='${todayStr()}'></div></div>
- <div id='mvmsg' class='pay'></div>
- <button class='b' onclick='addMv()'>سجّل الحركة</button>
- ${(S.mv||[]).length?`<div style='margin-top:8px'>${(S.mv||[]).slice().reverse().map(x=>`<div class='li'><span><b class='${x.dir=='in'?'ref':'pay'}'>${x.dir=='in'?'+':'-'}${f(x.a)}</b> ${esc(x.why)}<br><span class='mu'>${esc(x.d||'')}</span></span><button class='g' onclick='delMv("${x.id}")'>حذف</button></div>`).join('')}</div>`:''}
- </div><div class='card'><h2>دفتر الخزنة (الفترة الحالية)</h2><p class='mu'>كل حركة داخلة وخارجة والرصيد بعدها. بيساعدك تلاقي فين الفرق لو الخزنة مش مظبوطة.</p>
+ return `<div class='card'><h2>دفتر الخزنة (الفترة الحالية)</h2><p class='mu'>كل حركة داخلة وخارجة والرصيد بعدها. بيساعدك تلاقي فين الفرق لو الخزنة مش مظبوطة.</p>
  <div class='tw'><table><tr><th>البيان</th><th style='white-space:nowrap'>داخل</th><th style='white-space:nowrap'>خارج</th><th style='white-space:nowrap'>الرصيد</th></tr>${R.map(r=>`<tr><td>${r.d?`<span class='mu' style='font-size:11px;display:block;text-align:right'>${esc(r.d)}</span>`:''}${esc(r.t)}</td><td class='ref' style='white-space:nowrap'>${r.i?f(r.i):''}</td><td class='pay' style='white-space:nowrap'>${r.o?f(r.o):''}</td><td style='white-space:nowrap'><b>${f(r.bal)}</b></td></tr>`).join('')}<tr class='t'><td colspan='3'>الرصيد الحالي (دفتر)</td><td style='white-space:nowrap'>${f(end)}</td></tr></table></div>
  <div class='sb'>المتوقع من معادلة التقفيل: <b>${f(rc.exp)}</b>${Math.abs(end-rc.exp)<0.5?'، مطابق ✓':'، فرق '+f(end-rc.exp)}${cnt?`<br>العدّ الفعلي: <b>${f(num(S.count))}</b>، ${Math.abs(num(S.count)-end)<0.5?'مطابق للدفتر ✓':(num(S.count)<end?'عجز ':'زيادة ')+f(Math.abs(num(S.count)-end))+' عن الدفتر'}`:''}</div></div>`;
 }
