@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='238';
+window.PAGE_V='239';
 (function(){
- var CUR='sofra-v238';
+ var CUR='sofra-v239';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1769,12 +1769,15 @@ function closeMonth(){
  logIt('قفل الشهر وترحيل الأرصدة');
  {const d=monthData();S.months=(S.months||[]).filter(x=>x.n!=S.per);S.months.push({n:S.per,from:d.from,to:d.to,at:stamp(),by:S.inchg||'',d})}
  const A=acc(),c=(S.count!==''&&S.count!==undefined)?num(S.count):cash();A.rows.forEach(r=>S.open[r.o.id]=Math.round(r.bal*100)/100);S.odue=[];
- const MI=mInv();S.mst={};Object.keys(MI).forEach(k=>{const r=MI[k];if(r.rem>1e-9)S.mst[k]={src:r.src,item:r.item,unit:r.unit,q:r.rem,v:r.remV}});S.mrem={};
+ const MI=mInv();S.mst={};S.mrem={};Object.keys(MI).forEach(k=>{const r=MI[k];if(r.rem>1e-9){S.mst[k]={src:r.src,item:r.item,unit:r.unit,q:r.rem,v:r.remV};S.mrem[k]=r.rem}});
  S.meals.forEach(m=>(m.ings||[]).forEach(x=>{const T=x.s=='i'?S.usedI:S.used;T[x.n]=(T[x.n]||0)+(x.use!==undefined?x.use:x.q)}));
  S.arch=(S.arch||[]).concat(S.meals.map(m=>({...JSON.parse(JSON.stringify(m)),per:S.per})));S.cash0=Math.round(c*100)/100;S.ob=S.cash0;(S.deps||[]).forEach(r=>{if(r.cash)r.folded=1});S.count='';S.per++;S.perStart=todayStr();S.meals=[];S.pays=[];S.sent={};S.gas=0;S.misc=0;S.gasD='';S.miscD='';
  try{
   const expAtClose=(__exp0===null?Math.round(recon().exp*100)/100:__exp0),dg=Math.round((S.cash0-expAtClose)*100)/100;
-  S.ob=Math.round(S.cash0*100)/100;
+  /* المرحّل هو اللي ليّا ناقص عليّا: كاش + بضاعة + نثريات + غاز + عهد + عجز عساكر + اللي على الضباط − اللي للموردين.
+     الأساس كاش لوحده كان بيخلّي البضاعة والنثريات واللي على الضباط يختفوا من المعادلة أول ما يترحّلوا. */
+  const rcC=recon();
+  S.ob=Math.round((expAtClose+rcC.sv+rcC.mv+rcC.gasRemaining+rcC.ch+rcC.so+rcC.owe-rcC.pay)*100)/100;
   if(Math.abs(dg)>0.005){
    S.gaps=S.gaps||[];
    S.gaps.push({d:todayStr(),a:dg,at:Date.now(),by:S.inchg||'',per:S.per-1,counted:Math.round(S.cash0*100)/100,exp:expAtClose});
@@ -2256,7 +2259,8 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;con
 /* ---------- التقفيل ---------- */
 function recon(){
  const A=acc(),K=stock(),D=debts();
- const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id),0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
+ /* اللي على الضباط = رصيد الضابط كله، والمرحّل عليه داخل فيه: الفلوس اللي لسه عليه ما تختفيش من التقفيل لما تترحّل */
+ const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
  const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
  return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:gasM(),misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
@@ -2301,7 +2305,7 @@ function closingWhy(gap){
   const last=(d.adv[d.adv.length-1]||{}).d||'',age=last?revAge(last):null;
   add('عهدة مع '+w,-d.bal,'stmtCust('+i+')','',(age!==null?'من '+age+' يوم':'')+' — فلوس بره الخزنة')});
  if((rc.so||0)>0.005)add('عجز مستحق على العساكر',-rc.so,'go(24)','','');
- A.rows.forEach(r=>{const x=rd(r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id));if(Math.abs(x)<0.005)return;
+ A.rows.forEach(r=>{const x=rd(r.bal);if(Math.abs(x)<0.005)return;
   const sh=depShortOf(r.o),red=sh>0.005&&eatsNow(r.o.id);
   const sub=x>0
     ?(sh>0.005?('أساسي الميس '+f(sh)+' + أكل ونثريات '+f(x)+' = عليه '+f(rd(x+sh))+' (أساسي الميس بره المعادلة)'):('دفع '+f(r.paid)+' من إجمالي '+f(r.tot)))
@@ -2318,11 +2322,11 @@ function closingCand(gap){
  const rd=x=>Math.round(x*100)/100;
  const A=acc(),D=debts(),sup=supList(),C=[],amt=Math.abs(rd(gap)),eq=x=>Math.abs(Math.abs(x)-amt)<0.5;
  if(amt<0.5)return C;
- A.rows.forEach(r=>{const x=Math.round((r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id))*100)/100;
+ A.rows.forEach(r=>{const x=Math.round(r.bal*100)/100;
   const dc=depCash(r.o);
   if(dc>0.005&&eq(dc))C.push({t:'أساسي الميس '+r.o.name+' مسجل إنه دخل الخزنة والكاش مش موجود',v:dc,act:"offJump('"+r.o.id+"')",sub:'المسجل '+f(dc)+' — يا إما الفلوس مش دخلت فعلًا، يا إما دخلت واتصرفت ومسجلتش'});
   if(eq(x))C.push({t:r.o.name+' متبقي عليه '+f(x),v:x,act:"stmtOff('"+r.o.id+"')",sub:'أكل ونثريات'+(depShortOf(r.o)>0.005?'، وعليه أساسي الميس '+f(depShortOf(r.o))+' بره المعادلة':'')});
-  const op=(S.open[r.o.id]||0)+odueOf(r.o.id);if(op>0.005&&eq(op))C.push({t:'مرحّل/عجوزات على '+r.o.name+' '+f(op),v:op,act:"stmtOff('"+r.o.id+"')",sub:'رصيد مرحّل من قبل'})});
+});
  custList().forEach((w,i)=>{const d=custData(w);if(d.bal>0.005&&eq(d.bal))C.push({t:'عهدة مع '+w+' '+f(d.bal),v:d.bal,act:'stmtCust('+i+')',sub:'فلوس بره الخزنة'})});
  Object.keys(D).forEach(k=>{if(D[k]>0.005&&eq(D[k]))C.push({t:'مستحق لـ '+k+' '+f(D[k]),v:D[k],act:'stmtSup('+sup.indexOf(k)+')',sub:'ممكن تكون اتدفعت ومسجلتش'})});
  const v=[],rc=recon();
@@ -4335,7 +4339,7 @@ function audit(){
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
- add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal-(S.open[r.o.id]||0)-odueOf(r.o.id))+payI-loss-cust-guestFree()-shOwed()+(S.ob||0));
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed()+(S.ob||0));
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -5154,7 +5158,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=238"></script>
-<script src="./updater.js?v=238"></script>
+<script src="./app-sync.js?v=239"></script>
+<script src="./updater.js?v=239"></script>
 </body>
  </html>
