@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='217';
+window.PAGE_V='219';
 (function(){
- var CUR='sofra-v217';
+ var CUR='sofra-v219';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -62,6 +62,11 @@ window.PAGE_V='217';
 <link rel="apple-touch-startup-image" href="splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 <title>سُفرة</title>
 <style>
+/* مفيش شريط تمرير ظاهر في التطبيق — التمرير والاسكرول الأفقي شغالين زي ما هما */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 /* ===== سُفرة — نظام تصميم iOS ===== */
 :root{
  --bg:#F7F3EC;--card:#FFFFFF;--card2:#FCF8F2;
@@ -5034,7 +5039,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=217"></script>
-<script src="./updater.js?v=217"></script>
+<script src="./app-sync.js?v=219"></script>
+<script src="./updater.js?v=219"></script>
 </body>
  </html>

@@ -158,7 +158,7 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='217';
+const ASYNC_V='219';
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -1299,6 +1299,24 @@ document.getElementById('bib').onclick=run;
 document.getElementById('bio2').onclick=()=>{if(confirm('ده هيخرجك من الحساب بالكامل، وهتحتاج تكتب الإيميل وكلمة السر تاني. تكمل؟'))doLogout(1)};
 if(pin){const i=document.getElementById('pnl');i.onkeydown=e=>{if(e.key=='Enter')run()};i.focus()}else setTimeout(run,350)})}
 async function bioBoot(){if(!lockOn()||BIO_OK||!AU.get())return;await bioAvail();await bioGate();BIO_OK=true}
+/* سحب من حرف الشاشة الشمال = رجوع، زي التطبيقات الأصلية (في التطبيق بس) */
+(function(){
+ if(typeof isNative!=='function'||!isNative())return;
+ const EDGE=26,MIN=70,MAXY=60,MAXT=800;let sx=0,sy=0,st=0,on=false;
+ const horiz=el=>{while(el&&el!==document.body){let ox='';try{ox=getComputedStyle(el).overflowX}catch(e){}if((ox==='auto'||ox==='scroll')&&el.scrollWidth>el.clientWidth+4)return true;el=el.parentElement}return false};
+ document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){on=false;return}
+  const t=e.touches[0];on=false;
+  if(t.clientX>EDGE||horiz(e.target))return;
+  sx=t.clientX;sy=t.clientY;st=Date.now();on=true;
+ },{passive:true});
+ document.addEventListener('touchend',e=>{
+  if(!on)return;on=false;
+  const t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+  const dx=t.clientX-sx,dy=Math.abs(t.clientY-sy),dt=Date.now()-st;
+  if(dx>=MIN&&dy<=MAXY&&dt<=MAXT){try{back()}catch(x){}}
+ },{passive:true});
+})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')BIO_T=Date.now();else if(lockOn()&&BIO_OK&&!BIO_BUSY&&BIO_T&&Date.now()-BIO_T>60000&&!document.getElementById('biolk')){BIO_OK=false;bioGate().then(()=>{BIO_OK=true})}});
 function acctMenu(){const a=AU.get()||{},o=document.createElement('div');o.className='sheet-wrap';
 o.innerHTML=`<div class="sheet"><div class="sheet-h">الحساب<br><b style="color:var(--label);font-size:15px">${esc(a.email||'')}</b>${(P&&P.battalions&&P.battalions.name)?'<br>'+esc(P.battalions.name):''}</div>
