@@ -1,4 +1,4 @@
-const C='sofra-v230';
+const C='sofra-v231';
 const A=['./','./app-sync.js','./updater.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./logo-icon.png','./logo-wordmark-light.png','./logo-wordmark-dark.png'];
 const L=['./html2canvas.min.js','./jspdf.umd.min.js'];
 const HOME=new URL('./',self.location).href;
@@ -51,7 +51,7 @@ self.addEventListener('fetch',e=>{
  if(/\.js$/.test(u.pathname)){
   /* السكربتات شبكة الأول: مينفعش نسخة قديمة تفضل شغالة بعد نشر جديد */
   e.respondWith((async()=>{
-   try{const res=await fetch(e.request);if(storable(res)){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}return res}
+   try{const res=await fetch(new Request(u.href,{cache:'reload',credentials:'same-origin'}));if(storable(res)){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp)).catch(()=>{})}return res}
    catch(x){const c=await caches.match(e.request);if(c)return c;return offline()}
   })());
   return;

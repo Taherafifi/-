@@ -158,7 +158,12 @@ const statusPills=document.createElement('div');statusPills.id='statusPills';sta
 const pl=document.createElement('div');pl.style.cssText='position:relative;z-index:9999;direction:rtl;pointer-events:auto;background:var(--card);color:var(--label2);border:.5px solid var(--sep);border-radius:16px;padding:5px 11px;font-size:12px;opacity:.95;display:none';pl.onclick=()=>acctMenu();statusPills.appendChild(pl);
 function statRow(){const hs=document.getElementById('hstat');if(!hs)return;let any=false;for(const c of statusPills.children){if(c.style.display!='none'&&c.textContent.trim())any=true}hs.style.display=any?'':'none'}
 /* آخر مرة السيرفر ردّ علينا فعلاً — الرقم اللي على الشيب لازم يكون حقيقي */
-const ASYNC_V='224';
+const ASYNC_V=(function(){
+ /* نسخة السكربت هي نفس النسخة اللي في اللينك اللي حمّله (?v=...)، فمستحيل تختلف عن الصفحة اللي طالباه.
+    لو اللينك جه من غير نسخة (كاش قديم أو استدعاء يدوي)، بنمشي على نسخة الصفحة. */
+ try{var sc=document.currentScript&&document.currentScript.src||'';var m=/[?&]v=(\d+)/.exec(sc);if(m&&m[1])return m[1]}catch(e){}
+ return String(window.PAGE_V||'');
+})();
 /* LASTOK = آخر مرة اتحفظت فيها البيانات فعلاً على السيرفر (مش مجرد قراءة) */
 let LASTOK=0,SYNERR=null,OKNOW=false;
 try{LASTOK=+LS.getItem('mess_lastsave')||+LS.getItem('mess_lastok')||0}catch(e){LASTOK=0}
@@ -1568,7 +1573,25 @@ boot();
    try{if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){try{caches.delete(k)}catch(e){}})}).catch(function(){})}catch(e){}
    setTimeout(function(){try{location.replace(location.pathname+'?b='+Date.now())}catch(e){try{location.reload()}catch(x){}}},250);
   }
-  if(window.PAGE_V&&window.PAGE_V!==ASYNC_V){hardReload();return}
+  function stuck(){
+   try{
+    if(document.getElementById('vmix'))return;
+    var d=document.createElement('div');d.id='vmix';
+    d.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:100006;background:#7A1220;color:#fff;border-radius:14px;padding:11px 13px;direction:rtl;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.3)';
+    d.innerHTML='<b>النسخة على الجهاز مش مطابقة للصفحة</b><br>الصفحة '+String(window.PAGE_V||'؟')+' والسكربت '+ASYNC_V+'. الحساب شغال، بس المزامنة محتاجة النسختين يتساووا.'
+     +'<div style="margin-top:8px"><button id="vmixb" style="font:inherit;font-weight:700;background:#FFF6EE;color:#4A1420;border:0;border-radius:11px;padding:9px 14px">نظّف النسخة وحدّث</button></div>';
+    document.body.appendChild(d);
+    var b=document.getElementById('vmixb');
+    if(b)b.onclick=function(){try{b.disabled=true;b.textContent='بيحدّث…'}catch(e){}purge()};
+   }catch(e){}
+  }
+  function purge(){
+   try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){try{r.unregister()}catch(e){}})}).catch(function(){})}catch(e){}
+   try{if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){try{caches.delete(k)}catch(e){}})}).catch(function(){})}catch(e){}
+   try{sessionStorage.removeItem('hardR')}catch(e){}
+   setTimeout(function(){try{location.replace(location.pathname+'?b='+Date.now())}catch(e){try{location.reload()}catch(x){}}},300);
+  }
+  if(window.PAGE_V&&window.PAGE_V!==ASYNC_V){hardReload();setTimeout(function(){if(window.PAGE_V&&window.PAGE_V!==ASYNC_V)stuck()},1500);return}
   setTimeout(function(){
    try{
     fetch('./sw.js?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
