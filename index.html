@@ -1090,6 +1090,10 @@ const shOwed=()=>(S.short||[]).reduce((a,x)=>a+shRem(x),0);
 const shIn=()=>shAll().filter(c=>c.p==S.per).reduce((a,c)=>a+c.a,0);
 const guestCash=()=>S.meals.filter(m=>m.g&&m.g.mode=='c').reduce((a,m)=>a+m.g.n*phOf(m),0);
 const guestFree=()=>S.meals.filter(m=>m.g&&m.g.mode=='f').reduce((a,m)=>a+m.g.n*phOf(m),0);
+/* القسمة بالتساوي، والقرش اللي مش بيتقسم بياخده آخر ضابط في القايمة */
+function eqSplit(total,ids){const n=(ids||[]).length,out={};if(!n||!isFinite(total))return out;
+ const base=Math.round(total/n*100)/100;
+ ids.forEach((id,i)=>{out[id]=i===n-1?Math.round((total-base*(n-1))*100)/100:base});return out}
 const guestLine=m=>{const g=m.g||{};if(!g.n)return '';const amt=g.n*phOf(m),who=g.who?(' '+g.who):'',cnt='('+g.n+')';
  if(g.mode=='o')return 'ضيف'+who+' '+cnt+' على '+(g.host?nm(g.host):'ضابط')+' — '+f(amt)+' على حسابه';
  if(g.mode=='c')return 'ضيف'+who+' '+cnt+' دفع كاش '+f(amt)+' — دخلت الخزنة';
@@ -1346,9 +1350,13 @@ function setDepCash(id,cash){ensureDeps();const o=S.officers.find(x=>x.id==id);i
 const depT=()=>S.officers.reduce((a,o)=>a+dep(o),0);
 const odueOf=id=>(S.odue||[]).filter(x=>x.o==id).reduce((a,x)=>a+x.a,0);
 function acc(){
- const N=S.officers.length+(S.offGone||[]).filter(x=>x.per==S.per).length,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0),TI=S.gas+miscT()+wasteDist(),por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?TI/por:0,sub1=N?subT/N:0;
- return {N,subT,TI,por,rate,share:sub1,rows:S.officers.map(o=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
-  const nc=cnt*rate+gas,sh=sub1+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,nc,sh,op,paid,tot,bal:tot-paid}})};
+ /* النثريات بالمتوسط الشهري (صابون ومنظفات) بتتقسم بالتساوي على كل الضباط، حتى اللي في أجازة.
+    الغاز اليدوي والهالك بيفضلوا على اللي أكلوا، زي ما هما. غاز الأنبوبة بيتحسب على الوجبة لوحده. */
+ const N=S.officers.length+(S.offGone||[]).filter(x=>x.per==S.per).length,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
+ const poolEq=S.misc+miscUsed(),poolMv=S.gas+wasteDist(),TI=poolEq+poolMv,por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,sub1=N?subT/N:0;
+ const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
+ return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,rows:S.officers.map(o=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
+  const pool=eq[o.id]||0,nc=pool+cnt*rate+gas,sh=sub1+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,nc,sh,op,paid,tot,bal:tot-paid}})};
 }
 /* ---------- سجل الشكاوى والاعتراضات ---------- */
 const CMPST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'};
@@ -4172,9 +4180,10 @@ function auditStock(src){
 }
 function auditAcc(){
  const ms=S.meals,wd=(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0),TI=S.gas+S.misc+auditMisc().used+wd;
- const por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?TI/por:0,N=S.officers.length,sub1=N?ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0)/N:0;
+ const poolEq=S.misc+auditMisc().used,poolMv=S.gas+wd,por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,N=S.officers.length,sub1=N?ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0)/N:0;
+ const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
  const per=m=>m.sub?0:m.total/Math.max(1,(m.eaters||[]).length+((m.g&&m.g.n)||0));
- const rows=S.officers.map(o=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=per(m)+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0);return {o,own,cnt,nc:cnt*rate,paid,bal:own+cnt*rate+sub1+(S.open[o.id]||0)+odueOf(o.id)-paid}});
+ const rows=S.officers.map(o=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=per(m)+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+cnt*rate;return {o,own,cnt,nc,paid,bal:own+nc+sub1+(S.open[o.id]||0)+odueOf(o.id)-paid}});
  return {TI,por,rate,rows};
 }
 function audit(){
