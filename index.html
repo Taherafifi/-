@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='234';
+window.PAGE_V='235';
 (function(){
- var CUR='sofra-v234';
+ var CUR='sofra-v235';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -3498,16 +3498,18 @@ function adoptCountGap() {
   window.GDN = ''; save(); draw(); toast('اتسجل العجز على ' + w + ' ✓');
 }
 function wasteSection(){
+ /* القسم ده للهالك اللي الميس شاله لوحده — نفس السطور اللي الكارت بيخصمها.
+    هالك الضباط مش هنا: ده فلوسهم لسه عليهم، ومكانه جوه «اللي على الضباط». */
  const rd=x=>Math.round(x*100)/100;
- const rows=(S.waste||[]).filter(w=>(w.mode==='d'&&(w.p||0)==S.per)||w.mode==='l');
- const onOff=rd(wasteDist()),onMess=rd(wasteLoss());
+ const rows=(S.waste||[]).filter(w=>w.mode==='l');
+ const onMess=rd(wasteLoss()),onOff=rd(wasteDist());
  if(!rows.length)return `<div class='card'><h2>الهوالك</h2><p class='mu'>مفيش هوالك في الفترة دي.</p></div>`;
- const body=rows.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))).map(w=>{
-  const off=w.mode!=='l';
-  return `<div class='li' style='flex-wrap:wrap'><span><b>${esc(w.item||'—')}</b> ${f(num(w.qty))} ${esc(w.unit||'')} — ${f(num(w.v))} جنيه<br><span class='mu'>${esc(w.d||'')} · ${esc(w.note||'من غير ملاحظة')}${(w.p||0)!==S.per?' · فترة سابقة':''} · سجّلها ${esc(w.by||'—')}</span></span><span class='${off?'pay':'mu'}' style='font-weight:600;white-space:nowrap'>${off?'على الضباط':'على الميس'}</span></div>`}).join('');
- return `<div class='card'><h2>الهوالك (${rows.length})</h2>${body}
-  <div class='tw'><table><tr class='t'><td>إجمالي الهوالك</td><td style='white-space:nowrap'>${f(rd(onOff+onMess))}</td></tr></table></div>
-  <p class='mu'>منها ${f(onOff)} على الضباط — اتوزّعت على الوجبات اللي اتاكلت، فهي جوه اللي عليهم. و${f(onMess)} على الميس — خرجت من فلوسه ومش على حد.</p></div>`;
+ const body=rows.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))).map(w=>
+  `<div class='li' style='flex-wrap:wrap'><span><b>${esc(w.item||'—')}</b> ${f(num(w.qty))} ${esc(w.unit||'')} — ${f(num(w.v))} جنيه<br><span class='mu'>${esc(w.d||'')} · ${esc(w.note||'من غير ملاحظة')}${(w.p||0)!==S.per?' · فترة سابقة':''} · سجّلها ${esc(w.by||'—')}</span></span><span class='mu' style='font-weight:600;white-space:nowrap'>على الميس</span></div>`).join('');
+ return `<div class='card'><h2>الهوالك (${rows.length})</h2>
+  <p class='mu'>الهالك اللي الميس شاله لوحده، مش على حد. ده بالظبط اللي بيتخصم في الكارت فوق من فلوس الميس.</p>${body}
+  <div class='tw'><table><tr class='t'><td>إجمالي الهوالك على الميس</td><td style='white-space:nowrap'>${f(onMess)}</td></tr></table></div>
+  ${onOff>0.005?`<p class='mu'>هالك الضباط ${f(onOff)} جنيه مش هنا — ده جوه «اللي على الضباط» فوق، لأنه لسه عليهم.</p>`:''}</div>`;
 }
 function vclose2() {
   /* التقفيل بيتقري من سجلات الميس نفسها: الوجبات والمشتريات والمدفوعات والعهد والعجز.
@@ -5135,7 +5137,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=234"></script>
-<script src="./updater.js?v=234"></script>
+<script src="./app-sync.js?v=235"></script>
+<script src="./updater.js?v=235"></script>
 </body>
  </html>
