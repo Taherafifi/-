@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='251';
+window.PAGE_V='252';
 (function(){
- var CUR='sofra-v251';
+ var CUR='sofra-v252';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -915,7 +915,7 @@ const DISHES=[["فول وطعمية وسلطة (فطار)",20],["فطير مشل
 const freshS=()=>({fee:750,gas:0,gasCylinders:[],misc:0,officers:[],meals:[],pays:[],deps:[],open:{},buys:[],sp:[],used:{},adj:{},cash0:0,per:0,hand:[],hv:[],ost:[],ob:0,inchg:'',count:'',iss:[],usedI:{},adjI:{},arch:[],plan:{},mst:{},mrem:{},leaves:[],waste:[],log:[],months:[],undo:[],sup:{},att:{},week:{},wiz:{},cl:[],eq:[],simple:false,tourDone:false,tourOn:false,trash:[],hlist:[],short:[],hck:{},sent:{},bkAt:0,bkDays:3,bkSnz:'',editM:null,dishes:DISHES.map(([n,c])=>({n,c})),pre:null,cmp:{}});
 let S=freshS();
 try{const x=localStorage.getItem('mess1');if(x)S=Object.assign(S,JSON.parse(x))}catch(e){}
-if(S.editM){S.meals.push(S.editM);S.editM=null}
+if(S.editM)S.editM=null
 let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة','تقفيل اليوم','المراقبة'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
@@ -1035,7 +1035,7 @@ function setTheme(t){try{localStorage.setItem('mess_th',t==='light'||t==='dark'?
 let NAVST=[];
 const navY=()=>{try{return window.scrollY||document.documentElement.scrollTop||0}catch(e){return 0}};
 function go(v,keep){if(!keep){if(NB.includes(v))NAVST.length=0;else if(v!==view){NAVST.push({v:view,y:navY()});if(NAVST.length>40)NAVST.shift()}}
- if(S.editM&&v!=4){S.meals.push(S.editM);S.editM=null;save()}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;if(v===23&&view!==23)changeAuthor=null;view=v;NMC=false;draw();window.scrollTo(0,0);try{fabPos()}catch(e){}}
+ if(S.editM&&v!=4){S.editM=null}if(v!=1)window.EB=null;if(v!=2)window.EI=null;window.RM='';window.PDFR=null;if(v===23&&view!==23)changeAuthor=null;view=v;NMC=false;draw();window.scrollTo(0,0);try{fabPos()}catch(e){}}
 function back(){
  const p=NAVST.pop();
  if(!p){if(view!==11)go(11,1);return}
@@ -1138,7 +1138,7 @@ function undoLast(){
  if(prior.per!==S.per&&((S.gasCylinders||[]).length||(prior.gasCylinders||[]).length))return toast('مينفعش تتراجع عن فترة مقفولة بعد تسجيل أنبوبة غاز.');
  S.undo.pop();Object.assign(S,prior);
  S.months=(S.months||[]).filter(m=>m.n<S.per);S.arch=(S.arch||[]).filter(x=>x.per===undefined||x.per<S.per);
- if(S.editM){S.meals.push(S.editM);S.editM=null}
+ S.editM=null;
  trashClean();S.log.push({t:Date.now(),u:logWho(),a:'تراجع عن: '+u.a});save();draw();
 }
 /* Cost allocation is performed in integer piastres. Legacy gas is untouched. */
@@ -1644,18 +1644,6 @@ function vst(){
  ${typeof demoCard=='function'?demoCard():''}<div class="card"><h2>سجل التغييرات</h2>${undoBtn()}<button class="g" onclick="go(23)">افتح سجل التعديلات</button></div>`;
 }
 const markBk=()=>{S.bkAt=Date.now();save()};
-function bkBanner(){
- if(!S.officers.length)return '';
- const days=S.bkAt?Math.floor((Date.now()-S.bkAt)/864e5):null,lim=S.bkDays||3;
- const late=days===null||days>lim;
- if(!late||S.bkSnz==todayStr()){
-  const when=days===null?'لسه ما اتعملتش':days<=0?'النهاردة':days==1?'امبارح':'من '+days+' أيام';
-  return `<section class="sec"><div class="grp"><div class="lr link" onclick="go(10)"><span class="dot ${days===null?'o':'g'}"></span><span class="rl">النسخة الاحتياطية</span><span class="rv">${when}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>`;
- }
- return `<section class="sec"><div class="grp">
- <div class="lr tall"><span class="dot r"></span><span class="rl"><b>النسخة الاحتياطية متأخرة</b><small>${days===null?'لسه ما خدتش نسخة احتياطية من البيانات':'آخر نسخة من '+days+' أيام'}، والحسابات كلها على الجهاز ده بس</small></span></div>
- <div class="lr link" onclick="go(10)"><span class="rl">خد نسخة دلوقتي</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div></div></section>`;
-}
 async function shareBk(){
  let p;try{p=await bkPayload()}catch(e){msg(e.message||'تعذّر عمل النسخة');return}
  const name='sofra-backup-'+todayStr()+(p.enc?'.enc':'')+'.json',file=new File([p.text],name,{type:'application/json'});
@@ -1903,10 +1891,6 @@ function reopenUndo(){
  logIt('رجّع قفل الفترة '+(n+1)+' زي ما كان');
  save();draw();
 }
-function newMonth(){
- if(!NMC){NMC=true;draw();return}
- if(!gasCloseAllowed())return;closeMonth();NMC=false;save();draw();
-}
 /* ---------- المشتريات ---------- */
 
 function supList(){const off=new Set(S.officers.map(o=>o.name));return [...new Set(Object.keys(S.sup||{}).concat(S.buys.map(b=>b.who),S.sp.map(s=>s.who)).filter(w=>w&&!off.has(w)))]}
@@ -2049,7 +2033,7 @@ function v1(){
  <section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">الوجبات المسجلة</span><span class="rv">${S.meals.length}</span>${compactChevron}</summary>
   ${S.meals.length?S.meals.slice().reverse().map(m=>`<div class="lr tall" onclick="mgrMealOpen('${m.id}')" style="cursor:pointer;display:block"><span class="rl" style="display:block;width:100%"><b>${esc(m.name)}</b><small>${esc(m.date)} · ${esc(TN[m.t]||'')} · ${f(m.total+gasCost(m))} جنيه${m.sub?' · مدعومة':''} · ${m.eaters.length} أكلوا${m.gasCents>0?' · غاز '+f(m.gasCents/100)+' جنيه':m.gasCylinder&&m.gasCents==null?' · غاز لسه ما اتوزّعش':''}${m.g&&m.g.n?' · '+esc(guestLine(m)):''}</small><small>${m.ings&&m.ings.length?m.ings.map(x=>esc(x.n)+' '+x.q+(x.b=='c'?' قطعة':'')).join('، '):'تكلفة جاهزة'}</small></span><span style="display:flex;gap:6px;justify-content:flex-start;margin-top:6px"><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();saveTmpl('${m.id}')">حفظ كقالب</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();editMeal('${m.id}')">تعديل</button><button class="g" style="font-size:12px;min-height:30px;padding:0 10px" onclick="event.stopPropagation();delMeal('${m.id}')">حذف</button></span></div>${gasLateIds.has(m.id)?`<div class="li" style="justify-content:flex-end;padding-top:0"><span class="pay" style="font-size:12px">مسجّلة بعد آخر توزيع للغاز — لسه ما اتضمنتش فيه</span></div>`:''}`).join(''):'<div class="lr"><span class="rl mu">لسه مفيش وجبات.</span></div>'}
  </details></section>
- <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button></div></div>`;
+ <div class="foot"><button class="sum2 compactBtn mealfoot" onclick="showCompact('meal-totals',this)" aria-label="تفاصيل تكلفة الوجبة"><span>الإجمالي · للفرد</span><b id="ftTot">0 · 0</b></button><button class="btn" onclick="addMeal()">${S.editM?'حفظ التعديل':'سجّل الوجبة'}</button>${S.editM?'<button class="g" onclick="cancelEdit()">إلغاء التعديل</button>':''}</div></div>`;
 }
 function ings(){return [...document.querySelectorAll('.ir')].map(r=>({n:r.children[0].value.trim()||'مكوّن',q:num(r.children[1].value),p:num(r.children[2].value),b:r.children[3].value,s:r.children[4].value=='i'?'i':'b'})).filter(x=>x.q&&(x.p||x.s=='i'))}
 function normAr(x){return String(x||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/\u0621/g,'').replace(/\s+/g,' ').trim()}
@@ -2154,7 +2138,7 @@ function addMeal(){
    if(same)return old;
    return ids.map((id,j)=>({id,cents:Math.floor(ed.gasCents/n)+(j<ed.gasCents%n?1:0)}))})()}:useGas?{gasCylinder:c.id}:{};
  const m={...gasFields,...(((!ed&&c)||(ed?.gasTracked&&useGas))?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
- S.meals.push(m);S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
+ {const ix=ed?S.meals.findIndex(x=>x.id===ed.id):-1;if(ix>=0)S.meals[ix]=m;else S.meals.push(m)}S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
  const eatersMoved=!!(settled&&ed&&(e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))));
  const guestGone=!!(ed&&ed.g&&!(m.g&&m.g.n)&&ed.g.mode=='c');
  logIt((ed?'تعديل':'تسجيل')+' وجبة '+m.name+' '+m.date+' ('+f(t)+' جنيه، '+e.length+' ضابط'+(gn?' + '+gn+' ضيف':'')+')');
@@ -2162,8 +2146,16 @@ function addMeal(){
   +(eatersMoved?(' · نصيب الغاز اتوزّع على '+e.length+' بدل '+ed.eaters.length+'، وإجمالي الغاز على الوجبة زي ما هو ('+f(gasCost(m))+' جنيه)'):'')
   +(guestGone?' · الضيف اللي كان بيدفع كاش اتشال، وفلوسه خرجت من حساب الخزنة':'');save();draw();
 }
-function editMeal(id){const m=S.meals.find(x=>x.id==id);if(!m)return;if(S.editM)S.meals.push(S.editM);S.editM=m;S.meals=S.meals.filter(x=>x.id!=id);save();go(4);window.scrollTo(0,0)}
-function cancelEdit(){if(S.editM){S.meals.push(S.editM);S.editM=null;save();draw()}}
+function editMeal(id){
+ const m=S.meals.find(x=>x.id==id);
+ if(S.editM&&S.editM.id===id){go(4);window.scrollTo(0,0);return}
+ if(S.editM)return toast('في وجبة تانية مفتوحة للتعديل. احفظها أو الغِ التعديل الأول.');
+ if(!m)return;
+ /* نسخة للتعديل بس: الوجبة الأصلية تفضل في الدفاتر زي ما هي لحد ما يتحفظ التعديل */
+ S.editM=JSON.parse(JSON.stringify(m));
+ go(4);window.scrollTo(0,0);
+}
+function cancelEdit(){if(!S.editM)return;S.editM=null;draw();toast('اتلغى التعديل، والوجبة زي ما هي')}
 function prefillMeal(m){
  $('md').value=m.date;$('mt').value=m.t||'l';$('mn').value=m.name;
  const ing=m.ings||[];
@@ -2179,7 +2171,7 @@ function prefillMeal(m){
  {const sb=$('msub');if(sb)sb.checked=!!m.sub}
  calc();
 }
-function saveTmpl(id){const m=S.meals.find(x=>x.id==id);if(!m)return;S.tmpl=S.tmpl||[];const t={id:'t'+Date.now().toString(36),name:m.name,t:m.t||'l',ings:(m.ings||[]).map(x=>({n:x.n,q:x.q,p:x.p,b:x.b,s:x.s})),eaters:(m.eaters||[]).slice()};S.tmpl=S.tmpl.filter(x=>x.name!==t.name);S.tmpl.push(t);logIt('حفظ وجبة كقالب: '+t.name);save();draw();toast('«'+t.name+'» اتحفظت كقالب. سجّلها تاني من غير ما تكتبها.')} function fromTmpl(tid){const t=(S.tmpl||[]).find(x=>x.id==tid);if(!t)return;if(S.editM)S.meals.push(S.editM);S.editM={id:'m'+Date.now().toString(36),date:todayStr(),t:t.t||'l',name:t.name,ings:(t.ings||[]).map(x=>({...x})),eaters:(t.eaters||[]).slice(),total:(t.ings||[]).reduce((a,x)=>a+x.q*x.p,0),sub:false,g:null};save();go(4);window.scrollTo(0,0);toast('قالب «'+t.name+'» — عدّل الكميات والأسعار اللي تحبها وبعدين احفظ.')} function delTmpl(tid){S.tmpl=(S.tmpl||[]).filter(x=>x.id!=tid);logIt('حذف قالب وجبة');save();draw()} function delMeal(id){const m=S.meals.find(x=>x.id==id);if(m&&(m.gasCents!=null||m.gasCylinder&&gasFind(m.gasCylinder)?.settledPeriod===S.per))return toast('غاز الوجبة اتوزّع. راجع التوزيع قبل حذفها.');if(m)trashPush('meal','وجبة '+m.name+' '+m.date,m);S.meals=S.meals.filter(x=>x.id!=id);logIt('حذف وجبة '+(m?m.name+' '+m.date:''));save();draw()}
+function saveTmpl(id){const m=S.meals.find(x=>x.id==id);if(!m)return;S.tmpl=S.tmpl||[];const t={id:'t'+Date.now().toString(36),name:m.name,t:m.t||'l',ings:(m.ings||[]).map(x=>({n:x.n,q:x.q,p:x.p,b:x.b,s:x.s})),eaters:(m.eaters||[]).slice()};S.tmpl=S.tmpl.filter(x=>x.name!==t.name);S.tmpl.push(t);logIt('حفظ وجبة كقالب: '+t.name);save();draw();toast('«'+t.name+'» اتحفظت كقالب. سجّلها تاني من غير ما تكتبها.')} function fromTmpl(tid){const t=(S.tmpl||[]).find(x=>x.id==tid);if(!t)return;S.editM={id:'m'+Date.now().toString(36),date:todayStr(),t:t.t||'l',name:t.name,ings:(t.ings||[]).map(x=>({...x})),eaters:(t.eaters||[]).slice(),total:(t.ings||[]).reduce((a,x)=>a+x.q*x.p,0),sub:false,g:null};save();go(4);window.scrollTo(0,0);toast('قالب «'+t.name+'» — عدّل الكميات والأسعار اللي تحبها وبعدين احفظ.')} function delTmpl(tid){S.tmpl=(S.tmpl||[]).filter(x=>x.id!=tid);logIt('حذف قالب وجبة');save();draw()} function delMeal(id){const m=S.meals.find(x=>x.id==id);if(m&&(m.gasCents!=null||m.gasCylinder&&gasFind(m.gasCylinder)?.settledPeriod===S.per))return toast('غاز الوجبة اتوزّع. راجع التوزيع قبل حذفها.');if(m)trashPush('meal','وجبة '+m.name+' '+m.date,m);S.meals=S.meals.filter(x=>x.id!=id);logIt('حذف وجبة '+(m?m.name+' '+m.date:''));save();draw()}
 /* ---------- الحساب ---------- */
 function accSet(m){accV=m;draw()}
 function togOff(id){const O=window.OPENOFF||(window.OPENOFF={});if(O[id]){delete O[id];if(ST==id)ST=null}else O[id]=1;draw()}
@@ -2539,7 +2531,6 @@ function fmtDT(x){const d=(x instanceof Date)?x:new Date(x);if(isNaN(d))return S
  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+NB+p2(h12)+':'+p2(d.getMinutes())+NB+(h<12?'ص':'م')}
 function stamp(){return fmtDT(new Date())}
 function fmtT(x){const d=(x instanceof Date)?x:new Date(x);if(x===null||x===undefined||x===''||isNaN(d))return '';const h=d.getHours(),h12=h%12||12;return p2(h12)+':'+p2(d.getMinutes())+' '+(h<12?'ص':'م')}
-function tOrNone(x){return x?fmtT(x):'وقت مش مسجل'}
 function offReport(c){
  const r=c.r,id=c.id,ms=c.meals.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const mrows=ms.map(m=>{const ph=phOf(m);const k2=m.sub?'مدعومة، موزعة على الكل':kind(m),t1=TN[m.t]||'',sub=[t1,(k2&&k2!==t1)?k2:''].filter(Boolean).join(' · ');
@@ -2805,7 +2796,7 @@ function bulkCard(forceOpen){
  const left=S.officers.filter(o=>!S.sent[o.id]).length;
  const head=`<div class="ohead" role="button" tabindex="0" aria-expanded="${open}" onclick="togBulk()"><span class="onm">إرسال الكشوف لكل الضباط</span><span class="obal ${left?'pay':'ok'}">${left?left+' لسه':'تمام'}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>`;
  const body=`<div class="obody"><p class="mu" style="margin:2px 0 10px">لكل ضابط: «جهّز PDF» ثم «إرسال» وتختار واتساب والضابط. واتساب مش بيسمح بالإرسال التلقائي من أي برنامج.</p>
- ${S.officers.map(o=>`<div class="brow"><span class="bnm">${esc(o.name)}<small>${o.ph?esc(o.ph):'<span class="pay">مفيش رقم</span>'}${S.sent[o.id]?' · اتبعت '+esc(S.sent[o.id]):''}</small></span><span class="bacts">${pdfBtns(o.id)} <button class="g" onclick="markSent('${o.id}')">تم</button></span></div>`).join('')}
+ ${S.officers.map(o=>`<div class="brow"><span class="bnm">${esc(o.name)}<small>${o.ph?esc(o.ph):'<span class="pay">مفيش رقم</span>'}${S.sent[o.id]?' · اتبعت '+esc(S.sent[o.id]):''}</small></span><span class="bacts">${pdfBtns(o.id)}</span></div>`).join('')}
  <div class="mu" style="margin-top:6px">${esc(window.RM||'')}</div></div>`;
  return `<div class="grp olist" style="margin:14px 16px 18px"><div class="oitem${open?' open':''}">${head}${open?body:''}</div></div>`;
 }
@@ -2862,7 +2853,6 @@ async function shareReady(id){
  dlPdf(id);setPM(id,'الجهاز مش بيدعم المشاركة المباشرة، اتنزّل الملف. افتح واتساب وابعت'+(R.to?' على '+R.to:'')+'.','');draw();
 }
 function dlPdf(id){const R=window.PDFR;if(!R||R.id!=id)return;const a=document.createElement('a');a.href=URL.createObjectURL(R.blob);a.download=R.name;document.body.appendChild(a);a.click();a.remove()}
-function markSent(id){S.sent=S.sent||{};S.sent[id]=stamp();logIt('إرسال كشف '+nm(id));save();pdfActsRefresh(id);draw()}
 /* ---------- الرئيسية: تنبيهات وفحص ---------- */
 function consRate(){
  const today=todayStr(),from=addDays(today,-14),use={b:{},i:{}};let first=today;
@@ -2891,13 +2881,13 @@ function gapExplain(){
 }
 function checks(){
  const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(|^focusPhone\(|^focusDep\(|^focusStock\(|^focusLedger\(|^openMeal\(|^openBuy\(|^openIss\(/.test(act)?act:'go(11)'},add=(l,t,a,nav,meta)=>{const o={l,t,a:a||null,n:nav||navOf(a),mid:'',amt:0,ing:null,note:!!(meta&&meta.note),why:(meta&&meta.why)||'',fix:(meta&&meta.fix)||''};if(meta){o.mid=meta.mid||'';o.amt=meta.amt||0;o.ing=meta.ing||null}out.push(o);return o};
- S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(m.date||'بدون تاريخ')+')';
+ S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(fmtD(m.date)||'بدون تاريخ')+')';
   if(!(m.eaters||[]).length&&!m.sub)add('bad','وجبة '+tag+' من غير آكلين',{b:'حدّد الآكلين',f:"openMeal('"+m.id+"',1)"});
   if(!m.total&&!(m.ings||[]).length)add('bad','وجبة '+tag+' تكلفتها صفر ومفيهاش مكونات',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"});
   if(!m.date)add('bad','وجبة '+esc(m.name)+' من غير تاريخ',{b:'حدّد التاريخ',f:"openMeal('"+m.id+"')"});
   (m.ings||[]).forEach(x=>{const Z=(x.s=='i'?KI:K);if(!Z[x.n])add('warn','المكوّن '+esc(x.n)+(x.s=='i'?' (صرف)':'')+' في وجبة '+tag+' مش مسجل في '+(x.s=='i'?'الصرف':'المشتريات')+' (مش بيتخصم من المخزون)',{b:x.s=='i'?'سجّل صرف':'سجّل مشتريات',f:(x.s=='i'?('openIss({item:'+JSON.stringify(x.n)+',qty:'+x.q+'})'):('openBuy({item:'+JSON.stringify(x.n)+',qty:'+x.q+',total:'+(Math.round((x.q||0)*(x.p||0)*100)/100)+'})'))},'',{mid:m.id,amt:m.total||0,ing:{n:x.n,q:x.q,p:x.p,s:x.s,unit:x.b=='c'?'قطعة':''}})});
   (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"openMeal('"+m.id+"',1)"})})});
- const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,amt:(+m.total||0),
+ const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(fmtD(m.date))+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,amt:(+m.total||0),
   why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'});seen[k]=1});
  [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
  gasClosedHold().forEach(c=>add('bad','أنبوبة مقفولة وفيها باقي ('+f((c.remainingCents||0)/100)+' جنيه) — المبلغ ده مش محسوب في المرحّل',{b:'رجّعها مفتوحة',f:'gasReopen('+JSON.stringify(c.id)+')'},null,{note:true,amt:Math.round((c.remainingCents||0))/100,
@@ -2916,13 +2906,13 @@ function checks(){
  (function(){const mo={};(S.meals||[]).forEach(m=>{if(m.date)mo[String(m.date).slice(0,7)]=1});
   const ms=Object.keys(mo).sort();if(!ms.length)return;const lo=ms[0],hi=ms[ms.length-1];
   (S.buys||[]).filter(b=>(b.p||0)==S.per&&b.d).forEach(b=>{const m0=String(b.d).slice(0,7);if(m0>=lo&&m0<=hi)return;
-   add('warn','مشترى بتاريخ بره الفترة: '+esc(b.item)+' (\u200e'+esc(b.d)+'\u200e)',{b:'افتح المشتريات',f:'openBuy({item:'+JSON.stringify(b.item)+'})'},null,{note:true,amt:(+b.total||0),
+   add('warn','مشترى بتاريخ بره الفترة: '+esc(b.item)+' (\u200e'+esc(fmtD(b.d))+'\u200e)',{b:'افتح المشتريات',f:'openBuy({item:'+JSON.stringify(b.item)+'})'},null,{note:true,amt:(+b.total||0),
     why:'المشتريات بتتحسب على الفترة المفتوحة، والتاريخ ده بره شهور الفترة ('+lo+' → '+hi+')، فممكن يكون مسجل في الشهر الغلط.',
     fix:'راجع تاريخ المشترى: يا يتصحح، يا يتحول للفترة بتاعته.'})});
  })();
  (function(){const g={};(S.pays||[]).forEach(p=>{const k=[p.o,p.d||'',Math.round((+p.a||0)*100)/100].join('|');(g[k]=g[k]||[]).push(p)});
   Object.keys(g).forEach(k=>{const a=g[k];if(a.length<2)return;const p=a[0];
-   add('warn','دفعة مكررة: '+esc(nm(p.o))+' ('+f(p.a)+' جنيه في \u200e'+esc(p.d||'بدون تاريخ')+'\u200e)',{b:'افتح الخزنة',f:'go(19)'},null,{note:true,amt:(+p.a||0),
+   add('warn','دفعة مكررة: '+esc(nm(p.o))+' ('+f(p.a)+' جنيه في \u200e'+esc(fmtD(p.d)||'بدون تاريخ')+'\u200e)',{b:'افتح الخزنة',f:'go(19)'},null,{note:true,amt:(+p.a||0),
     why:'نفس الضابط ونفس المبلغ ونفس اليوم '+a.length+' مرات، فممكن تكون الدفعة اتسجلت مرتين.',
     fix:'راجعها بنفسك. مش هحذف حاجة من غير ما تقول.'})});
  })();
@@ -2955,17 +2945,6 @@ function monPlanDelMeals(ms,lab){
  return {do:'هحذف '+ms.length+' وجبة ('+lab+') وأحطها في سلة المحذوفات.',
   ch:[['الوجبات اللي هتتحذف',ms.length],['اللي هيطلع من إجمالي الوجبات',f(ms.reduce((a,m)=>a+(m.total||0),0))+' جنيه'],['الفلوس والخزنة','زي ما هي'],['الرجوع','من السلة أو «تراجع عن آخر عملية»']],
   run:()=>{ms.forEach(m=>{trashPush('meal',(m.name||'وجبة')+' · '+(m.date||''),m)});const ids=new Set(ms.map(m=>m.id));S.meals=S.meals.filter(x=>!ids.has(x.id))}};
-}
-function dupMeals(){
- const g={};
- (S.meals||[]).forEach(m=>{
-  const nmz=String(m.name||'').trim().replace(/\s+/g,' ');
-  if(!nmz||!m.date)return;
-  const k=[m.date,m.t||'',nmz].join('|');
-  (g[k]=g[k]||{k,date:m.date,t:m.t||'',name:nmz,ids:[],amounts:[]});
-  g[k].ids.push(m.id);g[k].amounts.push(Math.round((m.total||0)*100)/100);
- });
- return Object.keys(g).map(k=>g[k]).filter(x=>x.ids.length>1);
 }
 /* كل الملاحظات اللي مش فروق في الأرقام: مصدر واحد للمراقبة ولشاشة مراجعة الأرقام */
 function auditNotes(){try{return checks().filter(c=>c.note)}catch(e){return []}}
@@ -3345,7 +3324,7 @@ function gapCauses(){
  const om=S.meals.filter(m=>(m.eaters||[]).some(id=>!ros.has(id)));
  if(om.length)out.push({title:'وجبات محسوبة على ناس مش في قائمة الضباط ('+om.length+')',
   rows:(function(){const L=om.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8).map(m=>({
-   t:esc(m.name)+' · '+esc(m.date||'بدون تاريخ'),
+   t:esc(m.name)+' · '+esc(fmtD(m.date)||'بدون تاريخ'),
    sub:(function(){const outs=(m.eaters||[]).filter(id=>!ros.has(id));const heads=Math.max(1,(m.eaters||[]).length);
      const share=(m.total+gasCost(m))/heads;const un=Math.round(share*outs.length*100)/100;
      return 'محسوبة على '+[...new Set(outs.map(id=>esc(who(m,id))))].join('، ')+' · نصيبه '+f(un)+' من وجبة '+f(m.total+gasCost(m))})(),
@@ -3593,15 +3572,6 @@ function bkClearDemo() {
   if (!S.books) return;
   S.books.entries = (S.books.entries || []).filter(e => e.tag !== 'demo');
   S.books.demo = false; save(); draw();
-}
-function bkCount() {
-  const v = num(($('bk-count') || {}).value), cur = bkBal(BKA.cash), d = Math.round((v - cur) * 100) / 100;
-  if (!v || Math.abs(d) < 0.005) { toast('العدّ مطابق للمسجل'); return; }
-  const acc = d < 0 ? BKA.loss : BKA.cash;
-  if (d < 0) bkPost(todayStr(), 'عجز جرد ' + f(-d) + ' على الميس', [[BKA.loss, -d]], [[BKA.cash, -d]], 'count');
-  else bkPost(todayStr(), 'زيادة جرد ' + f(d) + ' لسه ما اتعرفش مصدرها', [[BKA.cash, d]], [['زيادة:جرد', d]], 'count');
-  logIt('تسجيل فرق جرد ' + f(Math.abs(d)));
-  save(); draw();
 }
 function vbooks() {
   const B = S.books || { open: false, entries: [] }, sp = B.open ? bkSnap() : null;
@@ -3890,7 +3860,7 @@ function tourEnd(){S.tourDone=true;S.tourOn=false;save();draw()}
 function tourRestart(){S.tourOn=true;S.tourDone=false;window.TS=0;save();go(11)}
 const GUIDE=[
  {t:'البداية: الضباط وأساسي الميس',b:`<p>من تبويب «الضباط» اكتب الأسماء كل اسم في سطر. مثال: <b>طاهر، 01012345678</b> (الرقم اختياري).</p><p>أساسي الميس ليه مبلغ افتراضي (٧٥٠ مثلاً)، وأي ضابط ممكن يكون ليه مبلغ مختلف: اكتبه في خانة «المطلوب منه» جنب اسمه، والبرنامج يمشي بمبلغه هو في كل حاجة. أساسي الميس بيتسوّى لما يمشي ومش بيدخل في الحساب الشهري. اللي ما دفعش علّم «لسه ما دفعوش أساسي الميس» وسجّل اللي يدفعه بعد كده من جنب اسمه؛ ولو بياكل قبل ما يدفع، اسمه بيتعلم بالأحمر كتنبيه.</p>`},
- {t:'تسجيل مشتريات (كاش، آجل، جزء، عهدة)',b:`<p><b>كاش:</b> «اشتريت ٥ كيلو طماطم بـ ٢٥٠» ← الصنف طماطم، الوحدة كيلو، الكمية ٥، الإجمالي ٢٥٠، طريقة الدفع «مدفوع كله».</p><p><b>آجل:</b> «٣٠٠ فراخ من تاجر الفراخ ولسه ما اتدفعش» ← اختار «آجل» واكتب اسم المورد. بيظهر في «الموردين والعهد» ← «مستحقات (آجل)» وتسدده بزر «سداد».</p><p><b>جزء:</b> «دفعت ١٠٠ من ٣٠٠» ← «دفعت جزء» واكتب ١٠٠، والباقي بيتسجل دين.</p><p><b>من عهدة:</b> لو اللي اشترى معاه عهدة، اختار «تُدفع من عهدة فلان» وبتتخصم من رصيده.</p><p><b>نثريات:</b> الغاز والصابون والتوابل اختار لها النوع «نثريات» (مش بتدخل المخزون).</p><p><b>صورة الفاتورة:</b> من خانة «صورة الفاتورة» أو زر «فاتورة» جنب أي مشتريات.</p>`},
+ {t:'تسجيل مشتريات (كاش، آجل، جزء، عهدة)',b:`<p><b>كاش:</b> «اشتريت ٥ كيلو طماطم بـ ٢٥٠» ← الصنف طماطم، الوحدة كيلو، الكمية ٥، الإجمالي ٢٥٠، طريقة الدفع «مدفوع كله».</p><p><b>آجل:</b> «٣٠٠ فراخ من تاجر الفراخ ولسه ما اتدفعش» ← اختار «آجل» واكتب اسم المورد. بيظهر في «الموردين والعهد» ← «مستحقات (آجل)» وتسدده بزر «سداد».</p><p><b>جزء:</b> «دفعت ١٠٠ من ٣٠٠» ← «دفعت جزء» واكتب ١٠٠، والباقي بيتسجل دين.</p><p><b>من عهدة:</b> لو اللي اشترى معاه عهدة، اختار «تُدفع من عهدة فلان» وبتتخصم من رصيده.</p><p><b>نثريات:</b> الصابون والمنظفات والتوابل اختار لها النوع «نثريات» (مش بتدخل المخزون).</p><p><b>الغاز مش نثريات:</b> أنبوبة الغاز بتتسجّل من «المشتريات» أو «الصرف» كنوع «أنبوبة غاز»، وبتتوزّع على الوجبات اللي استخدمتها — مش بتتقسم بالتساوي على كل الضباط.</p><p><b>صورة الفاتورة:</b> من خانة «صورة الفاتورة» أو زر «فاتورة» جنب أي مشتريات.</p>`},
  {t:'الصرف (أكل من غير فلوس)',b:`<p>أي أكل بيجيلكم من غير ما تدفعوا (توريد مثلاً) سجّله في «الصرف»: الصنف والوحدة والكمية. مثال: <b>رز ٢٠ كيلو</b>.</p><p>بيدخل مخزون الصرف بسعر صفر، ولما تستخدمه في وجبة (مصدر «صرف») بيتخصم منه ومبيتحسبش على الضباط.</p>`},
  {t:'تسجيل وجبة',b:`<p>اختار التاريخ والنوع (فطار/غداء/عشاء) واسم الأكلة، وبعدين ضيف المكونات من القايمة. المصدر والسعر بيتحددوا لوحدهم وبيتقفلوا، وإنت بتكتب الكمية بس.</p><p><b>مثال:</b> فراخ ٦ قطع بـ ٦٢٫٥ (٣٧٥) + رز ١ كيلو صرف (من غير سعر) → التكلفة ٣٧٥ ÷ ٥ ضباط = <b>٧٥ للفرد</b>.</p><p>علّم مين أكل. الضابط اللي في إجازة بيتشال لوحده. وتقدر تضيف ضيوف: <b>على ضابط مضيف</b> أو <b>الضيف بيدفع كاش</b>.</p>`},
  {t:'الحضور المتوقع والجدول والمنيو الأسبوعي',b:`<p>في «الرئيسية» حدد مين هيأكل في وجبة معينة، وبعدين «سجّل الوجبة بالحضور ده».</p><p>في «الجدول» اكتب منيو الأسبوع مرة واحدة واملا الشهر منه بضغطة. الخانات المسجّلة بتظهر بالغامق مع التفاصيل.</p>`},
@@ -4354,7 +4324,7 @@ function vmore(){
  ${grp('الفلوس',row(24,'truck','o')+row(19,'wallet','g')+row(14,'bank','b')+row(33,'chart','g')+row(22,'chart','t')+row(13,'lock','o')+row(12,'archive','i'))}
  ${grp('المخزون',row(3,'box','g')+row(2,'cart','p')+row(20,'doc','t')+row(9,'bell','o'))}
  ${grp('المطبخ',row(5,'cal','b')+row(8,'spark','o'))}
- ${grp('الضباط والتسليم',row(28,'spark','t')+row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
+ ${grp('الضباط والتسليم',row(0,'person','b')+row(26,'person','g')+row(27,'truck','o')+row(7,'truck','i')+row(15,'box','y'))}
  ${grp('البيانات',row(23,'doc','i')+row(10,'gear','y')+row(18,'info','t')+row(21,'trash','r')+row(16,'help','b')+row(29,'info','g'))}
  <section class="sec"><h2 class="gh">المظهر</h2><div class="grp">${['auto','light','dark'].map(t=>`<div class="lr link" onclick="setTheme('${t}')"><span class="rl">${t==='auto'?'زي التليفون':t==='light'?'فاتح':'غامق'}</span><span class="rv">${curTh()===t?'✓':''}</span></div>`).join('')}</div><p class="gf">المظهر بيتبع إعداد التليفون إلا لو اخترت بنفسك. الفاتح خمري ودهبي.</p></section>
 <section class="sec"><div class="grp"><div class="lr link" onclick="setSimple(${!S.simple})"><span class="rl">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</span><span class="rv">${S.simple?'مبسّط':'كامل'}</span></div></div><p class="gf">${S.simple?'الوضع المبسّط شغال: الأساسي بس ظاهر.':'الوضع الكامل: كل الأقسام ظاهرة.'}</p></section>`;
@@ -4372,7 +4342,7 @@ function vpriv(){
  <section class="sec">${H('فين بتتخزن')}<div class="card">
   ${L('في حساب الكتيبة على الإنترنت، عشان تفتح من أي تليفون وتتزامن.')}
   ${L('وكمان على التليفون نفسه، عشان البرنامج يشتغل من غير نت.')}
-  ${L('صور الفواتير بتتخزن على التليفون بس، مش بتترفع على الإنترنت.')}
+  ${L('صور إثبات التحويل بتترفع على حساب الكتيبة في مكان خاص، وبتتمسح لوحدها بعد ٧ أيام.')}
  </div></section>
  <section class="sec">${H('مين بيشوفها')}<div class="card">
   ${L('اللي بيدخل بحساب الكتيبة.')}
@@ -4388,7 +4358,7 @@ function vpriv(){
  </div></section>
  <section class="sec">${H('مسح البيانات')}<div class="card">
   ${L('مسؤول الميس يقدر يمسح كل حاجة من «تصفير البرنامج» في الإعدادات.')}
-  ${L('التصفير بيمسح: الضباط والوجبات والمشتريات والمخزون والخزنة والتسليمات والأرشيف، وكمان سجل التعديلات والتراجع وسلة المحذوفات والقرارات وطابور الإرسال.')}
+  ${L('التصفير بيمسح: الضباط والوجبات والمشتريات والمخزون والخزنة والتسليمات والأرشيف، وكمان سجل التعديلات والتراجع وسلة المحذوفات والقرارات.')}
   ${L('بيتبقى حسابك والكتيبة والدعوات.')}
   ${L('البرنامج بيحفظ نسخة على التليفون قبل التصفير، وتقدر ترجعها من الشريط اللي فوق.')}
  </div></section>
@@ -5076,7 +5046,6 @@ function footUpd(){
 
 
 const compactChevron='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
-function compactGroup(title,count,body){return `<section class="sec"><details class="grp compactDetails"><summary class="lr"><span class="rl">${esc(title)}</span>${count!==''?`<span class="rv">${count}</span>`:''}${compactChevron}</summary>${body}</details></section>`}
 function infoButton(id,text){
  const ps=String(text==null?'':text).split(/\n\s*\n/).map(t=>t.trim()).filter(Boolean);
  const body=ps.length>1
@@ -5364,7 +5333,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=251"></script>
-<script src="./updater.js?v=251"></script>
+<script src="./app-sync.js?v=252"></script>
+<script src="./updater.js?v=252"></script>
 </body>
  </html>
