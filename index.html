@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='267';
+window.PAGE_V='269';
 (function(){
- var CUR='sofra-v267';
+ var CUR='sofra-v269';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4553,6 +4553,14 @@ function audit(){
  add('العهدة مع المسؤولين',custHeld(),cust);
  const depCashTot=depCashT(),SI=auditStock('b'),sv=sum(Object.keys(SI),k=>Math.max(0,SI[k].q)*SI[k].ppu),loss=wasteLoss();
  S.officers.forEach(o=>{const dp=dep(o);if(dp<=0.005)return;
+  const rows=(typeof depRows==='function')?depRows(o.id):[];
+  /* مفيش سطر وديعة خالص: الحقل بيقول دفع، والخزنة ما شافتش حاجة.
+     سطر مطوي في المرحّل مش هنا — الفلوس دي دخلت الخزنة فعلًا، وسطر اتسوّى في تسوية كمان ساكت */
+  const real=rows.filter(r=>r.cash||r.d);
+  if(!real.length){
+   const x=add('أساسي الميس '+o.name+' مسجل مدفوع ومفيش وديعة في الخزنة',dp,0,'الحقل بيقول دفع '+f(dp)+' ومفيش سطر وديعة في الخزنة أصلاً: يا إما سجّل الوديعة كاش، يا إما رجّع المبلغ صفر لو ما دفعش',"offJump('"+o.id+"')");
+   x.ok=false;return;
+  }
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
@@ -5414,7 +5422,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=267"></script>
-<script src="./updater.js?v=267"></script>
+<script src="./app-sync.js?v=269"></script>
+<script src="./updater.js?v=269"></script>
 </body>
  </html>
