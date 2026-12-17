@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='269';
+window.PAGE_V='270';
 (function(){
- var CUR='sofra-v269';
+ var CUR='sofra-v270';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -929,6 +929,12 @@ const num=v=>Math.max(0,parseFloat(v)||0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=id=>document.getElementById(id);
 const nm=id=>{const o=S.officers.find(x=>x.id==id);return o?o.name:''};
+/* سجل الضابط اللي مشي من الميس للقراءة بس: مفيش تعديل ولا حذف على وجباته ودفعاته وودايعه وعجزه وتسويته */
+const goneOff=id=>(S.offGone||[]).some(x=>x.id==id)&&!S.officers.some(o=>o.id==id);
+const goneName=id=>((S.offGone||[]).find(x=>x.id==id)||{}).name||'';
+function goneLock(id){if(!goneOff(id))return false;toast('سجل '+goneName(id)+' مقفول — مشي من الميس بعد التصفية، وسجله للقراءة بس.');return true}
+function goneLockMeal(m){if(!m)return false;const g=(m.eaters||[]).find(id=>goneOff(id));if(!g)return false;toast('الوجبة دي فيها '+goneName(g)+' اللي مشي من الميس — سجلها للقراءة بس، مش هتتعدل بعد التصفية.');return true}
+
 /* الاسم بيفضل معروف بعد ما الضابط يمشي — من سجل الضباط المشيوا، عشان مفيش سطر يبقى من غير اسم */
 const nmAny=id=>{const n=nm(id);if(n)return n;const g=(S.offGone||[]).find(x=>x.id==id);return (g&&g.name)||''};
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
@@ -1859,7 +1865,7 @@ function delOff(id){
 function offGoneCard(){
  const g=(S.offGone||[]);if(!g.length)return '';
  return '<div class="card"><h2>ضباط مشيوا</h2><p class="mu">كل واحد مشي وله أو عليه فلوس، متسجل هنا باسمه: يا اتسدد قبل ما يمشي، يا اتحوّل على الميس مديونية باسمه. مش بيختفي معاه.</p>'
-  +g.map(function(x){return '<div class="li"><span>'+esc(x.name)+'<br><span class="mu">'+esc(fmtD(x.d))+' · '+'أساسي الميس '+f(x.prorated||0)+' من '+f(x.feeFull||0)+' ('+(x.served||0)+'/'+(x.period||0)+' يوم) · دفع '+f(x.paidFee||0)+' · حسابه '+f(Math.abs(x.bal||0))+' → '+(x.a>0?'دفع '+f(x.a):'خد '+f(Math.abs(x.a)))+' · سجّلها '+esc(x.by||'المسؤول')+'</span></span><b class="'+(x.a>0?'pay':'ref')+'">'+f(Math.abs(x.a))+'</b></div>'}).join('')
+  +g.map(function(x){return '<div class="li"><span>'+esc(x.name)+'<br><span class="mu">'+esc(fmtD(x.d))+' · '+'أساسي الميس '+f(x.prorated||0)+' من '+f(x.feeFull||0)+' ('+(x.served||0)+'/'+(x.period||0)+' يوم) · دفع '+f(x.paidFee||0)+' · حسابه '+f(Math.abs(x.bal||0))+' → '+(x.a>0?'دفع '+f(x.a):'اللي أخده وقت التصفية '+f(Math.abs(x.a)))+' · سجّلها '+esc(x.by||'المسؤول')+'</span></span><b class="'+(x.a>0?'pay':'ref')+'">'+f(Math.abs(x.a))+'</b></div>'}).join('')
   +'</div>';
 }
 function gapOpenCard(){
@@ -2201,6 +2207,7 @@ function addMeal(){
 }
 function editMeal(id){
  const m=S.meals.find(x=>x.id==id);
+ if(goneLockMeal(m))return;
  if(S.editM&&S.editM.id===id){go(4);window.scrollTo(0,0);return}
  if(S.editM)return toast('في وجبة تانية مفتوحة للتعديل. احفظها أو الغِ التعديل الأول.');
  if(!m)return;
@@ -2225,6 +2232,7 @@ function prefillMeal(m){
  calc();
 }
 function saveTmpl(id){const m=S.meals.find(x=>x.id==id);if(!m)return;S.tmpl=S.tmpl||[];const t={id:'t'+Date.now().toString(36),name:m.name,t:m.t||'l',ings:(m.ings||[]).map(x=>({n:x.n,q:x.q,p:x.p,b:x.b,s:x.s})),eaters:(m.eaters||[]).slice()};S.tmpl=S.tmpl.filter(x=>x.name!==t.name);S.tmpl.push(t);logIt('حفظ وجبة كقالب: '+t.name);save();draw();toast('«'+t.name+'» اتحفظت كقالب. سجّلها تاني من غير ما تكتبها.')} function fromTmpl(tid){const t=(S.tmpl||[]).find(x=>x.id==tid);if(!t)return;S.editM={id:'m'+Date.now().toString(36),date:todayStr(),t:t.t||'l',name:t.name,ings:(t.ings||[]).map(x=>({...x})),eaters:(t.eaters||[]).slice(),total:(t.ings||[]).reduce((a,x)=>a+x.q*x.p,0),sub:false,g:null};save();go(4);window.scrollTo(0,0);toast('قالب «'+t.name+'» — عدّل الكميات والأسعار اللي تحبها وبعدين احفظ.')} function delTmpl(tid){S.tmpl=(S.tmpl||[]).filter(x=>x.id!=tid);logIt('حذف قالب وجبة');save();draw()} function delMeal(id){const m=S.meals.find(x=>x.id==id);
+ if(goneLockMeal(m))return;
  if(m&&m.gasCents!=null){
   const c=m.gasCylinder?gasFind(m.gasCylinder):null;
   /* غاز اتوزّع في الفترة المفتوحة: بيتلغي من زرار التراجع، مش بالحذف */
@@ -2281,8 +2289,8 @@ function payOff(id){const a=num($('pi'+id).value);if(!vCheck([['pi'+id,vPos,'ا�
  askMoney('تأكيد الدفعة','<b>'+esc(nm(id))+'</b><br>يدفع <b>'+f(a)+' جنيه</b><br>المتبقي عليه قبل: '+f(before)+' جنيه<br>بعد الدفعة: <b>'+(after>0?'عليه '+f(after):after<0?'ليه '+f(-after):'خالص')+'</b>',()=>{
   S.pays.push({id:uid(),o:id,a,d:todayStr(),at:Date.now(),r:(($('payrec')||{}).value||'').trim()||'الخزنة'});logIt('دفعة من '+nm(id)+' '+f(a));save();draw()});
  return;S.pays.push({id:uid(),o:id,a,d:todayStr(),at:Date.now(),r:(($('payrec')||{}).value||'').trim()||'الخزنة'});logIt('دفعة من '+nm(id)+' '+f(a));save();draw()}
-function editPay(id){const p=S.pays.find(x=>x.id==id),a=num($('pe'+id).value);if(p&&a){logIt('تعديل دفعة '+nmAny(p.o)+' من '+f(p.a)+' إلى '+f(a));p.a=a;save();draw()}}
-function delPay(id){const p=S.pays.find(x=>x.id==id);if(p)trashPush('pay','دفعة '+nmAny(p.o)+' '+f(p.a),p);S.pays=S.pays.filter(x=>x.id!=id);logIt('إلغاء دفعة '+(p?nmAny(p.o)+' '+f(p.a):''));save();draw()}
+function editPay(id){const p=S.pays.find(x=>x.id==id);if(p&&goneLock(p.o))return;const a=num($('pe'+id).value);if(p&&a){logIt('تعديل دفعة '+nmAny(p.o)+' من '+f(p.a)+' إلى '+f(a));p.a=a;save();draw()}}
+function delPay(id){const p=S.pays.find(x=>x.id==id);if(p&&goneLock(p.o))return;if(p)trashPush('pay','دفعة '+nmAny(p.o)+' '+f(p.a),p);S.pays=S.pays.filter(x=>x.id!=id);logIt('إلغاء دفعة '+(p?nmAny(p.o)+' '+f(p.a):''));save();draw()}
 /* ---------- الجدول ---------- */
 function mi(x){const hasT=x.total!==undefined,ph=hasT?(x.sub?0:x.total/Math.max(1,portions(x))):(x.ph||0);return {n:x.name||x.n||'وجبة',d:x.date||x.d,t:x.t||'l',ph,m:x,names:(x.en||(x.eaters||[]).map(nm)).filter(Boolean)}}
 function sundSub(r){const p=[r.src=='i'?'صرف':'مشتريات'];if(r.open>0.004)p.push('مرحّل '+f(r.open));if(r.bq>0.004)p.push('اتضاف '+f(r.bq)+(r.bv?' ('+f(r.bv)+' جنيه)':''));p.push('اتستهلك '+f(r.used));if(r.remV>0.004)p.push('باقي '+f(r.remV)+' جنيه');return p.join(' · ')}
@@ -5422,7 +5430,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=269"></script>
-<script src="./updater.js?v=269"></script>
+<script src="./app-sync.js?v=270"></script>
+<script src="./updater.js?v=270"></script>
 </body>
  </html>
