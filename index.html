@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='250';
+window.PAGE_V='251';
 (function(){
- var CUR='sofra-v250';
+ var CUR='sofra-v251';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -5254,6 +5254,8 @@ const PUSH_KEYTAG='mess_pushkey';
 const pushKeyChanged=()=>{try{return localStorage.getItem(PUSH_KEYTAG)!==VAPID_PUB}catch(e){return false}};
 const pushKeySaved=()=>{try{localStorage.setItem(PUSH_KEYTAG,VAPID_PUB)}catch(e){}};
 /* الاشتراكات الميتة (اتعملت بمفتاح قديم) بتتسجل هنا، وبتتشال من قايمة الجهاز كل مرة */
+const PUSH_DEV='mess_pushdev';
+const pushDevId=()=>{try{let d=localStorage.getItem(PUSH_DEV);if(!d){d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(PUSH_DEV,d)}return d}catch(e){return 'd0'}};
 const PUSH_DEAD='mess_pushdead';
 const pushDeadList=()=>{try{return JSON.parse(localStorage.getItem(PUSH_DEAD)||'[]')}catch(e){return []}};
 const pushDeadAdd=ep=>{try{const L=pushDeadList().filter(x=>x!==ep);L.push(ep);localStorage.setItem(PUSH_DEAD,JSON.stringify(L.slice(-6)))}catch(e){}};
@@ -5262,9 +5264,10 @@ const pushPrune=()=>{const L=pushDeadList();if(!L.length)return false;const befo
 const b64u2u8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
 function pushStore(sub){
  const j=JSON.parse(JSON.stringify(sub));
- const dead=pushDeadList();
- S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==j.endpoint&&dead.indexOf(x.endpoint)<0);
- S.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:Date.now(),ua:String(navigator.userAgent||'').slice(0,140)});
+ const dead=pushDeadList(),dev=pushDevId();
+ /* اشتراك واحد لكل جهاز: أي اشتراك قديم لنفس الجهاز بيتشال، والاشتراكات الميتة كمان */
+ S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==j.endpoint&&dead.indexOf(x.endpoint)<0&&x.dev!==dev);
+ S.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:Date.now(),dev:dev,ua:String(navigator.userAgent||'').slice(0,140)});
  while(S.pushSubs.length>3)S.pushSubs.shift();
 }
 async function pushEnable(){
@@ -5361,7 +5364,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=250"></script>
-<script src="./updater.js?v=250"></script>
+<script src="./app-sync.js?v=251"></script>
+<script src="./updater.js?v=251"></script>
 </body>
  </html>
