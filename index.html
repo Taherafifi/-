@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='256';
+window.PAGE_V='257';
 (function(){
- var CUR='sofra-v256';
+ var CUR='sofra-v257';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1409,7 +1409,7 @@ const wasteDist=()=>(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce
 const wasteLoss=()=>(S.waste||[]).filter(w=>w.mode=='l'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0);
 /* المطلوب من كل ضابط (أساسي الميس): مبلغه هو لو متسجل، وإلا الافتراضي من الإعدادات */
 const reqOf=o=>{const r=(o&&o.req!==undefined&&o.req!==null&&o.req!=='')?num(o.req):S.fee;return r>0?Math.round(r*100)/100:0};
-const dep=o=>o.dep!==undefined?num(o.dep):reqOf(o);
+const dep=o=>{if(o&&o.dep!==undefined&&o.dep!==null&&o.dep!=='')return num(o.dep);return 0};
 const depShortOf=o=>Math.max(0,Math.round((reqOf(o)-dep(o))*100)/100);
 const eatsNow=id=>S.meals.some(m=>(m.eaters||[]).includes(id));
 /* أساسي الميس لكل ضابط: مسجل بكام، والفلوس دخلت الخزنة ولا لسه وعد */
@@ -3191,7 +3191,7 @@ function vmon(){
 function vhome(){
  if(!S.officers.length)return `${tourCard()}<div class='card'><h2>أهلاً بيك</h2><p>ابدأ بإضافة الضباط من تبويب «الضباط»، وبعدها سجّل المشتريات والوجبات.</p><button class='b' onclick='go(0)'>إضافة الضباط</button></div>`;
  const today=todayStr(),A=acc(),ck=checks(),al=alerts(),tm=S.meals.filter(m=>m.date==today),away=S.officers.filter(o=>onLeave(o.id,today));
- const D=debts(),debt=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),owe=A.rows.reduce((a,r)=>a+Math.max(0,r.bal),0),K=stock(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),mT=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0);
+ const D=debts(),debt=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),K=stock(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),mT=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0);
  const dd=new Date(today+'T00:00:00'),dayName=dd.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
  if(TK.indexOf(window.MTAB)<0){const un=TK.find(t=>!tm.some(m=>(m.t||'l')==t));window.MTAB=un||'l'}
  const tab=window.MTAB;window.AT=tab;
@@ -4227,8 +4227,8 @@ function closeDay(cntRaw){
  const cnt=hasC?num(cntRaw):null;
  S.cl=S.cl||[];
  const who=logWho()||'مسؤول الميس';
- /* أي تسجيل عجز سابق لنفس اليوم يتشال الأول — العجز بيتسجل مرة واحدة */
- S.cl=S.cl.filter(x=>!(x.sg&&x.sg===d));
+ /* العجز المسجل لليوم بيتشال بس لما يكون فيه عدّ جديد — قفل اليوم من غير عدّ ما يمسحش عجز اتسجل */
+ if(cnt!==null)S.cl=S.cl.filter(x=>!(x.sg&&x.sg===d));
  let exp=null;try{exp=rd(recon().exp)}catch(e){}
  const dg=(cnt!==null&&exp!==null)?rd(cnt-exp):null;
  const SGS=(window.SGD&&window.SGD.d===d)?window.SGD.sgs:null;
@@ -5383,7 +5383,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=256"></script>
-<script src="./updater.js?v=256"></script>
+<script src="./app-sync.js?v=257"></script>
+<script src="./updater.js?v=257"></script>
 </body>
  </html>
