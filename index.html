@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='281';
+window.PAGE_V='282';
 (function(){
- var CUR='sofra-v281';
+ var CUR='sofra-v282';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1898,6 +1898,48 @@ async function offFinish(row){
  /* وجباته ونصيبه بيفضلوا زي ما هما — مش بنوزّعهم على الباقيين، عشان فلوسه تفضل باسمه */
  delete S.open[id];
 }
+/* رجّع الضابط للجدول: التسوية تتلغى ونصيبه يرجع له، والفلوس اللي اتحركت فعلًا تفضل مسجلة باسمه */
+function offRestoreFrom(trashId){
+ const x=(S.trash||[]).find(function(y){return y.id==trashId});
+ if(!x||x.k!='off')return toast('مفيش سجل للضابط ده في السلة.');
+ const d=x.d||{},o=d.o||{},id=o.id;
+ if(!id)return toast('سجل الضابط ناقص، ما ينفعش يترجع.');
+ const g=(S.offGone||[]).find(function(y){return y.id==id});
+ if(g&&(g.per||0)!==(S.per||0))return toast('تسوية '+g.name+' من فترة اتقفلت — ما تترجعش بعد قفل الشهر.');
+ if(S.officers.some(function(y){return y.id==id}))return toast('الضابط على الجدول بالفعل.');
+ /* ١) الضابط وحسابه ودفعاته ووجباته زي ما كانوا */
+ S.officers.push(o);
+ (d.pays||[]).forEach(function(p){if(!(S.pays||[]).some(function(z){return z.id==p.id}))S.pays.push(p)});
+ if(d.open)S.open[id]=d.open;
+ (d.meals||[]).forEach(function(mid){const m=S.meals.find(function(z){return z.id==mid});if(m&&!m.eaters.includes(id))m.eaters.push(id)});
+ /* ٢) التسوية وسطر خروج الضابط بيتشالوا — ونصيبه من النثريات والغاز بيرجع للقسمة زي الأول */
+ let kept='مفيش فلوس اتحركت';
+ if(g){
+  const srow=(S.settle||[]).find(function(y){return y.id==g.settle});
+  const net=srow?Math.round((+srow.net||0)*100)/100:Math.round((+g.a||0)*100)/100;
+  S.offGone=(S.offGone||[]).filter(function(y){return y!==g});
+  if(srow)S.settle=(S.settle||[]).filter(function(y){return y.id!=srow.id});
+  const mvId='settle:'+(srow?srow.id:'');
+  const pay=(S.pays||[]).find(function(y){return y.id==mvId});
+  const sp=(S.sp||[]).find(function(y){return y.id==mvId});
+  if(pay){pay.id=uid();pay.k='';pay.r='الخزنة';pay.why='دفعة فضلت على حسابه بعد ما التسوية اتلغت';kept='دفع '+f(pay.a)+' فضل على حسابه'}
+  else if(sp){
+   /* اللي خده كاش فضل في إيده: بيتسجل عهدة باسمه بدل سطر التسوية، فالخزنة تفضل ناقصة بنفس المبلغ */
+   S.sp=(S.sp||[]).filter(function(y){return y.id!=mvId});
+   S.cl=S.cl||[];
+   S.cl.push({id:uid(),k:'adv',who:g.name||o.name,a:Math.round((+sp.a||0)*100)/100,d:sp.d||todayStr(),at:Date.now(),note:'مرتجع أساسي من تسوية اتلغت',p:S.per});
+   kept='اللي خده كاش '+f(sp.a)+' اتسجل عهدة معاه';
+  } else if(Math.abs(net)>0.005){kept='مفيش حركة خزنة مسجلة للتسوية'}
+ }
+ S.trash=(S.trash||[]).filter(function(y){return y.id!=trashId});
+ logIt('تسوية '+(g?g.name:(o.name||''))+' اتلغت ورجع للضباط: حسابه رجع '+f(offBal(id))+'، و'+kept);
+ save();draw();toast('رجّع للضباط');
+}
+function offRestore(id){
+ const t=(S.trash||[]).find(function(y){return y.k=='off'&&y.d&&y.d.o&&y.d.o.id==id});
+ if(!t)return toast('سجل الضابط في السلة مش موجود، فما ينفعش يترجع.');
+ offRestoreFrom(t.id);
+}
 function delOff(id){
  if(S.meals.some(m=>m.gasCylinder&&m.eaters.includes(id)))return toast('الضابط مرتبط بوجبات استخدمت غاز في الفترة الحالية. راجع الوجبات قبل حذفه.');
  const o=S.officers.find(x=>x.id==id);if(!o)return;
@@ -1906,7 +1948,8 @@ function delOff(id){
 function offGoneCard(){
  const g=(S.offGone||[]);if(!g.length)return '';
  return '<div class="card"><h2>ضباط مشيوا</h2><p class="mu">كل واحد مشي وله أو عليه فلوس، متسجل هنا باسمه: يا اتسدد قبل ما يمشي، يا اتحوّل على الميس مديونية باسمه. مش بيختفي معاه.</p>'
-  +g.map(function(x){return '<div class="li"><span>'+esc(x.name)+'<br><span class="mu">'+esc(fmtD(x.d))+' · '+'أساسي الميس '+f(x.prorated||0)+' من '+f(x.feeFull||0)+' ('+(x.served||0)+'/'+(x.period||0)+' يوم) · دفع '+f(x.paidFee||0)+' · حسابه '+f(Math.abs(x.bal||0))+' → '+(x.a>0?'دفع '+f(x.a):'اللي أخده وقت التصفية '+f(Math.abs(x.a)))+' · سجّلها '+esc(x.by||'المسؤول')+'</span></span><b class="'+(x.a>0?'pay':'ref')+'">'+f(Math.abs(x.a))+'</b></div>'}).join('')
+  +g.map(function(x){var can=(x.per||0)===(S.per||0)&&!!(S.trash||[]).find(function(y){return y.k=='off'&&y.d&&y.d.o&&y.d.o.id==x.id});
+   return '<div class="li"><span>'+esc(x.name)+'<br><span class="mu">'+esc(fmtD(x.d))+' · '+'أساسي الميس '+f(x.prorated||0)+' من '+f(x.feeFull||0)+' ('+(x.served||0)+'/'+(x.period||0)+' يوم) · دفع '+f(x.paidFee||0)+' · حسابه '+f(Math.abs(x.bal||0))+' → '+(x.a>0?'دفع '+f(x.a):'اللي أخده وقت التصفية '+f(Math.abs(x.a)))+' · سجّلها '+esc(x.by||'المسؤول')+'</span></span><b class="'+(x.a>0?'pay':'ref')+'">'+f(Math.abs(x.a))+'</b>'+(can?'<button class="g" style="min-height:32px;padding:0 10px;white-space:nowrap" onclick="offRestore(\''+x.id+'\')">رجّعه للضباط</button>':'')+'</div>'}).join('')
   +'</div>';
 }
 function gapOpenCard(){
@@ -4912,7 +4955,7 @@ function trashRestore(id){
  const x=(S.trash||[]).find(y=>y.id==id);if(!x)return;const d=x.d;
  if(x.k==='meal'&&d.gasCylinder&&(!gasActive()||gasActive().id!==d.gasCylinder))return toast('الأنبوبة المرتبطة بالوجبة مش شغالة دلوقتي. راجع التكلفة قبل الاسترجاع.');
  if(['buy','sp','iss','waste','cl'].includes(x.k)&&isLk(d)){toast(LKMSG);return}
- if(x.k=='off'){if(!S.officers.some(o=>o.id==d.o.id))S.officers.push(d.o);d.pays.forEach(p=>{if(!S.pays.some(z=>z.id==p.id))S.pays.push(p)});if(d.open)S.open[d.o.id]=d.open;d.meals.forEach(mid=>{const m=S.meals.find(z=>z.id==mid);if(m&&!m.eaters.includes(d.o.id))m.eaters.push(d.o.id)})}
+ if(x.k=='off'){offRestoreFrom(id);return}
  else{const c=TCOL[x.k];if(!S[c].some(z=>z.id==d.id))S[c].push(d)}
  S.trash=S.trash.filter(y=>y.id!=id);logIt('استرجاع من السلة: '+x.l);save();draw();
 }
@@ -5604,7 +5647,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=281"></script>
-<script src="./updater.js?v=281"></script>
+<script src="./app-sync.js?v=282"></script>
+<script src="./updater.js?v=282"></script>
 </body>
  </html>
