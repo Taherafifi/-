@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='242';
+window.PAGE_V='243';
 (function(){
- var CUR='sofra-v242';
+ var CUR='sofra-v243';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1233,6 +1233,14 @@ function gasPromptCommit(empty){
  const note='هيتوزع '+f(p.cost/100)+' جنيه على '+p.meals.length+' وجبة. المتبقي '+f(p.remaining/100)+' جنيه على نفس الأنبوبة.'+(p.extra?' الفرق في القروش هيتوزع على أول '+p.extra+' وجبة.':'')+(p.cost?' الغاز على الضباط اللي أكلوا بس، وكاش الضيوف زي ما هو. راجع الكشوف اللي اتبعتت.':'');
  if(!confirm(note+'\nتأكيد؟'))return;
  gasCommit(c,p);draw();
+}
+/* حالة الغاز اللي القفل مستنيها: نفس الشرط اللي gasCloseAllowed بيرفض بيه، بس ظاهر قبل الزرار */
+function gasPending(){try{const c=gasActive();return {c:c,n:c?gasUses(c).length:0,w:gasWaiting().length}}catch(e){return {c:null,n:0,w:0}}}
+function gasCloseStep(){
+ if(!gasCanWrite()||!(S.gasCylinders||[]).length)return null;
+ const g=gasPending(),bad=g.n>0;
+ return {t:'غاز الأنبوبة'+(bad?': '+g.n+' وجبة لسه ما اتوزّعتش':''),ok:!bad,
+  b:`${bad?`<p class='pay'>في ${g.n} وجبة متعلّم عليها «استخدمت غاز» ولسه ما اتوزّعتش. القفل مش هيعدّي غير لما تتوزّع — الغاز على اللي أكلوا بس، والباقي في الأنبوبة بيفضل زي ما هو.</p>`:`<p class='ref'>✓ مفيش وجبة مستنية توزيع غاز.</p>`}${g.w?`<p class='mu'>فيه ${g.w} أنبوبة مستنية دورها، ومفيش مبلغ بيتحسب منها على أي وجبة.</p>`:''}${bad?`<button class='b' onclick='go(9)'>وزّع الغاز من النثريات</button>`:''}${gasCard()}`};
 }
 function gasCloseAllowed(){
  const c=gasActive();
@@ -3643,7 +3651,9 @@ function vclose2() {
   const r = recon();
   const noOpen=!num(S.cash0)&&!num(S.ob)&&!(S.ost||[]).length&&!(S.ogas||[]).length&&!(S.odebt||[]).length&&!(S.odue||[]).length&&!(S.cl||[]).filter(x=>x.k=='oadv').length&&!(S.short||[]).filter(x=>x.op).length;
   const openCard=noOpen?`<div class='card'><h2>لسه مفيش بداية مسجلة</h2><p class='mu'>الأرقام اللي فوق بتبدأ من صفر: مفيش كاش بداية ولا بضاعة ولا عهد ولا ديون قديمة. لو الميس شغال من قبل البرنامج، اكتب اللي موجود فعلًا مرة واحدة، والباقي كله يتحسب منه.</p><button class='b' onclick='go(28)'>افتح البداية من هنا</button></div>`:'';
-  return openCard+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. ليّا ناقص عليّا لازم يساوي فلوس الميس، ولو مش متساوي بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}${wasteSection()}`;
+  const gs=gasCloseStep();
+  const gasCardClose=gs?`<div class='card'${gs.ok?'':" style='border-color:var(--bad)'"}><h2><span class='${gs.ok?'ref':'pay'}'>${gs.ok?'✓':'○'}</span> ${esc(gs.t)}</h2>${gs.b}</div>`:'';
+  return openCard+gasCardClose+`<div class='card'><h2>التقفيل</h2><p class='mu'>كل جنيه دخل الميس: يا لسه موجود، يا على حد، يا اتصرف وضاع. ليّا ناقص عليّا لازم يساوي فلوس الميس، ولو مش متساوي بنكتب الفرق مش بنفسّره.</p>${rcHtml(r, true, true)}</div>${countDiffCard()}${gapOpenCard()}${wasteSection()}`;
 }
 /* ================= شاشة الحركة الجديدة: كل حركة بتكتب طرفيها ================= */
 const BKT = [
@@ -4716,7 +4726,7 @@ function vwiz(){
  const bkOk=!!S.bkAt&&Date.now()-S.bkAt<6*36e5,cashOk=S.count!==''&&S.count!==undefined&&S.count!==null,sentAll=S.officers.length>0&&S.officers.every(o=>(S.sent||{})[o.id]);
  const st=[
   {t:'جرد المخزون والنثريات المتبقية',ok:!!W.s1,b:`${neg.length?`<p class='pay'>أرصدة سالبة: ${neg.map(esc).join('، ')}</p>`:''}${unent.length?`<p class='mu'>نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها): ${unent.map(k=>esc(I[k].item)).join('، ')}</p>`:''}<p class='mu'>راجع الأرصدة بالعدّ الفعلي واعمل «جرد» للي مختلف، واكتب المتبقي من النثريات.</p><button class='g' onclick='go(3)'>المخزون</button> <button class='g' onclick='go(9)'>النثريات</button><br><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.s1?'checked':''} onchange='wizSet("s1",this.checked)'>خلّصت الجرد</label>`},
-  ...(gasActive()?[{t:'غاز الأنبوبة',ok:!gasUses(gasActive()).length,b:gasCard()}]:[]),
+  ...(gasCloseStep()?[gasCloseStep()]:[]),
   {t:'عجز الاستلام والتسليم',ok:true,b:shortCard()+shWiz()},
   {t:'عدّ الخزنة',ok:cashOk,b:rcHtml(rc,true)+gapHtml()},
   {t:'مراجعة البيانات',ok:!bad.length&&audit().ok,b:auditBrief()+(bad.length?bad.slice(0,10).map(x=>`<div class='li'><span class='pay'>⚠ ${x.t}</span></div>`).join('')+`<button class='g' onclick='go(11)'>الرئيسية (التفاصيل)</button>`:`<p class='ref'>✓ مفيش مشاكل مهمة${ck.length?' ('+ck.length+' ملاحظة عادية)':''}.</p>`)},
@@ -5268,7 +5278,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=242"></script>
-<script src="./updater.js?v=242"></script>
+<script src="./app-sync.js?v=243"></script>
+<script src="./updater.js?v=243"></script>
 </body>
  </html>
