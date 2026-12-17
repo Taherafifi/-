@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='262';
+window.PAGE_V='263';
 (function(){
- var CUR='sofra-v262';
+ var CUR='sofra-v263';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4614,7 +4614,9 @@ function invApply(){
  let rec='';const tot=Math.round(sh.reduce((a,x)=>a+x.v,0)*100)/100;
  if(sh.length&&tot>0.005){const who=prompt('الجرد لقى عجز بقيمة '+f(tot)+' جنيه في '+sh.length+' صنف.\nتسجّله على مين؟ (اكتب الاسم، أو سيبه فاضي لو مش هتحمّله لحد)',S.inchg||'');
   if(who&&who.trim()){S.short=S.short||[];S.short.push({id:uid(),d:todayStr(),per:S.per,from:who.trim(),to:'',kind:'inv',items:sh,total:tot,pays:[]});logIt('عجز جرد على '+who.trim()+': '+f(tot)+' جنيه');rec='، عجز '+f(tot)+' اتسجّل على '+who.trim()}
-  else logIt('عجز جرد '+f(tot)+' جنيه (من غير تحميل على حد)')}
+  else{/* محدش اتحمّل العجز: بيتحمل على الميس كهالك، وإلا الفرق يفضل مفتوح في التقفيل من غير تفسير */
+   S.waste=S.waste||[];S.waste.push({id:uid(),mode:'l',v:tot,p:S.per,d:todayStr(),item:'عجز جرد',note:'عجز جرد اتطبق من غير تحميل على حد',at:Date.now()});
+   logIt('عجز جرد '+f(tot)+' جنيه (من غير تحميل على حد) — اتحمل على الميس كهالك')}}
  save();window.FLASHI='تم تطبيق الجرد: '+n+' صنف، فرق القيمة '+f(val)+' جنيه'+rec;draw();
 }
 function vinv0(){
@@ -5406,7 +5408,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=262"></script>
-<script src="./updater.js?v=262"></script>
+<script src="./app-sync.js?v=263"></script>
+<script src="./updater.js?v=263"></script>
 </body>
  </html>
