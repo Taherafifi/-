@@ -271,9 +271,16 @@ gate.innerHTML=`<div class="g2wrap m-${GM}">
 async function gateGo(){const bt=document.getElementById('g_go');bt.disabled=true;let cd='';try{if(GM!='in'){
 if(GSTEP==1){cd=normCode(gv('g_code'));if(cd.length!=12)throw new Error('الكود لازم يكون ١٢ حرف ورقم، والمكتوب '+cd.length+'. اتأكد منه (تقدر تلصقه بدل ما تكتبه)')
 let ck;try{ck=await raw('/rest/v1/rpc/code_kind',{method:'POST',body:JSON.stringify({p_code:cd})})}catch(e){ck=undefined}
-if(ck===null)throw new Error('الكود غلط');
-if(ck&&GM=='new'&&ck!='battalion')throw new Error('الكود ده كود دعوة، استخدم «انضمام بدعوة»');
-if(ck&&GM=='join'&&ck=='battalion')throw new Error('الكود ده كود كتيبة جديدة، استخدم «كتيبة جديدة»');
+/* الردود اللي مش من التلاتة الحية ليها جملتها، ومفيش واحدة منهم بتقدّم الشاشة: كود اتستخدم
+   قبل كده مش كود غلط، والراجل اللي بيعيد كود خلص بيتقال له يطلب واحد جديد مش يتأكد منه */
+if(ck===undefined)throw new Error('مش عارفين نتأكد من الكود دلوقتي — النت قطع أو السيرفر ما ردّش. جرّب تاني.');
+if(ck===null||ck===''||ck==='unknown')throw new Error('الكود ده مش موجود. اتأكد منه، أو اطلب كود جديد من المسؤول.');
+if(ck==='used')throw new Error('الكود ده اتستخدم قبل كده — كل كود بيفتح حساب واحد بس. اطلب كود جديد من المسؤول.');
+if(ck==='expired')throw new Error('الكود ده انتهت صلاحيته. اطلب كود جديد من المسؤول.');
+if(ck==='empty')throw new Error('اكتب الكود الأول.');
+if(ck!='battalion'&&ck!='deputy'&&ck!='officer')throw new Error('السيرفر رد برد مش مفهوم للتطبيق. جرّب تاني، ولو فضل كده كلّم المسؤول.');
+if(GM=='new'&&ck!='battalion')throw new Error('الكود ده كود دعوة، استخدم «انضمام بدعوة»');
+if(GM=='join'&&ck=='battalion')throw new Error('الكود ده كود كتيبة جديدة، استخدم «كتيبة جديدة»');
 GCODE=cd;GSTEP=2;gateDraw();return}
 cd=GCODE}
 if(!AU.get()){const em=gv('g_em').trim(),pw=gv('g_pw');if(!em||!pw)throw new Error('اكتب الإيميل وكلمة السر');
