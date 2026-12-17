@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='253';
+window.PAGE_V='254';
 (function(){
- var CUR='sofra-v253';
+ var CUR='sofra-v254';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1086,7 +1086,7 @@ function draw0(){
 /* ---------- حسابات مشتركة ---------- */
 function miscT(){return S.misc+miscUsed()}
 function prices(){const m={},bu={};(S.ost||[]).forEach(o=>{m[o.n]={u:o.uv,c:o.uv,unit:o.u}});S.buys.forEach(b=>{if(b.k=='m'||b.k==='gas')return;bu[b.item]=bu[b.item]||b.unit;const q=convQ(b.qty,b.unit,bu[b.item]);m[b.item]={u:b.total/q,c:b.cnt?b.total/b.cnt:0,unit:bu[b.item]}});const KK=stock();Object.keys(m).forEach(k=>{const s=KK[k];if(s&&s.lots&&s.lots.length){m[k].u=s.lots[0].c;if(s.ratio)m[k].c=s.lots[0].c/s.ratio}});return m}
-function debts(){const m={};(S.odebt||[]).forEach(x=>{if(x.who)m[x.who]=(m[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)m[b.who]=(m[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>m[s.who]=(m[s.who]||0)-s.a);return m}
+function debts(){const m={};(S.odebt||[]).forEach(x=>{if(x.who)m[x.who]=(m[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)m[b.who]=(m[b.who]||0)+b.total-b.paid});S.sp.filter(s=>s.k!='settle').forEach(s=>m[s.who]=(m[s.who]||0)-s.a);return m}
 const portions=m=>(m.eaters||[]).length+((m.g&&m.g.n)||0);
 /* نصيب الفرد: كل حد بالقرش الصح، والباقي على آخر ضابط، عشان الأنصبة تجمع تكلفة الوجبة بالظبط.
    لو 320 على 3: 106.66 و106.66 و106.68 — مش 106.67×3 = 320.01. */
@@ -1791,8 +1791,10 @@ async function offRemove(id){
   try{loadInv2()}catch(e){}
  }
  const o=st.o,who=o.name,d=todayStr(),net=st.net;
- /* حركة الخزنة بس: اللي دفعه كاش أو اللي اتدفعله، والاسم بيتسجل مع الحركة عشان يفضل باين بعد ما يتمشي */
- if(Math.abs(st.net)>0.005){S.pays=S.pays||[];S.pays.push({id:uid(),o:id,a:st.net,d:d,at:Date.now(),w:who,note:'تسوية خروج '+who})}
+ /* حركة الخزنة بالصافي: خارج لما ياخد فلوس، داخل لما يدفع — والسبب مكتوب على السطر نفسه
+    (نفس شكل التطبيق: sp لما يخرج، pays لما يدخل) */
+ if(net<-0.005){S.sp=S.sp||[];S.sp.push({id:uid(),who:who,a:Math.round(-net*100)/100,d:d,p:S.per,at:Date.now(),k:'settle',why:'تصفية '+who+' — خرج من الميس'})}
+ else if(net>0.005){S.pays=S.pays||[];S.pays.push({id:uid(),o:id,n:who,a:Math.round(net*100)/100,d:d,at:Date.now(),r:'الخزنة',why:'تصفية '+who+' — سدّد حسابه وساب الميس'})}
  S.offGone=S.offGone||[];
  S.offGone.push({id:id,name:who,a:net,how:'settled',d:d,at:Date.now(),by:S.inchg||'المسؤول',per:S.per,
   feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:st.paidFee});
@@ -1897,7 +1899,7 @@ function reopenUndo(){
 }
 /* ---------- المشتريات ---------- */
 
-function supList(){const off=new Set(S.officers.map(o=>o.name));return [...new Set(Object.keys(S.sup||{}).concat(S.buys.map(b=>b.who),S.sp.map(s=>s.who)).filter(w=>w&&!off.has(w)))]}
+function supList(){const off=new Set(S.officers.map(o=>o.name));return [...new Set(Object.keys(S.sup||{}).concat(S.buys.map(b=>b.who),S.sp.filter(s=>s.k!='settle').map(s=>s.who)).filter(w=>w&&!off.has(w)))]}
 function bmChg(){const m=$('bm');if(!m)return;const v=m.value,cr=v!='c';$('bpw').style.display=v=='p'?'':'none';$('bcw').style.display=v=='d'?'none':'';$('bww').style.display=cr?'none':'';$('bsw').style.display=cr?'':'none';
 if(cr){const s=$('bsup'),w=$('bw').value.trim();if(w&&[...s.options].some(o=>o.value==w))s.value=w;else if(w){s.value='__new';$('bww').style.display=''}}}
 function supPick(){const v=$('bsup').value;if(v=='__new'){$('bww').style.display='';$('bw').value='';$('bw').focus()}else{$('bw').value=v;$('bww').style.display='none'}}
@@ -1990,7 +1992,7 @@ function vSup(){
  ${ks.length?ks.map((k,i)=>{const ub=S.buys.filter(b=>b.who==k&&b.total>b.paid),nw=ub.length,nl=nw==2?'فاتورتين':(nw>=3&&nw<=10?nw+' فواتير':nw+' فاتورة');return `<div class="lr tall wrow"><span class="rl"><b>${esc(k)}</b><small>له ${f(D[k])} جنيه${nw>1?' · '+nl:''}</small></span><span class="wacts"><input id="sp${i}" type="number" placeholder="المبلغ"><button class="g" onclick="paySup(${i})">سداد</button></span></div>`}).join(''):'<div class="lr"><span class="rl mu">مفيش مستحقات.</span></div>'}
  </div></section>
  ${supCard()}
- <section class="sec"><h2 class="gh">سداد الموردين (${S.sp.length})</h2><div class="grp" style="padding:12px 16px">${S.sp.length?S.sp.slice().reverse().slice(0,20).map(s=>`<div class="lr wrow"><span class="rl">${esc(s.who)} <span class="mu">${esc(s.d)}</span></span><span class="wacts"><input id="se${s.id}" type="number" value="${s.a}" style="width:90px;min-height:38px"><button class="g" onclick="editSp('${s.id}')">حفظ</button><button class="g" onclick="delSp('${s.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش.</span></div>'}</div></section>`;
+ <section class="sec"><h2 class="gh">سداد الموردين (${S.sp.filter(s=>s.k!='settle').length})</h2><div class="grp" style="padding:12px 16px">${S.sp.filter(s=>s.k!='settle').length?S.sp.filter(s=>s.k!='settle').slice().reverse().slice(0,20).map(s=>`<div class="lr wrow"><span class="rl">${esc(s.who)} <span class="mu">${esc(s.d)}</span></span><span class="wacts"><input id="se${s.id}" type="number" value="${s.a}" style="width:90px;min-height:38px"><button class="g" onclick="editSp('${s.id}')">حفظ</button><button class="g" onclick="delSp('${s.id}')">حذف</button></span></div>`).join(''):'<div class="lr"><span class="rl mu">مفيش.</span></div>'}</div></section>`;
 }
 /* ---------- تسجيل وجبة ---------- */
 function v1(){
@@ -2197,7 +2199,7 @@ function v2(){
  const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.<br>مصروف الشهر: أكل ${f(S.meals.reduce((a,m)=>a+m.total,0))} + غاز ${f(S.meals.reduce((a,m)=>a+gasCost(m),0))} + نثريات ${f(miscT())} = ${f(exp)} جنيه.${(Math.round(exp*100)/100-Math.round(T.tot*100)/100)>0.005?` مجموع أرصدة الضباط ${f(T.tot)} أقل منه بـ ${f(Math.round(exp*100)/100-Math.round(T.tot*100)/100)}، لأن فلوس الضيوف بتتخصم من الوجبة ومش على الضباط.`:''}</p></div>`;
  const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
  <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
- const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(p.w||nm(p.o)||'ضابط مش في القايمة')}${p.a<0?' — اتدفعله':''}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
+ const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(p.n||p.w||nm(p.o)||'ضابط مش في القايمة')}${p.a<0?' — اتدفعله':''}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
  return `${sum}${accV=='table'?table:cards}${bulkCard()}${pays}`;
 }
 function askMoney(title,body,onOk){
@@ -3314,12 +3316,12 @@ const PHMAX=3;function phRoom(b){return Math.max(0,PHMAX-((b&&b.ph&&b.ph.length)
 /* مساعد البحث عن العجز */
 function gapEvents(){
  const ev=[],P=S.per;
- S.pays.forEach(p=>ev.push({a:Math.abs(p.a),d:p.a<0?'out':'in',t:(p.a<0?'تسوية خروج ':'دفعة من ')+(p.w||nmAny(p.o)||'ضابط مش في القايمة')+' بتاريخ '+p.d,k:'p|'+p.o+'|'+p.a+'|'+p.d}));
+ S.pays.forEach(p=>ev.push({a:Math.abs(p.a),d:p.a<0?'out':'in',t:(p.why||((p.a<0?'تسوية خروج ':'دفعة من ')+(p.n||p.w||nmAny(p.o)||'ضابط مش في القايمة')+' بتاريخ '+p.d)),k:'p|'+p.o+'|'+p.a+'|'+p.d}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>ev.push({a:m.g.n*phOf(m),d:'in',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' وجبة '+m.name,k:''}));
  (S.cl||[]).filter(x=>(x.p||0)==P).forEach(x=>ev.push({a:x.a,d:x.k=='adv'?'out':'in',t:(x.k=='adv'?'عهدة لـ ':'رجوع عهدة من ')+x.who,k:'c|'+x.k+'|'+x.who+'|'+x.a+'|'+x.d}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>ev.push({a:b.paid,d:'out',t:'مشتريات '+b.item+' (مدفوع) بتاريخ '+(b.d||''),k:'b|'+b.item+'|'+b.paid+'|'+b.d}));
  shAll().filter(c=>c.p==P).forEach(c=>ev.push({a:c.a,d:'in',t:'تحصيل عجز استلام من '+c.who+' بتاريخ '+(c.d||''),k:'sh|'+c.who+'|'+c.a+'|'+c.d}));
- S.sp.filter(s=>(s.p||0)==P).forEach(s=>ev.push({a:s.a,d:'out',t:'سداد لـ '+s.who+' بتاريخ '+(s.d||''),k:'s|'+s.who+'|'+s.a+'|'+s.d}));
+ S.sp.filter(s=>(s.p||0)==P).forEach(s=>ev.push({a:s.a,d:'out',t:(s.why||('سداد لـ '+s.who))+' بتاريخ '+(s.d||''),k:'s|'+s.who+'|'+s.a+'|'+s.d}));
  return ev.filter(e=>e.a>0.005);
 }
 function gapCauses(){
@@ -4471,7 +4473,7 @@ function audit(){
  add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc-r.gas),AA.TI,'الطرف الشمال نصيب النثريات بس — حصة الغاز بتتحسب لوحدها في نصيب الضابط، واليمين إجمالي النثريات');
  [['b',stock()],['i',stockI()]].forEach(([src,K])=>{const I=auditStock(src),bad=Object.keys(I).filter(k=>!K[k]||Math.abs(K[k].q-I[k].q)>0.001),x=add('أرصدة '+(src=='b'?'المخزون':'الصرف')+' (المجموع)',sum(Object.keys(K),k=>K[k].q),sum(Object.keys(I),k=>I[k].q),'',src=='b'?'go(3)':'go(2)');if(bad.length){x.ok=false;x.det='اختلاف في: '+bad.join('، ')}});
  add('فحص داخلي: رصيد دفتر الخزنة = دالة الخزنة',ledgerRows().slice(-1)[0].bal,cash());
- const D={};(S.odebt||[]).forEach(x=>{if(x.who)D[x.who]=(D[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
+ const D={};(S.odebt||[]).forEach(x=>{if(x.who)D[x.who]=(D[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.filter(s=>s.k!='settle').forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
  const payI=sum(Object.keys(D),k=>Math.max(0,D[k])),debtsA=debts(),payA=sum(Object.keys(debtsA),k=>Math.max(0,debtsA[k]));
  add('مستحقات الموردين',payA,payI,'','go(24)');
  const cust=sum((S.cl||[]).filter(x=>x.k=='adv'||x.k=='ret'),x=>x.k=='adv'?x.a:-x.a)+sum((S.cl||[]).filter(x=>x.k=='oadv'),x=>x.a)-sum((S.cl||[]).filter(x=>x.k=='wo'),x=>x.a)-sum(S.buys.filter(b=>b.cu),b=>b.paid);
@@ -4505,12 +4507,12 @@ function ledgerRows(){
  const P=S.per,rows=[];
  const dts=S.meals.map(m=>m.date).filter(Boolean).sort(),perFrom=S.perStart||dts[0]||todayStr();
  rows.push({d:perFrom,t:'رصيد افتتاحي (مرحّل)',i:S.cash0,o:0,k:-1});
- S.pays.forEach(p=>{const w=p.w||nmAny(p.o)||'ضابط مش في القايمة';rows.push(p.a<0?{d:p.d||'',t:'تسوية خروج '+w+' — اتدفعله',i:0,o:-p.a,k:2,at:p.at||null}:{d:p.d||'',t:'دفعة من '+w+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''),i:p.a,o:0,k:1,at:p.at||null})});
+ S.pays.forEach(p=>{const w=p.n||p.w||nmAny(p.o)||'ضابط مش في القايمة';rows.push(p.a<0?{d:p.d||'',t:(p.why||('تسوية خروج '+w+' — اتدفعله')),i:0,o:-p.a,k:2,at:p.at||null}:{d:p.d||'',t:(p.why||('دفعة من '+w+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''))),i:p.a,o:0,k:1,at:p.at||null})});
  (S.deps||[]).filter(r=>r.cash&&!r.folded&&num(r.a)>0).forEach(r=>rows.push({d:r.d||perFrom,t:(r.kind=='top'?'تكملة أساسي الميس: ':'أساسي الميس دخل الخزنة: ')+(r.w||nmAny(r.o)||'ضابط مش في القايمة'),i:num(r.a),o:0,k:1,at:r.at||null}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' — '+m.name,i:m.g.n*phOf(m),o:0,k:1,at:m.at||null}));
  (S.cl||[]).filter(x=>(x.p||0)==P&&(x.k=='adv'||x.k=='ret')).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2,sg:x.sg||'',at:x.at||null}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1,sg:x.sg||'',at:x.at||null}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2,at:b.at||null}));
- S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:'سداد لـ '+s.who,i:0,o:s.a,k:2,at:s.at||null}));
+ S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:(s.why||('سداد لـ '+s.who)),i:0,o:s.a,k:2,at:s.at||null}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1,at:c.at||null}));
  if(S.misc)rows.push({d:S.miscD||perFrom||todayStr(),t:'نثريات يدوية',i:0,o:S.misc,k:3});
  const first=rows.shift();rows.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||a.k-b.k);rows.unshift(first);
@@ -4711,8 +4713,8 @@ function fillWeek(fromToday){
  logIt('ملء الجدول من المنيو الأسبوعي ('+n+' خانة)');save();window.FLASHW2='تم ملء '+n+' خانة ✓';draw();
 }
 const aS='text-decoration:none;display:inline-block;padding:4px 10px;border:1px solid var(--ln);border-radius:6px;color:var(--tx)';
-function supList(){return [...new Set(S.buys.map(b=>b.who).filter(Boolean).concat(S.sp.map(s=>s.who),Object.keys(S.sup||{})))].sort()}
-function supData(k){const bs=S.buys.filter(b=>b.who==k),ps=S.sp.filter(s=>s.who==k),ods=(S.odebt||[]).filter(x=>x.who==k),tot=bs.reduce((a,b)=>a+b.total,0),pb=bs.reduce((a,b)=>a+b.paid,0),later=ps.reduce((a,s)=>a+s.a,0),open=ods.reduce((a,x)=>a+x.a,0);return {k,bs,ps,ods,tot,pb,later,open,rem:Math.round((open+tot-pb-later)*100)/100,ph:(S.sup[k]||{}).ph||''}}
+function supList(){return [...new Set(S.buys.map(b=>b.who).filter(Boolean).concat(S.sp.filter(s=>s.k!='settle').map(s=>s.who),Object.keys(S.sup||{})))].sort()}
+function supData(k){const bs=S.buys.filter(b=>b.who==k),ps=S.sp.filter(s=>s.who==k&&s.k!='settle'),ods=(S.odebt||[]).filter(x=>x.who==k),tot=bs.reduce((a,b)=>a+b.total,0),pb=bs.reduce((a,b)=>a+b.paid,0),later=ps.reduce((a,s)=>a+s.a,0),open=ods.reduce((a,x)=>a+x.a,0);return {k,bs,ps,ods,tot,pb,later,open,rem:Math.round((open+tot-pb-later)*100)/100,ph:(S.sup[k]||{}).ph||''}}
 function supText(k){const d=supData(k);return 'كشف حساب '+k+' مع الميس\nتاريخ: '+stamp()+'\nأصدره: '+(S.inchg||'-')+'\nرصيد سابق (قبل البرنامج): '+f(d.open)+'\nإجمالي المشتريات: '+f(d.tot)+'\nمدفوع وقت الشراء: '+f(d.pb)+'\nسداد لاحق: '+f(d.later)+'\nالمتبقي: '+(d.rem<-0.005?'دفعت زيادة '+f(-d.rem):f(d.rem))}
 function supRepHtml(k){
  const d=supData(k);
@@ -5099,7 +5101,7 @@ function searchIndex(){
    push('stock',i,k,[f(s.q)+' '+(s.unit||''),s.ppu?'قيمته '+f(Math.max(0,s.q)*s.ppu)+' جنيه':''].filter(Boolean).join(' · '),k,'')})}catch(e){}
  try{const KI=stockI();Object.keys(KI).forEach((k,i)=>{const s=KI[k];
    push('stocki',i,k,f(s.q)+' '+(s.unit||''),k,'')})}catch(e){}
- try{(S.sp||[]).forEach(s=>push('sp',s.id,(s.who||'')+' · '+f(s.a),[sdt(s.d),'سداد لمورد'].filter(Boolean).join(' · '),(s.who||'')+' '+s.a+' '+s.d,s.d))}catch(e){}
+ try{(S.sp||[]).forEach(s=>push('sp',s.id,(s.who||'')+' · '+f(s.a),[sdt(s.d),(s.why||'سداد لمورد')].filter(Boolean).join(' · '),(s.who||'')+' '+s.a+' '+s.d,s.d))}catch(e){}
  try{(S.pays||[]).forEach(p=>push('pay',p.id,nm(p.o)+' · '+f(p.a),[sdt(p.d),'دفعة من ضابط'].filter(Boolean).join(' · '),nm(p.o)+' '+p.a+' '+p.d,p.d))}catch(e){}
  try{(S.eq||[]).forEach((x,i)=>push('eq',i,x.n,[f(x.q)+' قطعة',x.cond,x.note].filter(Boolean).join(' · '),[x.n,x.note,x.cond].join(' '),''))}catch(e){}
  try{(S.months||[]).forEach(m=>{const d=m.d||{};
@@ -5337,7 +5339,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=253"></script>
-<script src="./updater.js?v=253"></script>
+<script src="./app-sync.js?v=254"></script>
+<script src="./updater.js?v=254"></script>
 </body>
  </html>
