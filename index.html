@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='249';
+window.PAGE_V='250';
 (function(){
- var CUR='sofra-v249';
+ var CUR='sofra-v250';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -5253,10 +5253,17 @@ function pushKeyMatches(sub){
 const PUSH_KEYTAG='mess_pushkey';
 const pushKeyChanged=()=>{try{return localStorage.getItem(PUSH_KEYTAG)!==VAPID_PUB}catch(e){return false}};
 const pushKeySaved=()=>{try{localStorage.setItem(PUSH_KEYTAG,VAPID_PUB)}catch(e){}};
+/* الاشتراكات الميتة (اتعملت بمفتاح قديم) بتتسجل هنا، وبتتشال من قايمة الجهاز كل مرة */
+const PUSH_DEAD='mess_pushdead';
+const pushDeadList=()=>{try{return JSON.parse(localStorage.getItem(PUSH_DEAD)||'[]')}catch(e){return []}};
+const pushDeadAdd=ep=>{try{const L=pushDeadList().filter(x=>x!==ep);L.push(ep);localStorage.setItem(PUSH_DEAD,JSON.stringify(L.slice(-6)))}catch(e){}};
+const pushPrune=()=>{const L=pushDeadList();if(!L.length)return false;const before=(S.pushSubs||[]).length;
+ S.pushSubs=(S.pushSubs||[]).filter(x=>x&&L.indexOf(x.endpoint)<0);return (S.pushSubs||[]).length!==before};
 const b64u2u8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
 function pushStore(sub){
  const j=JSON.parse(JSON.stringify(sub));
- S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==j.endpoint);
+ const dead=pushDeadList();
+ S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==j.endpoint&&dead.indexOf(x.endpoint)<0);
  S.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:Date.now(),ua:String(navigator.userAgent||'').slice(0,140)});
  while(S.pushSubs.length>3)S.pushSubs.shift();
 }
@@ -5273,7 +5280,7 @@ async function pushEnable(){
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
   if(sub&&(pushKeyChanged()||!pushKeyMatches(sub))){
-   const dead=sub.endpoint;try{await sub.unsubscribe()}catch(e){}sub=null;
+   const dead=sub.endpoint;try{await sub.unsubscribe()}catch(e){}sub=null;pushDeadAdd(dead);
    S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==dead);
   }
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)});
@@ -5296,13 +5303,14 @@ async function pushResync(){
   if(sub&&(pushKeyChanged()||!pushKeyMatches(sub))){
    const dead=sub.endpoint;
    try{await sub.unsubscribe()}catch(e){}
-   sub=null;
+   sub=null;pushDeadAdd(dead);
    S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==dead);
   }
   if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)})}catch(e){return}}
   pushKeySaved();
   const ep=sub.endpoint;
-  if((S.pushSubs||[]).some(x=>x&&x.endpoint===ep))return;
+  const pruned=pushPrune();
+  if(!pruned&&(S.pushSubs||[]).some(x=>x&&x.endpoint===ep))return;
   pushStore(sub);save();draw();
  }catch(e){}
 }
@@ -5353,7 +5361,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=249"></script>
-<script src="./updater.js?v=249"></script>
+<script src="./app-sync.js?v=250"></script>
+<script src="./updater.js?v=250"></script>
 </body>
  </html>
