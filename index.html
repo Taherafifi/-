@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='276';
+window.PAGE_V='277';
 (function(){
- var CUR='sofra-v276';
+ var CUR='sofra-v277';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2354,10 +2354,12 @@ function mInv(){
  return rows;
 }
 function miscUsed(){return Object.values(mInv()).reduce((a,r)=>a+r.usedV,0)}
+/* مفتاح النثريات القديم (من غير الوحدة) — دالة على مستوى الملف عشان setRem يقدر يشيله */
+const legacyMiscKey=k=>{const p=String(k||'').split('|');return p.length>=3?p[0]+'|'+p[1]:k};
 function setRem(i,v){
  const k=(window.MK||[])[i],r=mInv()[k];if(!r)return;
  const prev=S.mrem[k]==null?null:num(S.mrem[k]),next=v===''?null:num(v);if(prev===next)return;
- delete S.mrem[legacyKey(k)];if(next===null)delete S.mrem[k];else S.mrem[k]=next;
+ delete S.mrem[legacyMiscKey(k)];if(next===null)delete S.mrem[k];else S.mrem[k]=next;
  logIt('باقي النثريات: '+r.item+' = '+f(r.av>0?Math.min(next||0,r.av):0)+(r.unit?' '+r.unit:'')+(next===null?' (اتمسحت الكمية المسجلة)':''));save();draw();
 }
 function vm(){
@@ -4560,10 +4562,15 @@ function vdev(){
 function auditMisc(){
  const rows={},add=(k,s,item,unit)=>rows[k]=rows[k]||{s,item,unit,open:0,ov:0,bq:0,bv:0};
  Object.keys(S.mst||{}).forEach(k=>{const o=S.mst[k],r=add(k,o.src,o.item,o.unit);r.open=o.q;r.ov=o.v});
- S.buys.forEach(b=>{if(b.k=='m'&&(b.p||0)==S.per){const r=add('b|'+b.item,'b',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit);r.bv+=b.total}});
- S.iss.forEach(b=>{if(b.k=='m'&&(b.p||0)==S.per){const r=add('i|'+b.item,'i',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit)}});
- let used=0,remV=0;
- Object.keys(rows).forEach(k=>{const r=rows[k],av=r.open+r.bq,avg=av>0?(r.ov+r.bv)/av:0,m0=S.mrem[k],rem=(m0===undefined||m0==='')?0:Math.min(num(m0),av);used+=(av-rem)*avg;remV+=rem*avg});
+ /* نفس مفتاح mInv بالظبط (الصنف + الوحدة): مفتاح من غير الوحدة كان بيخلي المتبقي المسجل
+    ما يتقريش في المراجعة، فالمراجعة تحسب النثريات كلها مستهلكة وتختلف مع الشاشة */
+ S.buys.forEach(b=>{if(b.k=='m'&&(b.p||0)==S.per){const r=add('b|'+b.item+'|'+(b.unit||''),'b',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit);r.bv+=b.total}});
+ S.iss.forEach(b=>{if(b.k=='m'&&(b.p||0)==S.per){const r=add('i|'+b.item+'|'+(b.unit||''),'i',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit)}});
+ let used=0,remV=0;const claimed={};
+ Object.keys(rows).forEach(k=>{const r=rows[k],av=r.open+r.bq,avg=av>0?(r.ov+r.bv)/av:0;
+  let m0=S.mrem[k];
+  if(m0===undefined||m0===''){const lk=legacyMiscKey(k);if(lk!==k&&!claimed[lk]&&S.mrem[lk]!==undefined&&S.mrem[lk]!==''){m0=S.mrem[lk];claimed[lk]=1}}
+  const rem=(m0===undefined||m0==='')?0:Math.min(num(m0),av);used+=(av-rem)*avg;remV+=rem*avg});
  return {used,remV};
 }
 function auditStock(src){
@@ -5479,7 +5486,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=276"></script>
-<script src="./updater.js?v=276"></script>
+<script src="./app-sync.js?v=277"></script>
+<script src="./updater.js?v=277"></script>
 </body>
  </html>
