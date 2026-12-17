@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='270';
+window.PAGE_V='271';
 (function(){
- var CUR='sofra-v270';
+ var CUR='sofra-v271';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1648,10 +1648,10 @@ function vst(){
  <div class="card"><h2>رقم واتساب المسؤول</h2><p class="mu">الرقم اللي الضابط يبعت عليه لو في حاجة غلط في كشفه. بيتبعت مع كشفه وقت النشر، ولو فاضي الزرار مش هيظهر عنده.</p><label class="f">رقم واتساب المسؤول</label><input id="waadm" type="tel" inputmode="tel" placeholder="01..." value="${esc(S.wa||'')}"><button class="b" onclick="saveWa()">حفظ</button><div id="fm3" class="ref"></div></div>
  <div class="card"><h2>أساسي الميس</h2><div class="row"><div><label class="f">المبلغ الافتراضي لكل ضابط (جنيه)</label><input id="fee" type="number" value="${S.fee}"></div></div><button class="b" onclick="saveFee()">حفظ</button><div id="fm" class="ref"></div><p class="mu">ده الافتراضي لأي ضابط لسه مالوش مبلغ خاص. اللي ليه مبلغ مختلف اكتبه في خانة «المطلوب منه» جنب اسمه في تبويب «الضباط»، والبرنامج يمشي بمبلغه هو في كل حاجة. التغيير مش بيغيّر اللي الضباط دفعوه فعلاً، بس بيحدد المطلوب. اللي دفع أقل بيظهر عليه «ناقص».</p></div>
  <div class="card"><h2>الإعدادات الشهرية</h2><div class="row">
- <div><label class="f">نثريات إضافية يدوي (المستهلك من تبويب النثريات: ${f(miscT()-S.misc)})</label><input type="number" value="${S.misc}" onchange="commitCashSetting('misc',this.value)"></div>
- <div><label class="f">تاريخها في دفتر الخزنة</label><input type="date" value="${esc(S.miscD||'')}" onchange="setCashDate('misc',this.value)"></div>
+ <!-- خانة «نثريات إضافية يدوي» اتشالت: البرنامج بيستنتج النثريات من تبويب النثريات.
+      أي مبلغ قديم متسجل فيها لسه بيتحسب زي ما هو، ومراجعة الأرقام بتسميه عشان يبان -->
  <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="commitCashSetting('cash0',this.value)"></div></div>
- <p class="mu">النثريات بالمتوسط الشهري والوجبات المدعومة بتتوزع بالتساوي على كل الضباط، والغاز والهالك بيتوزعوا على الوجبات اللي اتاكلت. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.<br>لو سيبت تاريخ النثريات فاضي، دفتر الخزنة بيحسب الحركة على أول يوم في الفترة.</p></div>
+ <p class="mu">النثريات بالمتوسط الشهري والوجبات المدعومة بتتوزع بالتساوي على كل الضباط، والغاز والهالك بيتوزعوا على الوجبات اللي اتاكلت. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.${S.misc>0.005?`<br>في ${f(S.misc)} جنيه نثريات إضافية كانت متسجلة بإيد قبل ما الخانة تتشال — لسه بتتحسب زي ما هي، ومسمّاة في مراجعة الأرقام.`:''}</p></div>
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input id="bkfile" class="filein" type="file" accept=".json,application/json" onchange="bkRead(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bkfile').click()">اختار ملف نسخة</button><span id="bkfilelbl" class="mu">مفيش ملف مختار</span></div></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
@@ -4571,6 +4571,7 @@ function audit(){
   }
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
+ if(num(S.misc)>0.005){const x=add('نثريات إضافية متسجلة بإيد — لسه بتتحسب',num(S.misc),num(S.misc),'مبلغ '+f(num(S.misc))+' جنيه كان متكتب بإيد في «نثريات إضافية يدوي» (سجّله '+esc(S.inchg||'مسؤول الميس')+') قبل ما الخانة تتشال، ولسه بيتحسب زي ما هو. شيله من المستند لو مش مطلوب.',"go(10)");x.ok=false}
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
  add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed()+(S.ob||0)-settleOutT()+settleInT()-departedOwn());
  return {rows:R,ok:R.every(x=>x.ok)};
@@ -5430,7 +5431,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=270"></script>
-<script src="./updater.js?v=270"></script>
+<script src="./app-sync.js?v=271"></script>
+<script src="./updater.js?v=271"></script>
 </body>
  </html>
