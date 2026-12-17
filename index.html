@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='266';
+window.PAGE_V='267';
 (function(){
- var CUR='sofra-v266';
+ var CUR='sofra-v267';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -4338,7 +4338,7 @@ function vday(){
  const d=todayStr(),m=dayLines(d),cs=cash(),sd=closingSides(),rec=dayRec(d),rd=x=>Math.round(x*100)/100;
  const gap=rd(sd.gap);
  let why='';
- if(Math.abs(gap)>=0.5){const w=closingWhy(gap),rows=((w&&w.walk)||[]).filter(x=>Math.abs(x.v)>=0.5).slice(0,4);
+ if(Math.abs(gap)>=0.005){const w=closingWhy(gap),rows=((w&&w.walk)||[]).filter(x=>Math.abs(x.v)>=0.5).slice(0,4);
   why=rows.map(x=>`<div class="li"><span>${esc(x.t)}${x.sub?`<br><span class="mu">${esc(x.sub)}</span>`:''}</span><b class="${x.v<0?'pay':''}">${f(x.v)}</b></div>`).join('')}
  const list=m.rows.slice(-12).reverse().map(r=>`<div class="li"><span>${esc(r.t)}<br><span class="mu" style="font-size:11px">${r.at?esc(fmtT(r.at)):'وقت مش مسجل'}</span></span><b class="${r.i?'':'pay'}">${r.i?'+':'−'}${f(r.i||r.o)}</b></div>`).join('')||'<p class="mu">مفيش حركة على الخزنة النهارده.</p>';
  const sm=stockMove(d),smk=Object.keys(sm).sort((a,b)=>a.localeCompare(b,'ar'));
@@ -4364,7 +4364,7 @@ function vday(){
   if(!bare.length)return '';
   return `<div class="lr"><span class="rl"><b>تسويات بدون تاريخ</b><small>${bare.slice(0,6).map(function(k){return esc(k)+' '+(num(S.adj[k])>0?'+':'−')+f(Math.abs(num(S.adj[k])))}).join(' · ')}${bare.length>6?' و'+(bare.length-6)+' كمان':''}</small></span><span class="rv mu">مش متحسبة في يوم</span></div>`})()}`:'<div class="lr"><span class="rl mu">مفيش حركة مخزون النهارده.</span></div>'}</div></section>
  <section class="sec"><h2 class="gh">الميزان</h2><div class="grp">
-  ${Math.abs(gap)<0.5?'<div class="lr"><span class="rl">الأصول والمصادر متساويين</span><span class="rv" style="color:var(--green)">✓</span></div>':
+  ${Math.abs(gap)<0.005?'<div class="lr"><span class="rl">الأصول والمصادر متساويين</span><span class="rv" style="color:var(--green)">✓</span></div>':
    `<div class="lr"><span class="rl"><b>ناقص ${f(Math.abs(gap))} جنيه</b><small>الفرق بين اللي في الإيد واللي المفروض يكون</small></span><span class="rv pay"><b>${f(Math.abs(gap))}</b></span></div>${why}`}
   <div class="lr link" onclick="go(13)"><span class="rl">قفل الشهر</span><span class="rv">${f(sd.sA)} = ${f(sd.sB)}</span></div></div></section>
  <div class="card"><label class="f">الفلوس اللي في الخزنة دلوقتي (عدّ — اختياري)</label><input id="dcc" type="number" value="${rec&&rec.cnt!==null&&rec.cnt!==undefined?rec.cnt:''}" placeholder="سيبها فاضية لو مش عايز تعدّ">
@@ -5414,7 +5414,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=266"></script>
-<script src="./updater.js?v=266"></script>
+<script src="./app-sync.js?v=267"></script>
+<script src="./updater.js?v=267"></script>
 </body>
  </html>
