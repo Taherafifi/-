@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='254';
+window.PAGE_V='255';
 (function(){
- var CUR='sofra-v254';
+ var CUR='sofra-v255';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1599,7 +1599,7 @@ function v0(){
  <button class="b" onclick="addOff()">إضافة</button>
  ${S.officers.map((o,i)=>{const d=dep(o),rq=reqOf(o),sh=depShortOf(o),fl=sh>0.005&&eatsNow(o.id);
   const rr=acc().rows.find(x=>x.o.id==o.id)||{bal:0},owed=Math.round(num(rr.bal)*100)/100,opn=window.OFFO===o.id;
-  const sum=(Math.abs(owed)<0.5&&sh<0.5)?`<span class='ref'>مسدّد ✓</span>`:(owed+sh>0?`<span class='pay'>عليه ${f(owed+sh)}</span>`:`<span class='ref'>له ${f(-(owed+sh))}</span>`);
+  const sum=((Math.abs(owed)<0.5&&sh<0.5)?`<span class='ref'>مسدّد ✓</span>`:(owed+sh>0?`<span class='pay'>عليه ${f(owed+sh)}</span>`:`<span class='ref'>له ${f(-(owed+sh))}</span>`))+((S.settle||[]).some(x=>x.o==o.id&&!x.paid)?` · <b class='pay'>تسوية مسجلة — لسه ما اتدفعتش</b>`:'');
   return `<div class="lr${fl?' offwarn':''}${opn?' offopen':''}" id="offc-${o.id}" style="display:flex;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px">
   <span class="rl link" onclick="offTog('${o.id}')" style="cursor:pointer;flex:1 1 auto;min-width:0"><b${fl?' class="pay"':''}>${esc(o.name)}</b><small>${sum}${fl?' · <b class="pay">بياكل ومش دافع أساسي الميس</b>':''}${onLeave(o.id,todayStr())?' · في إجازة':''}</small></span>
   <svg class="chev" viewBox="0 0 24 24" onclick="offTog('${o.id}')" style="cursor:pointer;${opn?'transform:rotate(90deg)':''}"><use href="#i-chev"/></svg>
@@ -1661,7 +1661,7 @@ async function encryptStr(txt,pw){const salt=crypto.getRandomValues(new Uint8Arr
 async function decryptStr(o,pw){const key=await deriveKey(pw,unb64(o.salt),o.it||200000),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct));return new TextDecoder().decode(pt)}
 async function bkPayload(){const s=bkStr(),pw=bkPw();if(!pw)return {text:s,enc:false};if(pw.length<4)throw new Error('كلمة السر لازم تكون ٤ حروف على الأقل');if(!(window.crypto&&crypto.subtle))throw new Error('المتصفح مش بيدعم التشفير');return {text:await encryptStr(s,pw),enc:true}}
 async function bkShow(){try{const p=await bkPayload();$('bk').value=p.text;markBk();msg(p.enc?'النسخة مشفّرة. احفظ كلمة السر.':'')}catch(e){msg(e.message||'تعذّر عمل النسخة')}}
-const STATE_ARR=['officers','meals','pays','deps','buys','sp','iss','waste','leaves','months','arch','log','undo','trash','eq','cl','hand','short','dishes','gasCylinders'];
+const STATE_ARR=['officers','meals','pays','deps','buys','sp','iss','waste','leaves','months','arch','log','undo','trash','eq','cl','hand','short','dishes','gasCylinders','settle'];
 function migrateDeps(){try{ensureDeps()}catch(e){}}
 function checkState(o){
  if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('الملف مش نسخة');
@@ -1777,35 +1777,62 @@ function offAsk(id){
   +'<div class="li"><span>حساب أكله ونثرياته وكل الباقي</span><b class="'+(st.bal>0?'pay':'ref')+'">'+f(Math.abs(st.bal))+' '+(st.bal>0?'عليه':'ليه')+'</b></div>'
   +'<div class="li"><span>الفارق في أساسي الميس</span><b class="'+(st.feeDiff>0?'ref':'pay')+'">'+f(Math.abs(st.feeDiff))+' '+(st.feeDiff>0?'ليه':'عليه')+'</b></div>'
   +'<div class="li" style="border-top:1px solid var(--line)"><span><b>'+(pay?'هيدفع كاش دلوقتي':'هياخد كاش دلوقتي')+'</b></span><b class="'+(pay?'pay':'ref')+'">'+f(Math.abs(st.net))+'</b></div>'
-  +'<button class="b" style="width:100%;margin-top:10px" onclick="offRemove(\''+id+'\')">'+(pay?'اتقبضت الفلوس واتفصل':'اتدفعتله الفلوس واتفصل')+'</button>'
+  +(function(){const op=(S.settle||[]).find(x=>x.o==id&&!x.paid);
+    if(op)return '<div class="sb pay" style="margin-top:10px">التسوية مسجلة: '+(op.net<-0.005?'هياخد '+f(-op.net):op.net>0.005?'هيدفع '+f(op.net):'حسابه خالص')+' — لسه ما اتدفعتش.</div>'
+     +'<button class="b" style="width:100%;margin-top:10px" onclick="offSettlePay(\''+op.id+'\')">اتدفع واتفصل</button>';
+    return '<button class="b" style="width:100%;margin-top:10px" onclick="offSettleRec(\''+id+'\')">سجّل التسوية</button>';})()
   +'<button class="g" style="width:100%;margin-top:8px" onclick="offAskClose()">إلغاء</button></div>';
  document.body.appendChild(box);
 }
-async function offRemove(id){
+/* تسوية الخروج على مرتين زي التطبيق: تسجيل (مفيش فلوس بتتحرك)، وبعدين دفع (بيكتب حركة الخزنة ويتمشي) */
+function offSettleRec(id){
  offAskClose();
  const st=offSettle(id);if(!st)return;
+ const who=st.o.name;
+ if((S.settle||[]).some(x=>x.o==id&&!x.paid))return toast('تسوية '+who+' مسجلة ولسه ما اتدفعتش.');
+ const why=st.net<-0.005?('تصفية '+who+' — خرج من الميس'):st.net>0.005?('تصفية '+who+' — سدّد حسابه وساب الميس'):('تصفية '+who+' — حسابه خالص');
+ S.settle=S.settle||[];
+ S.settle.push({id:uid(),o:id,n:who,net:st.net,feePaid:st.paidFee,feeProrated:st.prorated,at:Date.now(),paid:false,d:todayStr(),why:why,mv:null});
+ logIt('تسوية خروج '+who+' اتسجلت: '+(st.net<-0.005?'ليه '+f(-st.net):st.net>0.005?'عليه '+f(st.net):'خالص')+' — لسه ما اتدفعتش');
+ save();draw();toast('التسوية اتسجلت — لسه ما اتدفعتش');
+}
+function offSettlePay(sid){
+ const row=(S.settle||[]).find(x=>x.id==sid);if(!row)return toast('التسوية دي مش موجودة.');
+ if(row.paid)return toast('التسوية دي اتدفعت خلاص.');
+ const mvId='settle:'+row.id;
+ /* الحركة بتتكتب مرة واحدة بس: لو الحركة بنفس المعرف موجودة، مش بنكتبها تاني */
+ const moved=(S.pays||[]).some(p=>p.id==mvId)||(S.sp||[]).some(s=>s.id==mvId);
+ if(!moved){
+  if(row.net<-0.005){S.sp=S.sp||[];S.sp.push({id:mvId,who:row.n,a:Math.round(-row.net*100)/100,d:todayStr(),p:S.per,at:Date.now(),k:'settle',why:row.why})}
+  else if(row.net>0.005){S.pays=S.pays||[];S.pays.push({id:mvId,o:row.o,n:row.n,a:Math.round(row.net*100)/100,d:todayStr(),at:Date.now(),r:'الخزنة',why:row.why})}
+ }
+ row.paid=true;row.mv=mvId;row.d=todayStr();
+ logIt('تسوية خروج '+row.n+' اتدفعت: '+(row.net<-0.005?'خد '+f(-row.net):row.net>0.005?'دفع '+f(row.net):'خالص'));
+ offFinish(row);
+ save();draw();toast('التسوية اتدفعت واتفصل');
+}
+async function offFinish(row){
+ offAskClose();
+ /* لو التسوية دي اتنفذت قبل كده، مفيش تكرار: الوديعة ما تتسجلش مرتين ولا الخزنة تتأثر تاني */
+ if((S.offGone||[]).some(x=>x.settle==row.id))return;
+ const id=row.o,who=row.n,net=row.net,d=row.d||todayStr();
+ const st=offSettle(id)||{};
  if(window.__rmUser){
-  try{await rpc('discharge_member',{p_user:window.__rmUser,p_name:st.o.name,p_fee_full:st.feeFull,p_prorated:st.prorated,p_paid:st.paidFee,p_bal:st.bal,p_cash:st.net,p_served:st.served,p_period:st.period})}
+  try{await rpc('discharge_member',{p_user:window.__rmUser,p_name:who,p_fee_full:st.feeFull||row.feePaid,p_prorated:row.feeProrated,p_paid:row.feePaid,p_bal:st.bal||0,p_cash:net,p_served:st.served||0,p_period:st.period||0})}
   catch(e){window.__rmUser=null;return alert(erm(e.message))}
   window.__rmUser=null;
   try{loadInv2()}catch(e){}
  }
- const o=st.o,who=o.name,d=todayStr(),net=st.net;
- /* حركة الخزنة بالصافي: خارج لما ياخد فلوس، داخل لما يدفع — والسبب مكتوب على السطر نفسه
-    (نفس شكل التطبيق: sp لما يخرج، pays لما يدخل) */
- if(net<-0.005){S.sp=S.sp||[];S.sp.push({id:uid(),who:who,a:Math.round(-net*100)/100,d:d,p:S.per,at:Date.now(),k:'settle',why:'تصفية '+who+' — خرج من الميس'})}
- else if(net>0.005){S.pays=S.pays||[];S.pays.push({id:uid(),o:id,n:who,a:Math.round(net*100)/100,d:d,at:Date.now(),r:'الخزنة',why:'تصفية '+who+' — سدّد حسابه وساب الميس'})}
  S.offGone=S.offGone||[];
  S.offGone.push({id:id,name:who,a:net,how:'settled',d:d,at:Date.now(),by:S.inchg||'المسؤول',per:S.per,
-  feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:st.paidFee});
- trashPush('off','ضابط '+who,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
- logIt('تسوية خروج '+who+': خدم '+st.served+'/'+st.period+' يوم — أساسي الميس '+f(st.prorated)+' من '+f(st.feeFull)+'، دفع '+f(st.paidFee)+'، حسابه '+f(st.bal)+' → '+(net>0?'دفع '+f(net):'خد '+f(-net))+' واتفصل');
+  feeFull:st.feeFull||row.feePaid,prorated:row.feeProrated,paidFee:row.feePaid,bal:Math.round((net+row.feePaid)*100)/100,owed:Math.round((net+row.feePaid)*100)/100,served:st.served||0,period:st.period||0,dep:row.feePaid,settle:row.id});
+ trashPush('off','ضابط '+who,{o:S.officers.find(x=>x.id==id),pays:(S.pays||[]).filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
+ logIt('تسوية خروج '+who+': أساسي الميس '+f(row.feeProrated)+' من '+f(row.feePaid)+'، حسابه '+f(Math.round((net+row.feePaid)*100)/100)+' → '+(net>0?'دفع '+f(net):net<0?'خد '+f(-net):'خالص')+' واتفصل');
  /* أساسي الميس اللي دفعه فضل في الخزنة (متسجل في dep فوق)، والتسوية نفسها طلعتله أو دخلت منه بالسطر اللي فوق —
     فسطر الوديعة في الدفتر ما يتقفلش: لو اتقفل، الخزنة تبقى ناقصة بقيمة اللي دفعه بالظبط */
  S.officers=S.officers.filter(x=>x.id!=id);
  /* وجباته ونصيبه بيفضلوا زي ما هما — مش بنوزّعهم على الباقيين، عشان فلوسه تفضل باسمه */
  delete S.open[id];
- save();draw();
 }
 function delOff(id){
  if(S.meals.some(m=>m.gasCylinder&&m.eaters.includes(id)))return toast('الضابط مرتبط بوجبات استخدمت غاز في الفترة الحالية. راجع الوجبات قبل حذفه.');
@@ -1836,6 +1863,9 @@ function clearGapOpen(i){
 }
 function closeMonth(){
  const __exp0=(function(){try{return Math.round(recon().exp*100)/100}catch(e){return null}})();
+ /* مفيش قفل وفيه تسوية خروج لسه ما اتدفعتش — الشهر الجديد ما يشيلش تسوية معلقة */
+ const __unsettled=(S.settle||[]).filter(x=>!x.paid);
+ if(__unsettled.length)return toast('مش هينفع نقفل وفيه '+__unsettled.length+' تسوية خروج لسه ما اتدفعتش: '+__unsettled.map(x=>x.n).join('، ')+'.');
  logIt('قفل الشهر وترحيل الأرصدة');
  /* الملاحظات والاختلافات بتتكتب في سجل الشهر قبل ما القفل يمسح الوجبات والدفعات اللي جت منها */
  const __notes=(function(){try{return auditNotes().map(function(c){return {t:noteText(c.t),why:c.why||'',fix:c.fix||'',amt:Math.round((+c.amt||0)*100)/100,d:todayStr()}})}catch(e){return []}})();
@@ -1846,14 +1876,14 @@ function closeMonth(){
   mst:JSON.parse(JSON.stringify(S.mst||{})),mrem:JSON.parse(JSON.stringify(S.mrem||{})),
   used:JSON.parse(JSON.stringify(S.used||{})),count:S.count,sent:JSON.parse(JSON.stringify(S.sent||{})),
   gas:S.gas||0,misc:S.misc||0,miscD:S.miscD||'',gasD:S.gasD||'',
-  pays:JSON.parse(JSON.stringify(S.pays||[])),gaps:JSON.parse(JSON.stringify(S.gaps||[])),
+  pays:JSON.parse(JSON.stringify(S.pays||[])),gaps:JSON.parse(JSON.stringify(S.gaps||[])),settle:JSON.parse(JSON.stringify(S.settle||[])),
   folded:(S.deps||[]).filter(function(r){return r.cash&&!r.folded}).map(function(r){return r.id})};
  {const d=monthData();S.months=(S.months||[]).filter(x=>x.n!=S.per);S.months.push({n:S.per,from:d.from,to:d.to,at:stamp(),by:S.inchg||'',d:d,notes:__notes,bad:__bad,undo:__undo})}
  S.reopenSnap=null;
  const A=acc(),c=(S.count!==''&&S.count!==undefined)?num(S.count):cash();A.rows.forEach(r=>S.open[r.o.id]=Math.round(r.bal*100)/100);S.odue=[];
  const MI=mInv();S.mst={};S.mrem={};Object.keys(MI).forEach(k=>{const r=MI[k];if(r.rem>1e-9){S.mst[k]={src:r.src,item:r.item,unit:r.unit,q:r.rem,v:r.remV};S.mrem[k]=r.rem}});
  S.meals.forEach(m=>(m.ings||[]).forEach(x=>{const T=x.s=='i'?S.usedI:S.used;T[x.n]=(T[x.n]||0)+(x.use!==undefined?x.use:x.q)}));
- S.arch=(S.arch||[]).concat(S.meals.map(m=>({...JSON.parse(JSON.stringify(m)),per:S.per})));S.cash0=Math.round(c*100)/100;S.ob=S.cash0;(S.deps||[]).forEach(r=>{if(r.cash)r.folded=1});S.count='';S.per++;S.perStart=todayStr();S.meals=[];S.pays=[];S.sent={};S.gas=0;S.misc=0;S.gasD='';S.miscD='';
+ S.arch=(S.arch||[]).concat(S.meals.map(m=>({...JSON.parse(JSON.stringify(m)),per:S.per})));S.cash0=Math.round(c*100)/100;S.ob=S.cash0;(S.deps||[]).forEach(r=>{if(r.cash)r.folded=1});S.count='';S.per++;S.perStart=todayStr();S.meals=[];S.pays=[];S.sent={};S.settle=[];S.gas=0;S.misc=0;S.gasD='';S.miscD='';
  try{
   const expAtClose=(__exp0===null?Math.round(recon().exp*100)/100:__exp0),dg=Math.round((S.cash0-expAtClose)*100)/100;
   /* المرحّل هو اللي ليّا ناقص عليّا: كاش + بضاعة + نثريات + غاز + عهد + عجز عساكر + اللي على الضباط − اللي للموردين.
@@ -1882,7 +1912,7 @@ function reopenMonth(n){
  S.per=u.per;S.perStart=u.perStart||S.perStart;S.cash0=u.cash0;S.ob=u.ob;
  S.open=u.open||{};S.odue=u.odue||[];S.mst=u.mst||{};S.mrem=u.mrem||{};S.used=u.used||{};
  S.count=(u.count===undefined?'':u.count);S.sent=u.sent||{};S.gas=u.gas||0;S.misc=u.misc||0;
- S.miscD=u.miscD||'';S.gasD=u.gasD||'';S.pays=u.pays||[];S.gaps=u.gaps||[];
+ S.miscD=u.miscD||'';S.gasD=u.gasD||'';S.pays=u.pays||[];S.gaps=u.gaps||[];S.settle=u.settle||[];
  (S.deps||[]).forEach(function(r){if((u.folded||[]).indexOf(r.id)>-1)delete r.folded});
  const back=(S.arch||[]).filter(function(m){return (m.per||0)==n});
  S.arch=(S.arch||[]).filter(function(m){return (m.per||0)!=n});
@@ -2214,7 +2244,7 @@ function askMoney(title,body,onOk){
 function settleOff(id,net){const o=S.officers.find(x=>x.id==id);if(!o)return;
  const line=net>0?('الصافي اللي عليه: <b>'+f(net)+' جنيه</b>'):net<0?('الصافي اللي ليه: <b>'+f(-net)+' جنيه</b>'):'حسابه خالص';
  askMoney('تأكيد التصفية','<b>'+esc(o.name)+'</b><br>'+line+'<br><span style="color:var(--label2);font-size:13px">هيتشال من القايمة، وسجله بيروح سلة المحذوفات.</span>',()=>{
-  delOff(id);ST=null;draw()})}
+  offSettleRec(id);ST=null;draw()})}
 function payOff(id){const a=num($('pi'+id).value);if(!vCheck([['pi'+id,vPos,'اكتب المبلغ']]))return;
  const A0=acc(),r0=A0.rows.find(x=>x.o.id==id),before=r0?r0.bal:0,after=before-a;
  askMoney('تأكيد الدفعة','<b>'+esc(nm(id))+'</b><br>يدفع <b>'+f(a)+' جنيه</b><br>المتبقي عليه قبل: '+f(before)+' جنيه<br>بعد الدفعة: <b>'+(after>0?'عليه '+f(after):after<0?'ليه '+f(-after):'خالص')+'</b>',()=>{
@@ -5339,7 +5369,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=254"></script>
-<script src="./updater.js?v=254"></script>
+<script src="./app-sync.js?v=255"></script>
+<script src="./updater.js?v=255"></script>
 </body>
  </html>
