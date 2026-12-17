@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='271';
+window.PAGE_V='272';
 (function(){
- var CUR='sofra-v271';
+ var CUR='sofra-v272';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1628,19 +1628,11 @@ function v0(){
  <label class="f">ملاحظة (اختياري)</label><input id="ln"><div id="lm" class="pay"></div><button class="b" onclick="addLeave()">تسجيل الإجازة</button>
  ${(S.leaves||[]).slice().reverse().map(l=>`<div class="li"><span>${esc(nm(l.o))}، ${esc(l.from)} ← ${esc(l.to)}${l.note?'<br><span class="mu">'+esc(l.note)+'</span>':''}</span><button class="g" onclick="delLeave('${l.id}')">حذف</button></div>`).join('')}</div>${typeof invCard=='function'?invCard():''}${typeof cmpCard=='function'?cmpCard():''}`;
 }
-function setCashDate(k,v){
- if(!['gas','misc'].includes(k))return;
- const old=S[k+'D']||'';if(old===(v||''))return;
- S[k+'D']=v||'';logIt('تاريخ '+(k==='gas'?'الغاز اليدوي':'النثريات اليدوية')+' = '+(v||'مسح'));save();draw();
-}
 function commitCashSetting(k,raw){
- if(!['gas','misc','cash0'].includes(k))return;
+ if(k!=='cash0')return;
  const prev=num(S[k]),next=num(raw);if(prev===next)return;
- if(k==='gas'&&next>0&&gasCylPeriod()){draw();setTimeout(function(){var m=document.getElementById('fmgas');if(m)m.textContent='مش هينفع. الفترة دي فيها أنبوبة غاز مسجّلة، وسعرها بيتوزع على الوجبات اللي استخدمتها. المبلغ اليدوي مش هيتحسب عشان الغاز ما يتعدّش مرتين.'},60);return}
  S[k]=next;
- if(k==='gas'||k==='misc')S[k+'D']=S[k+'D']||todayStr();
- const name=k==='gas'?'الديزل (الغاز)':k==='misc'?'النثريات الإضافية':'رصيد أول المدة';
- logIt('تعديل '+name+' من '+f(prev)+' إلى '+f(next)+' جنيه');save();
+ logIt('تعديل رصيد أول المدة من '+f(prev)+' إلى '+f(next)+' جنيه');save();
 }
 function vst(){
  return `${pushCard()}<div class="card"><h2>طريقة العرض</h2><p class="mu">${S.simple?'الوضع المبسّط شغال: بيظهر الأساسي بس (الرئيسية، وجبة، مشتريات، حساب، تحصيل، المزيد).':'الوضع الكامل: كل التبويبات ظاهرة.'}</p><button class="b" onclick="setSimple(${!S.simple})">${S.simple?'التحويل للوضع الكامل':'التحويل للوضع المبسّط'}</button> <button class="g" onclick="go(16)">دليل الاستخدام</button> <button class="g" onclick="go(21)">سلة المحذوفات</button></div>
@@ -1648,10 +1640,10 @@ function vst(){
  <div class="card"><h2>رقم واتساب المسؤول</h2><p class="mu">الرقم اللي الضابط يبعت عليه لو في حاجة غلط في كشفه. بيتبعت مع كشفه وقت النشر، ولو فاضي الزرار مش هيظهر عنده.</p><label class="f">رقم واتساب المسؤول</label><input id="waadm" type="tel" inputmode="tel" placeholder="01..." value="${esc(S.wa||'')}"><button class="b" onclick="saveWa()">حفظ</button><div id="fm3" class="ref"></div></div>
  <div class="card"><h2>أساسي الميس</h2><div class="row"><div><label class="f">المبلغ الافتراضي لكل ضابط (جنيه)</label><input id="fee" type="number" value="${S.fee}"></div></div><button class="b" onclick="saveFee()">حفظ</button><div id="fm" class="ref"></div><p class="mu">ده الافتراضي لأي ضابط لسه مالوش مبلغ خاص. اللي ليه مبلغ مختلف اكتبه في خانة «المطلوب منه» جنب اسمه في تبويب «الضباط»، والبرنامج يمشي بمبلغه هو في كل حاجة. التغيير مش بيغيّر اللي الضباط دفعوه فعلاً، بس بيحدد المطلوب. اللي دفع أقل بيظهر عليه «ناقص».</p></div>
  <div class="card"><h2>الإعدادات الشهرية</h2><div class="row">
- <!-- خانة «نثريات إضافية يدوي» اتشالت: البرنامج بيستنتج النثريات من تبويب النثريات.
-      أي مبلغ قديم متسجل فيها لسه بيتحسب زي ما هو، ومراجعة الأرقام بتسميه عشان يبان -->
+ <!-- خانة «نثريات إضافية يدوي» وتاريخها اتشالوا: البرنامج بيستنتج النثريات من تبويب النثريات،
+      وأي مبلغ قديم اتصفّر مرة واحدة عند التحميل فمفيش رقم يدوي ولا تاريخ ليه -->
  <div><label class="f">رصيد الخزنة الافتتاحي (فلوس مرحّلة)</label><input type="number" value="${S.cash0}" onchange="commitCashSetting('cash0',this.value)"></div></div>
- <p class="mu">النثريات بالمتوسط الشهري والوجبات المدعومة بتتوزع بالتساوي على كل الضباط، والغاز والهالك بيتوزعوا على الوجبات اللي اتاكلت. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.${S.misc>0.005?`<br>في ${f(S.misc)} جنيه نثريات إضافية كانت متسجلة بإيد قبل ما الخانة تتشال — لسه بتتحسب زي ما هي، ومسمّاة في مراجعة الأرقام.`:''}</p></div>
+ <p class="mu">النثريات بالمتوسط الشهري والوجبات المدعومة بتتوزع بالتساوي على كل الضباط، والغاز والهالك بيتوزعوا على الوجبات اللي اتاكلت. أساسي الميس بيتسوّى مع كل ضابط لما يمشي.</p></div>
  <div class="card"><h2>نسخة احتياطية ونقل البيانات</h2><p class="mu">انسخ النص ده واحفظه، أو الصقه في نسخة تانية من البرنامج علشان تنقل كل الحسابات.</p><label class="f">كلمة سر للنسخة (اختياري)</label><input id="bkpw" type="password" autocomplete="new-password" placeholder="اتركها فاضية لنسخة عادية"><p class="mu">لو كتبت كلمة سر، النسخة بتتشفّر (AES-256) وتحتاج نفس الكلمة وقت الاسترجاع. لو نسيتها النسخة مش هتتفتح خالص. البرنامج مش بيحفظ الكلمة في أي مكان.</p><textarea id="bk" rows="3"></textarea><div id="msg" class="pay"></div><button class="b" onclick="shareBk()">مشاركة النسخة (واتساب/إيميل)</button> <button class="g" onclick="bkShow()">إظهار النسخة</button> <button class="g" onclick="bkFile()">تنزيل ملف</button> <button class="g" onclick="bkLoad()">استرجاع من النص</button><p class="mu">النسخة الاحتياطية مش بتشمل صور الفواتير (بتتحفظ على الجهاز بس).</p><label class="f">فكّرني بالنسخة كل (أيام)</label><input type="number" value="${S.bkDays||3}" onchange="S.bkDays=num(this.value)||3;save()"><p class="mu">آخر نسخة: ${S.bkAt?new Date(S.bkAt).toLocaleString('ar-EG'):'لسه ما اتعملتش'}</p><label class="f">أو اختار ملف نسخة</label><input id="bkfile" class="filein" type="file" accept=".json,application/json" onchange="bkRead(this)"><div class="filepick"><button type="button" class="g" onclick="document.getElementById('bkfile').click()">اختار ملف نسخة</button><span id="bkfilelbl" class="mu">مفيش ملف مختار</span></div></div>
  <div class="card"><h2>قفل الشهر</h2><p class="mu">بيمسح وجبات الشهر والغاز والنثريات والدفعات، وكل ضابط يتنقل له المتبقي عليه (أو اللي ليه) كرصيد مرحّل للشهر الجديد. المخزون المتبقي والمستحقات ورصيد الخزنة بيتنقلوا للشهر الجديد.</p>
  <button class="b" onclick="go(13)">ابدأ معالج القفل</button></div>
@@ -1676,7 +1668,18 @@ async function decryptStr(o,pw){const key=await deriveKey(pw,unb64(o.salt),o.it|
 async function bkPayload(){const s=bkStr(),pw=bkPw();if(!pw)return {text:s,enc:false};if(pw.length<4)throw new Error('كلمة السر لازم تكون ٤ حروف على الأقل');if(!(window.crypto&&crypto.subtle))throw new Error('المتصفح مش بيدعم التشفير');return {text:await encryptStr(s,pw),enc:true}}
 async function bkShow(){try{const p=await bkPayload();$('bk').value=p.text;markBk();msg(p.enc?'النسخة مشفّرة. احفظ كلمة السر.':'')}catch(e){msg(e.message||'تعذّر عمل النسخة')}}
 const STATE_ARR=['officers','meals','pays','deps','buys','sp','iss','waste','leaves','months','arch','log','undo','trash','eq','cl','hand','short','dishes','gasCylinders','settle'];
-function migrateDeps(){try{ensureDeps()}catch(e){}}
+function miscRetire(){
+ /* الخانة اتشالت بطلب صريح: المبلغ القديم بيتصفّر مرة واحدة، ولا كأنه كان موجود —
+    الخزنة تزيد بنفس المبلغ، ونثريات الفترة تقل بيه، والكارت يفضل متوازن. */
+ const was=Math.round(num(S.misc)*100)/100;
+ if(!(was>0.005))return;
+ S.misc=0;S.miscD='';
+ S.log=S.log||[];
+ S.log.push({t:Date.now(),u:logWho(),a:'نثريات إضافية يدوية '+f(was)+' جنيه اتصفّرت — الخزنة زادت بنفس المبلغ ونثريات الفترة قلت بيه'});
+ if(S.log.length>600)S.log.splice(0,S.log.length-600);
+ try{save()}catch(e){}
+}
+function migrateDeps(){try{ensureDeps()}catch(e){}try{miscRetire()}catch(e){}}
 function checkState(o){
  if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('الملف مش نسخة');
  if(!Array.isArray(o.officers))throw new Error('الملف مش نسخة');
@@ -2359,7 +2362,7 @@ function vm(){
  <p class='mu'>سجّلها في «المشتريات» بنوع «نثريات» أو في «الصرف» بنوع «نثريات». هنا بتكتب المتبقي منها آخر الشهر (سيبه فاضي لو اتستهلكت كلها)، والمتبقي بيتنقل للشهر الجديد.</p>
  ${ks.length?`<div class='tw'><table class='sund'><colgroup><col style='width:30%'><col style='width:20%'><col style='width:22%'><col style='width:28%'></colgroup><tr><th>الصنف</th><th>المتاح</th><th>المتبقي</th><th>قيمة المستهلك</th></tr>${rows}</table></div>`:`<p class='mu'>لسه مفيش نثريات مسجلة.</p>`}</div>
  <div class='card'><h2>النثريات إزاي اتقسمت</h2>
- <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b> + نثريات يدوية ${f(S.misc)} = <b>${f(A.poolEq)}</b> جنيه، بتتقسم بالتساوي على <b>${A.rows.length}</b> ${offWord(A.rows.length)} = <b>${f(A.rows.length?A.poolEq/A.rows.length:0)}</b> لكل ضابط<br>غاز الأنبوبة اللي اتحسب على الوجبات ${f(cylGas)} + هالك موزّع ${f(wasteDist())} = <b>${f(cylGas+A.poolMv)}</b> جنيه على <b>${A.por}</b> وجبة، وبيتحسب على اللي أكل الوجبة بس</div>
+ <div class='sb'>نثريات مستهلكة: <b>${f(miscUsed())}</b>${num(S.misc)>0.005?' + نثريات يدوية '+f(S.misc):''} = <b>${f(A.poolEq)}</b> جنيه، بتتقسم بالتساوي على <b>${A.rows.length}</b> ${offWord(A.rows.length)} = <b>${f(A.rows.length?A.poolEq/A.rows.length:0)}</b> لكل ضابط<br>غاز الأنبوبة اللي اتحسب على الوجبات ${f(cylGas)} + هالك موزّع ${f(wasteDist())} = <b>${f(cylGas+A.poolMv)}</b> جنيه على <b>${A.por}</b> وجبة، وبيتحسب على اللي أكل الوجبة بس</div>
  ${(()=>{const c=gasActive();if(!c)return '';const ch=gasCharged(c),s=ch.reduce((a,m)=>a+(m.gasCents||0),0)/100;return `<p class='mu'>غاز الأنبوبة: <b>${f(s)}</b> جنيه ${ch.length?'اتحسبت على '+ch.length+' وجبة':'— مفيش وجبة متعلّم عليها استخدام الأنبوبة'}، وبيتحسب جوّه تكلفة كل وجبة لوحدها، مش جوّه سعر الوجبة اللي فوق.</p>`})()}
  ${!A.rows.length?`<p class='pay'>مفيش ضباط مسجلين، فالنثريات لسه ما اتوزعتش.</p>`:(A.poolMv>0.005&&!A.por?`<p class='pay'>مفيش وجبات مسجلة، فالغاز والهالك لسه ما اتوزعوا.</p>`:'')}
  <div class='tw'><table><tr><th>الضابط</th><th>عدد وجباته</th><th>نصيبه (نثريات + غاز)</th></tr>${per}</table></div></div>`;
@@ -4150,7 +4153,8 @@ function vopen(){
  ${(S.ob||0)<-0.005?`<p class='ferr'>رصيد البداية المسجّل بالسالب (${f(S.ob)}) وده مش صح. راجع البنود تحت واضغط «تثبيت رصيد البداية» تاني.</p>`:''}
  ${window.OBERR?`<p class='ferr'>مش هينفع أثبّت رصيد بداية بالسالب. اللي على الميس (ديون الموردين ${f(window.OBERR.pay)} + أساسي الميس ${f(window.OBERR.base)}) أكتر من اللي معاه (كاش ${f(window.OBERR.cash0)} + بضاعة ${f(window.OBERR.sv)} + غاز ${f(window.OBERR.gas)} + فلوس في إيد ناس ${f(window.OBERR.ch)} + على الناس ${f(window.OBERR.owe+window.OBERR.so)}) بـ ${f(window.OBERR.gap)} جنيه. راجع البنود: يا دين مش صح، يا القيمة دي على حد — سجّلها في «عجز موجود من قبل» أو «فلوس على ضباط من قبل».</p>`:''}
  ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`}
- <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن أساسي الميس مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p></div>`;
+ <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن أساسي الميس مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p>
+ ${(S.openHist||[]).length?`<h2 style='margin-top:12px'>فتحات البداية السابقة (${S.openHist.length})</h2><div class='tw'><table><tr><th>الوقت</th><th>اللي عمله</th><th>المرحّل قبل</th><th>المرحّل بعد</th><th>الفرق</th></tr>${S.openHist.slice().reverse().map(x=>`<tr><td>${esc(x.at||'')}</td><td>${esc(x.by||'—')}</td><td>${f((x.before||{}).ob||0)}</td><td>${f((x.after||{}).ob||0)}</td><td class='${Math.abs(num(x.diff))>0.005?'pay':''}'>${f(num(x.diff))}</td></tr>`).join('')}</table></div>`:''}</div>`;
  if(!lock)return html;
  return html.replace(/<(input|select|textarea) /g,'<$1 disabled ').replace(/onclick='(addOst|addOcust|addOshort|addOdebt|addOdue|addOgas|delOst|delOdebt|delOdue|delOgas|fixOpening|openingReopen)\([^)]*\)'/g,"onclick='void 0'");
 }
@@ -4571,7 +4575,6 @@ function audit(){
   }
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
- if(num(S.misc)>0.005){const x=add('نثريات إضافية متسجلة بإيد — لسه بتتحسب',num(S.misc),num(S.misc),'مبلغ '+f(num(S.misc))+' جنيه كان متكتب بإيد في «نثريات إضافية يدوي» (سجّله '+esc(S.inchg||'مسؤول الميس')+') قبل ما الخانة تتشال، ولسه بيتحسب زي ما هو. شيله من المستند لو مش مطلوب.',"go(10)");x.ok=false}
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
  add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed()+(S.ob||0)-settleOutT()+settleInT()-departedOwn());
  return {rows:R,ok:R.every(x=>x.ok)};
@@ -4604,7 +4607,6 @@ function ledgerRows(){
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2,at:b.at||null}));
  S.sp.filter(s=>(s.p||0)==P).forEach(s=>rows.push({d:s.d||'',t:(s.why||('سداد لـ '+s.who)),i:0,o:s.a,k:2,at:s.at||null}));
  shAll().filter(c=>c.p==P).forEach(c=>rows.push({d:c.d||'',t:'تحصيل عجز استلام من '+c.who,i:c.a,o:0,k:1,at:c.at||null}));
- if(S.misc)rows.push({d:S.miscD||perFrom||todayStr(),t:'نثريات يدوية',i:0,o:S.misc,k:3});
  const first=rows.shift();rows.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||a.k-b.k);rows.unshift(first);
  let bal=0;rows.forEach(r=>{bal+=r.i-r.o;r.bal=bal});return rows;
 }
@@ -4940,7 +4942,7 @@ function lotSplit(a){const r=a.closest('.ir'),K=stock(),n=r.children[0].value.tr
 
 function vh(){
  const opts=S.officers.map(o=>`<option>${esc(o.name)}</option>`).join(''),H=S.hand,sel=HV!==null?H[HV]:null;
- return `<div class='card'><h2>تسليم وتسلم الميس</h2><p class='mu'>المسؤول الحالي: <b>${S.inchg?esc(S.inchg):'غير محدد'}</b></p>${S.officers.length<2?`<p class='mu'>لازم ضابطين على الأقل.</p>`:`<div class='row'><div><label class='f'>المسلِّم</label><select id='hf'>${opts}</select></div><div><label class='f'>المستلِم</label><select id='ht'>${opts}</select></div><div><label class='f'>التاريخ</label><input id='hd' type='date' value='${todayStr()}'></div></div><label class='f'>ملاحظات التسليم</label><input id='hn'><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' id='hc' checked>قفل الفترة وترحيل الأرصدة (فلوس وأكل) بعد التسليم</label><div id='msg' class='pay'></div><button class='b' onclick='doHand()'>تسجيل التسليم وحفظ التقرير</button>`}</div>
+ return `<div class='card'><h2>تسليم وتسلم الميس</h2><p class='mu'>المسؤول الحالي: <b>${S.inchg?esc(S.inchg):'غير محدد'}</b></p>${S.officers.length<2?`<p class='mu'>لازم ضابطين على الأقل.</p>`:`<div class='row'><div><label class='f'>المسلِّم</label><select id='hf' onchange='window.HFV=this.value;draw()'>${S.officers.map(o=>`<option${o.name===(window.HFV||S.inchg)?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div><div><label class='f'>المستلِم</label><select id='ht'>${opts}</select></div><div><label class='f'>التاريخ</label><input id='hd' type='date' value='${todayStr()}'></div></div><label class='f'>ملاحظات التسليم</label><input id='hn'>${(()=>{const a=window.HFV||S.inchg||'',mv=Math.round(((custData(a)||{}).bal||0)*100)/100;return mv>0.005?`<p class='mu'>عهدة ${esc(a)} معاه ${f(mv)} جنيه — بتتنقل معاه للمستلِم مع التسليم.</p>`:''})()}<label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' id='hc' checked>قفل الفترة وترحيل الأرصدة (فلوس وأكل) بعد التسليم</label><div id='msg' class='pay'></div><button class='b' onclick='doHand()'>تسجيل التسليم وحفظ التقرير</button>`}</div>
  ${toCard()}${shCard()}${hlCard()}${eqCmpCard()}<div class='card'><h2>تقفيل الميس (مطابقة الحسابات)</h2>${rcHtml(recon(),true)}</div>
  ${sel?`<div class='card'><h2>تقرير تسليم ${esc(sel.from)} إلى ${esc(sel.to)}</h2>${sel.note?`<p>${esc(sel.note)}</p>`:''}${rep(sel.s)}<button class='g' onclick='HV=null;draw()'>إغلاق</button></div>`:`<div class='card'><h2>تقرير الحالة الحالية</h2>${rep(snap())}</div>`}
  <div class='card'><h2>سجل التسليمات (${H.length})</h2>${H.length?H.map((h,i)=>`<div class='li'><span>${esc(h.d)}: ${esc(h.from)} ← ${esc(h.to)}</span><button class='g' onclick='showH(${i})'>عرض التقرير</button></div>`).reverse().join(''):`<p class='mu'>لسه مفيش تسليمات.</p>`}</div>`;
@@ -4949,7 +4951,11 @@ function doHand(){
  const a=$('hf').value,b=$('ht').value;
  if(a===b)return vCheck([['ht',el=>!!el.value&&el.value!=($('hf')||{}).value,'المسلِّم والمستلِم لازم يكونوا مختلفين']]);
  if($('hc').checked&&!gasCloseAllowed())return;
- logIt('تسليم وتسلم من '+a+' إلى '+b);S.hand.push({d:$('hd').value,from:a,to:b,note:$('hn').value.trim(),s:snap()});S.inchg=b;HV=S.hand.length-1;
+ const __cd=custData(a),__mv=Math.round(((__cd&&__cd.bal)||0)*100)/100,__dd=$('hd').value||todayStr();
+ logIt('تسليم وتسلم من '+a+' إلى '+b);S.hand.push({d:$('hd').value,from:a,to:b,note:$('hn').value.trim(),s:snap()});
+ /* العهدة اللي في إيد المسلِّم بتتنقل مع التسليم: صف تحويل باسمه واسم المستلِم، مش بتختفي ولا بتتكرر */
+ if(__mv>0.005){S.cl=S.cl||[];S.cl.push({id:uid(),k:'tr',who:a,to:b,a:__mv,d:__dd,at:Date.now(),note:'عهدة اتنقلت مع تسليم الميس',p:S.per});logIt('عهدة '+f(__mv)+' جنيه اتنقلت من '+a+' إلى '+b+' مع التسليم')}
+ S.inchg=b;HV=S.hand.length-1;
  if($('hc').checked)closeMonth();S.hck={};save();draw();
 }
 /* ---------- اقتراح ---------- */
@@ -5431,7 +5437,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=271"></script>
-<script src="./updater.js?v=271"></script>
+<script src="./app-sync.js?v=272"></script>
+<script src="./updater.js?v=272"></script>
 </body>
  </html>

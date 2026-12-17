@@ -1448,7 +1448,7 @@ function demoGen(seed,o){
    if(items.length){const from=S.inchg,to=pk(COOK.filter(x=>x!=from)),tot=r2(items.reduce((a,x)=>a+x.v,0)),id=uid();S.short.push({id,d:ds(Y,M,Math.min(days,20)),per:S.per,from,to,items,total:tot,pays:[]});S.hand.push({d:ds(Y,M,Math.min(days,20)),from,to,note:'جرد عند التسليم',s:snap(),sh:id});S.inchg=to;
     if(mi==2&&rnd()<.6)S.short[S.short.length-1].pays.push({id:uid(),a:r2(tot*.5),d:ds(Y,M,Math.min(days,25)),p:S.per})}}
   const D=debts();Object.keys(D).forEach(k=>{if(!OFF.sp&&D[k]>1&&rnd()<.7)S.sp.push({id:uid(),who:k,a:r2(D[k]*(chaos(.15)?1.5:.3+rnd()*.7)),p:S.per,d:ds(Y,M,Math.min(days,26))})});
-  S.gas=ri(300,900);S.misc=ri(0,300);
+  S.gas=ri(300,900);
   const A2=acc();A2.rows.forEach(r=>{if(r.bal>1&&rnd()<.85)S.pays.push({id:uid(),o:r.o.id,a:r2(chaos(.1)?r.bal*1.3:r.bal*(.6+rnd()*.4)),d:ds(Y,M,Math.min(days,28))});if(chaos(.05))S.pays.push({id:uid(),o:r.o.id,a:.0001,d:ds(Y,M,28)})});
   if(mi<3){S.count=chaos(.3)?r2(cash()-ri(0,400)):'';closeMonth()}
  }
