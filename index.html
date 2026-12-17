@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='280';
+window.PAGE_V='281';
 (function(){
- var CUR='sofra-v280';
+ var CUR='sofra-v281';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1139,6 +1139,9 @@ function settledSlices(){
  const R=n=>Math.round((+n||0)*100)/100;
  return {eq:R(g.reduce((a,x)=>a+(+x.eqShare||0),0)),wsh:R(g.reduce((a,x)=>a+(+x.wshShare||0),0)),sub:R(g.reduce((a,x)=>a+(+x.subShare||0),0))};
 }
+/* نصيب اللي مشيوا من النثريات والغاز/الهالك، وأساسي الميس اللي دفعوه فعلًا — الاتنين بيتحسبوا في التقفيل باسمهم */
+const departedSlicesT=function(){const s=settledSlices();return Math.round((s.eq+s.wsh)*100)/100};
+const departedFeeT=function(){return Math.round((S.offGone||[]).filter(function(x){return x.per===S.per}).reduce(function(a,x){return a+(+x.dep||0)},0)*100)/100};
 function eqSplitPeriod(total,ids){
  const out={},list=(ids||[]).slice().sort(),n=list.length;if(!n)return out;
  const T=Math.round(Math.max(0,+total||0)*100),base=Math.floor(T/n),rem=T-base*n;
@@ -2519,7 +2522,7 @@ function recon(){
  const A=acc(),K=stock(),D=debts();
  /* اللي على الضباط = رصيد الضابط كله، والمرحّل عليه داخل فيه: الفلوس اللي لسه عليه ما تختفيش من التقفيل لما تترحّل */
  const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()-settleOutT()+settleInT()-departedOwn(),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()-settleOutT()+settleInT()-(departedOwn()+departedSlicesT()),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
  return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:gasM(),misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
 }
 function commitCashCount(raw){
@@ -2539,7 +2542,8 @@ function closingSides(){
   {t:'غاز متبقي في الأنبوبة',v:rc.gasRemaining||0,act:'go(1)'},
   {t:'عهد بره الخزنة',v:rc.ch||0,act:'go(24)'},
   {t:'عجز مستحق على العساكر',v:rc.so||0,act:'go(24)'},
-  {t:'اللي على الضباط (أكلهم ونثرياتهم)',v:rc.owe,act:'go(6)'}];
+  {t:'اللي على الضباط (أكلهم ونثرياتهم)',v:rc.owe,act:'go(6)'},
+  {t:'أساسي ضابط مشي — اتصرف في حسابه',v:departedFeeT(),act:'go(0)'}];
  const B=[{t:'أساسي الميس اللي دخل الخزنة',v:rc.base,act:'go(0)',g:'mine'},
   {t:'رصيد مرحّل من الشهر اللي فات (فلوس الميس)',v:rc.ob||0,act:'go(28)',g:'mine'},
   {t:'مين له فلوس عندنا (بضاعة ما اتدفعتش)',v:rc.pay||0,act:'go(24)',g:'owed'},
@@ -2569,6 +2573,7 @@ function closingWhy(gap){
     ?(sh>0.005?('أساسي الميس '+f(sh)+' + أكل ونثريات '+f(x)+' = عليه '+f(rd(x+sh))+' (أساسي الميس بره المعادلة)'):('دفع '+f(r.paid)+' من إجمالي '+f(r.tot)))
     :('دفع '+f(r.paid)+' من إجمالي '+f(r.tot));
   add(r.o.name+(x>0?': أكل ونثريات عليه':': ليه عند الميس'),-x,"stmtOff('"+r.o.id+"')",red?'red':'',sub) });
+ if(departedFeeT()>0.005)add('أساسي ضابط مشي — اتصرف في حسابه',-departedFeeT(),'go(0)','','فلوس دخلت الخزنة واتصرفت في حسابه قبل ما يمشي');
  Object.keys(D).forEach(k=>{const v=D[k];if(v<=0.005)return;add('ديون لـ '+k,v,'stmtSup('+sup.indexOf(k)+')','','بضاعة استلمناها ولسه ما اتدفعتش')});
  if((rc.wl||0)>0.005)add('هالك وتالف',-rc.wl,'go(3)','','خسارة على الميس');
  if((rc.gf||0)>0.005)add('ضيوف على الميس',-rc.gf,'go(4)','','ضيوف مش تابعين لحد');
@@ -5599,7 +5604,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=280"></script>
-<script src="./updater.js?v=280"></script>
+<script src="./app-sync.js?v=281"></script>
+<script src="./updater.js?v=281"></script>
 </body>
  </html>
