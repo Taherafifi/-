@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='259';
+window.PAGE_V='260';
 (function(){
- var CUR='sofra-v259';
+ var CUR='sofra-v260';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2977,7 +2977,8 @@ function checks(){
   /* مفيش دفع مسجل وعليه أكل — بس لما يكون عليه استهلاك فعلاً، عشان الضابط الجديد ما يعملش ضجة */
   (function(){const rr=acc().rows.find(x=>x.o.id==o.id),con=rr?Math.round(num(rr.bal)*100)/100:0;
    if(dep(o)<=0.005&&reqOf(o)>0.005&&con>0.005)add('warn','أساسي الميس '+esc(o.name)+' مسجل صفر من '+f(reqOf(o))+' — وعليه أكل ونثريات '+f(con),{b:'افتح الضباط',f:"focusDep('"+o.id+"')"},"focusDep('"+o.id+"')");})();
-  if(depShortOf(o)>0.005)add('warn','أساسي الميس '+esc(o.name)+' ناقص '+f(depShortOf(o)),{b:'افتح الضباط',f:"focusDep('"+o.id+"')"},"focusDep('"+o.id+"')");const dc=depCash(o);if(dc<dep(o)-0.005)add('warn','أساسي الميس '+esc(o.name)+' ('+f(dep(o))+') لسه وعد ما دخلش الخزنة',{b:'دخل الخزنة',f:"setDepCash('"+o.id+"',true)"},"offJump('"+o.id+"')")});
+  /* سطر واحد لكل ضابط: يا إما مفيش دفع مسجل وعليه أكل، يا إما دفع جزء وناقص — مش الاتنين */
+  if(dep(o)>0.005&&depShortOf(o)>0.005)add('warn','أساسي الميس '+esc(o.name)+' ناقص '+f(depShortOf(o)),{b:'افتح الضباط',f:"focusDep('"+o.id+"')"},"focusDep('"+o.id+"')");const dc=depCash(o);if(dc<dep(o)-0.005)add('warn','أساسي الميس '+esc(o.name)+' ('+f(dep(o))+') لسه وعد ما دخلش الخزنة',{b:'دخل الخزنة',f:"setDepCash('"+o.id+"',true)"},"offJump('"+o.id+"')")});
  const rc=recon();
  if(rc.diff!==null&&Math.abs(rc.diff)>=0.5)add('bad',(rc.diff<0?'عجز ':'زيادة ')+f(Math.abs(rc.diff))+' في تقفيل الميس',{b:'اكتب الجرد',f:'go(22)'});
  else if(S.officers.length&&(S.buys.length||S.pays.length)&&Math.abs(rc.led-rc.exp)>=0.5){
@@ -5389,7 +5390,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=259"></script>
-<script src="./updater.js?v=259"></script>
+<script src="./app-sync.js?v=260"></script>
+<script src="./updater.js?v=260"></script>
 </body>
  </html>
