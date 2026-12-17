@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='263';
+window.PAGE_V='266';
 (function(){
- var CUR='sofra-v263';
+ var CUR='sofra-v266';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2322,24 +2322,30 @@ function planGo(d,j){S.pre={n:S.plan[dayStr(d)+'|'+TK[j]]||'',c:'',d:dayStr(d),t
 /* ---------- النثريات ---------- */
 function mInv(){
  const rows={};
- const get=(src,item,unit)=>rows[src+'|'+item]=rows[src+'|'+item]||{src,item,unit,open:0,ov:0,bq:0,bv:0};
+ /* المفتاح بالصنف والوحدة مع بعض: صنفين بنفس الاسم بوحدتين مختلفتين يفضلوا سطرين */
+ const mkey=(src,item,unit)=>src+'|'+item+'|'+(unit||'');
+ const legacyKey=k=>{const p=String(k||'').split('|');return p.length>=3?p[0]+'|'+p[1]:k};
+ /* المفتاح القديم (من غير الوحدة) بيتقري بس لو مفيش غير سطر واحد بالاسم ده — وإلا يكتب على اتنين */
+ const legacyClaimed={};
+ const remOf=k=>{const v=S.mrem[k];if(v!==undefined&&v!=='')return v;const lk=legacyKey(k);if(lk===k)return undefined;const lv=S.mrem[lk];if(lv===undefined||lv==='')return undefined;if(legacyClaimed[lk])return undefined;legacyClaimed[lk]=1;return lv};
+ const get=(src,item,unit)=>{const k=mkey(src,item,unit);return rows[k]=rows[k]||{src,item,unit,open:0,ov:0,bq:0,bv:0}};
  Object.keys(S.mst).forEach(k=>{const o=S.mst[k],r=rows[k]=rows[k]||{src:o.src,item:o.item,unit:o.unit,open:0,ov:0,bq:0,bv:0};r.open=o.q;r.ov=o.v});
  S.buys.filter(b=>b.k=='m'&&(b.p||0)==S.per).forEach(b=>{const r=get('b',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit);r.bv+=b.total});
  S.iss.filter(b=>b.k=='m'&&(b.p||0)==S.per).forEach(b=>{const r=get('i',b.item,b.unit);r.bq+=convQ(b.qty,b.unit,r.unit)});
- Object.keys(rows).forEach(k=>{const r=rows[k];r.av=r.open+r.bq;r.avg=r.av>0?(r.ov+r.bv)/r.av:0;const m=S.mrem[k];r.rem=(m===undefined||m==='')?0:Math.min(num(m),r.av);r.used=r.av-r.rem;r.usedV=r.used*r.avg;r.remV=r.rem*r.avg});
+ Object.keys(rows).forEach(k=>{const r=rows[k];r.av=r.open+r.bq;r.avg=r.av>0?(r.ov+r.bv)/r.av:0;const m=remOf(k);r.uncounted=(m===undefined||m==='');r.rem=r.uncounted?0:Math.min(num(m),r.av);r.used=r.av-r.rem;r.usedV=r.used*r.avg;r.remV=r.rem*r.avg});
  return rows;
 }
 function miscUsed(){return Object.values(mInv()).reduce((a,r)=>a+r.usedV,0)}
 function setRem(i,v){
  const k=(window.MK||[])[i],r=mInv()[k];if(!r)return;
  const prev=S.mrem[k]==null?null:num(S.mrem[k]),next=v===''?null:num(v);if(prev===next)return;
- if(next===null)delete S.mrem[k];else S.mrem[k]=next;
+ delete S.mrem[legacyKey(k)];if(next===null)delete S.mrem[k];else S.mrem[k]=next;
  logIt('باقي النثريات: '+r.item+' = '+f(r.av>0?Math.min(next||0,r.av):0)+(r.unit?' '+r.unit:'')+(next===null?' (اتمسحت الكمية المسجلة)':''));save();draw();
 }
 function vm(){
  const A=acc(),I=mInv(),ks=Object.keys(I);window.MK=ks;
  const cylGas=S.meals.reduce((a,m)=>a+((m.gasCents||0)/100),0);
- const rows=ks.map((k,i)=>{const r=I[k];return `<tr><td>${esc(r.item)}</td><td>${f(r.av)} ${esc(r.unit)}</td><td><input type='number' value='${S.mrem[k]===undefined?'':S.mrem[k]}' placeholder='0' onchange='setRem(${i},this.value)'></td><td>${f(r.usedV)}</td></tr><tr class='sub'><td colspan='4'><small class='mu'>${sundSub(r)}</small></td></tr>`}).join('');
+ const rows=ks.map((k,i)=>{const r=I[k];return `<tr><td>${esc(r.item)}${r.uncounted?`<br><small class='pay' style='font-size:11px'>مفيش متبقي مسجل — هتتحسب خلصت كلها</small>`:''}</td><td>${f(r.av)} ${esc(r.unit)}</td><td><input type='number' value='${(()=>{const v=remOf(k);return v===undefined?'':v})()}' placeholder='0' onchange='setRem(${i},this.value)'></td><td>${f(r.usedV)}</td></tr><tr class='sub'><td colspan='4'><small class='mu'>${sundSub(r)}</small></td></tr>`}).join('');
  const per=A.rows.map(r=>`<tr><td>${esc(r.o.name)}</td><td>${r.cnt}</td><td>${f(r.nc)}</td></tr>`).join('');
  return `${gasCard()}<div class='card'><h2>النثريات (غاز، توابل، صابون...)</h2>
  <p class='mu'>سجّلها في «المشتريات» بنوع «نثريات» أو في «الصرف» بنوع «نثريات». هنا بتكتب المتبقي منها آخر الشهر (سيبه فاضي لو اتستهلكت كلها)، والمتبقي بيتنقل للشهر الجديد.</p>
@@ -5408,7 +5414,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=263"></script>
-<script src="./updater.js?v=263"></script>
+<script src="./app-sync.js?v=266"></script>
+<script src="./updater.js?v=266"></script>
 </body>
  </html>
