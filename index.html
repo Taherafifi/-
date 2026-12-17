@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='277';
+window.PAGE_V='278';
 (function(){
- var CUR='sofra-v277';
+ var CUR='sofra-v278';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -281,7 +281,9 @@ details p,details li{margin:6px 0;font-size:15px;line-height:22px}
 .rpt{background:#fff;color:#000;padding:12px;border-radius:8px;direction:rtl;
  font-family:-apple-system,"SF Arabic","SF Pro Text",system-ui,"Noto Sans Arabic",Cairo,Tahoma,sans-serif;
  line-height:1.5;font-size:13px;overflow-x:auto}
-.rpt h1{font-size:18px;margin:0 0 6px;color:#000}.rpt h2{font-size:14px;margin:12px 0 4px;color:#000}
+.rpt h1{font-size:18px;margin:0 0 6px;color:#000}
+/* في نسخة الـPDF بس: سطر العنوان أوسع شوية عشان html2canvas ما يقصّش أعلى الحروف */
+.rpt.pdfbox h1{line-height:1.9}.rpt h2{font-size:14px;margin:12px 0 4px;color:#000}
 .rpt table{border-collapse:collapse;width:100%;font-size:11.5px}
 .rpt .hd{display:flex;flex-wrap:wrap;gap:4px 18px}
 .rpt .hd span{display:inline-block;white-space:nowrap}
@@ -2691,8 +2693,8 @@ function pdfActHtml(id){
   ?`<a class="g" href="${waLink(id)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;padding:4px 10px;border:1px solid var(--ln);border-radius:6px;color:var(--tx)">واتساب نصي</a>`
   :`<button class="g off" type="button" onclick="waNoPhone('${id}',this)">واتساب نصي</button>`;
  const acts=ready
-  ?`<div class="pact"><button class="b" type="button" onclick="shareReady('${id}')">إرسال</button><button class="g" type="button" onclick="dlPdf('${id}')">تنزيل</button>${wa}</div>`
-  :`<div class="pact"><button class="b" type="button" onclick="prepPdf('${id}')">جهّز PDF</button>${wa}</div>`;
+  ?`<div class="pact"><button class="b" type="button" onclick="shareReady('${id}')">إرسال</button><button class="g" type="button" onclick="dlPdf('${id}')">تنزيل</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة / حفظ PDF</button>${wa}</div>`
+  :`<div class="pact"><button class="b" type="button" onclick="prepPdf('${id}')">جهّز PDF</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة / حفظ PDF</button>${wa}</div>`;
  const msg=PM?`<div class="pmsg ${PM.kind||''}">${esc(PM.txt)}</div>`:'';
  const note=(o&&!ph&&!(PM&&PM.kind=='err'))?`<div class="pnote">الـPDF بيتجهز وينزل عادي. الرقم مطلوب للإرسال على واتساب بس.</div>`:'';
  return msg+acts+note+(sent?`<div class="pstate"><span class="dot g"></span>تم الإرسال ${esc(sent)}</div>`:'');
@@ -2919,13 +2921,89 @@ async function libs(){
  if(!window.html2canvas)await loadJs('html2canvas.min.js?v=1');
  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs('jspdf.umd.min.js?v=1');
 }
+/* حدود الصفحة في CSS px: عرض الصندوق 794px = 210مم، وارتفاع الصفحة 297مم = 1123px */
+const PDFW=794, PDFPAGE=Math.round(794*297/210), PDFPAD=24, PDFHEAD=0;
 async function makePdfHtml(html){
  await libs();
- const box=document.createElement('div');box.className='rpt';box.style.cssText='position:absolute;left:-10000px;top:0;width:794px;box-sizing:border-box;padding:24px';box.innerHTML=html;document.body.appendChild(box);
- let cv;try{cv=await html2canvas(box,{scale:2,backgroundColor:'#ffffff'})}finally{document.body.removeChild(box)}
- const pdf=new window.jspdf.jsPDF('p','mm','a4'),pw=210,ph=297,pxH=Math.floor(cv.width*ph/pw);
- for(let y=0,pg=0;y<cv.height;y+=pxH,pg++){const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(pxH,cv.height-y);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,y,cv.width,c.height,0,0,cv.width,c.height);if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,pw,c.height*pw/cv.width)}
+ const box=document.createElement('div');box.className='rpt pdfbox';
+ /* overflow ظاهر عشان شريط التمرير ما يتصوّرش، والهوامش زي الشاشة بالظبط */
+ box.style.cssText='position:absolute;left:-10000px;top:0;width:'+PDFW+'px;box-sizing:border-box;padding:'+(PDFPAD+PDFHEAD)+'px '+PDFPAD+'px '+PDFPAD+'px;overflow:visible;background:#fff';
+ box.innerHTML=html;document.body.appendChild(box);
+ let cv,items,heads,headsH;
+ try{
+  const bt=box.getBoundingClientRect();
+  const rel=r=>({t:Math.round((r.top-bt.top)*2),b:Math.round((r.bottom-bt.top)*2)});
+  items=[];heads=[];
+  [...box.children].forEach(el=>{
+   if(el.tagName==='TABLE'){
+    const tbIdx=heads.length,rows=[...el.querySelectorAll('tr')];
+    const hr=rows[0]?rel(rows[0].getBoundingClientRect()):null;
+    heads.push(hr&&rows[0].querySelector('th')?hr:null);
+    rows.forEach((tr,i)=>{const g=rel(tr.getBoundingClientRect());items.push({t:g.t,b:g.b,kind:'row',tb:tbIdx,first:i===0})});
+   }else{
+    const g=rel(el.getBoundingClientRect());
+    items.push({t:g.t,b:g.b,kind:el.tagName==='H2'||el.tagName==='H1'?'head':'block'});
+   }
+  });
+  /* العنوان بيفضل مع أول صف بعده */
+  for(let i=items.length-2;i>=0;i--){if(items[i].kind==='head'&&items[i+1]){items[i].b=items[i+1].b;items[i].glue=i+1}}
+  cv=await html2canvas(box,{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0});
+  headsH=heads.map(h=>h?h.b-h.t:0);
+ }finally{document.body.removeChild(box)}
+ const pagePx=Math.round(cv.width*297/210), y0=PDFHEAD*2;
+ /* ترتيب الصفحات: ما نكسرش صف، والعنوان ما ينفصلش عن أول صف، ونكرر عنوان الجدول لو الصفحة بدأت جواه */
+ const pages=[];let pageStart=y0,head=null;
+ const headFor=it=>(it&&it.kind==='row'&&!it.first&&heads[it.tb])?it.tb:null;
+ for(let i=0;i<items.length;i++){
+  const it=items[i];
+  if(it.t<=pageStart)continue;
+  /* هامش سفلي زي هامش الصفحة، عشان الصف ما يلزقش في حد الصفحة */
+  const budget=pagePx-(head!=null?headsH[head]:0)-2*PDFPAD;
+  if(it.b-pageStart>budget){
+   pages.push({start:pageStart,end:it.t,head});
+   pageStart=it.t;head=headFor(it);
+  }
+ }
+ if(pageStart<cv.height)pages.push({start:pageStart,end:cv.height,head});
+ const pdf=new window.jspdf.jsPDF('p','mm','a4'),pw=210;
+ pages.forEach((pg,i)=>{
+  const hh=pg.head!=null?headsH[pg.head]:0;
+  const h=Math.min(pagePx,(pg.end-pg.start)+hh);
+  const c=document.createElement('canvas');c.width=cv.width;c.height=h;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(hh){const hd=heads[pg.head];x.drawImage(cv,0,hd.t,cv.width,hh,0,0,cv.width,hh)}
+  x.drawImage(cv,0,pg.start,cv.width,pg.end-pg.start,0,hh,cv.width,pg.end-pg.start);
+  if(i)pdf.addPage();
+  pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,pw,h*pw/cv.width);
+ });
  return pdf.output('blob');
+}
+/* نسخة للطباعة: نص حقيقي مش صورة — المتصفح بيصطّف الصفحات بنفسه، بيكرر رأس الجدول، وما بيكسرش صف */
+const PRINT_CSS=`@media print{
+ @page{size:A4;margin:10mm 8mm}
+ html,body{background:#fff!important}
+ body>*:not(#printbox){display:none!important}
+ #printbox{display:block!important;position:static!important;left:auto!important;top:auto!important;width:auto!important;max-width:none!important;padding:0!important;background:#fff!important;color:#000!important;overflow:visible!important;border-radius:0!important}
+ #printbox table{width:100%!important;font-size:10.5px!important}
+ #printbox thead{display:table-header-group}
+ #printbox tr{break-inside:avoid;page-break-inside:avoid}
+ #printbox h1,#printbox h2{break-after:avoid;page-break-after:avoid}
+ #printbox .hd{break-inside:avoid}
+}`;
+function printStmt(id){
+ const I=pdfInfo(id);if(!I)return;
+ const old=document.getElementById('printbox');if(old)old.remove();
+ const box=document.createElement('div');box.id='printbox';box.className='rpt';box.innerHTML=I.html;
+ /* رأس الجدول بيتحوّل thead عشان يتكرر على كل صفحة في الطباعة */
+ box.querySelectorAll('table').forEach(t=>{const first=t.querySelector('tr');
+  /* المتصفح بيحط الصفوف جوه tbody، فالـ thead بيتحط في أول الجدول والصف بيتنقل جواه */
+  if(first&&first.querySelector('th')&&!t.querySelector('thead')){const th=document.createElement('thead');t.insertBefore(th,t.firstChild);th.appendChild(first)}});
+ let css=document.getElementById('printcss');
+ if(!css){css=document.createElement('style');css.id='printcss';css.textContent=PRINT_CSS;document.head.appendChild(css)}
+ document.body.appendChild(box);
+ const done=()=>{try{box.remove()}catch(e){}};
+ window.addEventListener('afterprint',done,{once:true});
+ setTimeout(()=>{try{window.print()}catch(e){}setTimeout(done,3000)},80);
 }
 function pdfInfo(id){
  id=String(id);
@@ -5486,7 +5564,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=277"></script>
-<script src="./updater.js?v=277"></script>
+<script src="./app-sync.js?v=278"></script>
+<script src="./updater.js?v=278"></script>
 </body>
  </html>
