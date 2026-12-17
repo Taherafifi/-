@@ -1055,8 +1055,9 @@ async function pushOfficerEnable(){
   let sub=await reg.pushManager.getSubscription();
   /* اشتراك بمفتاح قديم: يتشال ويتعمل واحد بالمفتاح الحالي */
   if(sub){try{const want=pushU8(PUSH_PUB),cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
-    let same=!!cur&&cur.length===want.length;if(same)for(let i=0;i<cur.length;i++)if(cur[i]!==want[i]){same=false;break}
-    if(!same){await sub.unsubscribe();sub=null}}catch(e){}}
+    let same=!cur||cur.length===want.length;if(cur&&same)for(let i=0;i<cur.length;i++)if(cur[i]!==want[i]){same=false;break}
+    let stale=false;try{stale=localStorage.getItem('mess_pushkey')!==PUSH_PUB}catch(e){}
+    if(!same||stale){await sub.unsubscribe();sub=null}}catch(e){}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(PUSH_PUB)});
   const j=sub.toJSON();
   await rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:String(navigator.userAgent||'').slice(0,120)});
@@ -1064,6 +1065,7 @@ async function pushOfficerEnable(){
   try{snDraw()}catch(e){}
   alert('التنبيهات شغالة ✓ هتوصلك حتى لو البرنامج مقفول.')
  }catch(e){alert('مش قادر أشغّل التنبيهات: '+((e&&e.message)||e))}}
+const pushKeySaved=()=>{try{localStorage.setItem('mess_pushkey',PUSH_PUB)}catch(e){}};
 async function pushOfficerSync(){
  if(!P||P.role!='officer'||!pushOK())return;
  try{if(Notification.permission!=='granted')return;
@@ -1071,9 +1073,11 @@ async function pushOfficerSync(){
   let sub=await reg.pushManager.getSubscription();
   if(sub){try{const want=pushU8(PUSH_PUB),cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
     let same=!!cur&&cur.length===want.length;if(same)for(let i=0;i<cur.length;i++)if(cur[i]!==want[i]){same=false;break}
-    if(!same){await sub.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(PUSH_PUB)})}}catch(e){}}
+    let stale=false;try{stale=localStorage.getItem('mess_pushkey')!==PUSH_PUB}catch(e){}
+    if(!same||stale){await sub.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(PUSH_PUB)})}}catch(e){}}
   if(!sub)return;
   const j=sub.toJSON();
+  pushKeySaved();
   await rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:String(navigator.userAgent||'').slice(0,120)});
  }catch(e){}}
 function pushOfficerRow(){

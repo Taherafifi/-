@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='248';
+window.PAGE_V='249';
 (function(){
- var CUR='sofra-v248';
+ var CUR='sofra-v249';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -5244,11 +5244,15 @@ function pushKeyMatches(sub){
  try{
   const want=b64u2u8(VAPID_PUB);
   const cur=(sub&&sub.options&&sub.options.applicationServerKey)?new Uint8Array(sub.options.applicationServerKey):null;
-  if(!cur||cur.length!==want.length)return false;
+  if(!cur)return true;
+  if(cur.length!==want.length)return false;
   for(let i=0;i<cur.length;i++)if(cur[i]!==want[i])return false;
   return true;
  }catch(e){return true}
 }
+const PUSH_KEYTAG='mess_pushkey';
+const pushKeyChanged=()=>{try{return localStorage.getItem(PUSH_KEYTAG)!==VAPID_PUB}catch(e){return false}};
+const pushKeySaved=()=>{try{localStorage.setItem(PUSH_KEYTAG,VAPID_PUB)}catch(e){}};
 const b64u2u8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
 function pushStore(sub){
  const j=JSON.parse(JSON.stringify(sub));
@@ -5268,9 +5272,12 @@ async function pushEnable(){
   if(perm!=='granted')return toast('من غير إذن الإشعارات مفيش حاجة هتوصلك.');
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
-  if(sub&&!pushKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
+  if(sub&&(pushKeyChanged()||!pushKeyMatches(sub))){
+   const dead=sub.endpoint;try{await sub.unsubscribe()}catch(e){}sub=null;
+   S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==dead);
+  }
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)});
-  pushStore(sub);logIt('تشغيل التنبيهات على الموبايل');save();draw();
+  pushKeySaved();pushStore(sub);logIt('تشغيل التنبيهات على الموبايل');save();draw();
   toast('التنبيهات شغالة ✓');
  }catch(e){toast('مش قادر أشغّل التنبيهات: '+((e&&e.message)||e))}
 }
@@ -5285,9 +5292,15 @@ async function pushResync(){
   if(Notification.permission!=='granted')return;
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
-  /* اشتراك اتعمل بمفتاح قديم: بنشيله ونعمل واحد بالمفتاح الحالي من غير ما يلمس حاجة */
-  if(sub&&!pushKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null;S.pushSubs=[]}
+  /* اشتراك اتعمل بمفتاح قديم: بنشيله ونعمل واحد بالمفتاح الحالي، وبنشيل الاشتراك الميت من القايمة */
+  if(sub&&(pushKeyChanged()||!pushKeyMatches(sub))){
+   const dead=sub.endpoint;
+   try{await sub.unsubscribe()}catch(e){}
+   sub=null;
+   S.pushSubs=(S.pushSubs||[]).filter(x=>x&&x.endpoint!==dead);
+  }
   if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)})}catch(e){return}}
+  pushKeySaved();
   const ep=sub.endpoint;
   if((S.pushSubs||[]).some(x=>x&&x.endpoint===ep))return;
   pushStore(sub);save();draw();
@@ -5340,7 +5353,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=248"></script>
-<script src="./updater.js?v=248"></script>
+<script src="./app-sync.js?v=249"></script>
+<script src="./updater.js?v=249"></script>
 </body>
  </html>
