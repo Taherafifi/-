@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='245';
+window.PAGE_V='246';
 (function(){
- var CUR='sofra-v245';
+ var CUR='sofra-v246';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1257,8 +1257,25 @@ function gasCloseStep(){
 function gasCloseAllowed(){
  const c=gasActive();
  if(S.editM){alert('احفظ أو الغِ تعديل الوجبة قبل القفل.');return false;}
+ {const bad=gasClosedHold();
+  if(bad.length){alert('فيه '+bad.length+' أنبوبة مقفولة وفيها باقي — المبلغ ده مش محسوب في المرحّل. رجّعها مفتوحة من «النثريات» الأول، وبعدها اقفل الشهر.');return false;}}
  if(c&&gasUses(c).length){alert(!(c.costCents>0)?('في '+gasUses(c).length+' وجبة متعلّم عليها استخدام الغاز على أنبوبة صرف بدون تكلفة. اقفل الأنبوبة من «النثريات» الأول، وبعدها اقفل الشهر.'):('في '+gasUses(c).length+' وجبة متعلّم عليها استخدام الغاز ولسه ما اتوزّعتش. وزّعها من «النثريات» الأول، وبعدها اقفل الشهر.'));return false;}
  return true;
+}
+/* أنبوبة اتقفلت وفيها باقي: قيمتها بتخرج من gasBalance ومن المرحّل، فالحالة دي ما تعديش في صمت */
+function gasClosedHold(){try{return gasCanWrite()?(S.gasCylinders||[]).filter(c=>c.closed&&(c.remainingCents||0)>0):[]}catch(e){return []}}
+function gasClosedStep(){
+ const L=gasClosedHold();if(!L.length)return null;
+ return {t:'غاز مقفول وفي باقي: '+L.length,ok:false,
+  b:`<p class='pay'>${L.length} أنبوبة مقفولة وفيها باقي — المبلغ ده مش محسوب في المرحّل.</p>`+L.map(c=>`<div class="lr"><span class="rl"><b>${gasBadge(c)}</b><small>مقفولة وفيها ${f((c.remainingCents||0)/100)} جنيه</small></span><button class="compactBtn" onclick='gasReopen(${JSON.stringify(c.id)})'>رجّعها مفتوحة</button></div>`).join('')+'<p class="mu">رجّعها مفتوحة عشان الباقي يرجع يتحسب في المرحّل، أو وزّعه على وجبات الشهر الأول.</p>'};
+}
+function gasReopen(id){
+ if(!gasCanWrite())return;
+ const c=gasFind(id);if(!c||!c.closed)return;
+ if(!confirm('هنرجّع الأنبوبة '+c.id.slice(-4)+' مفتوحة وفيها '+f((c.remainingCents||0)/100)+' جنيه، فالباقي بتاعها يرجع يتحسب في المرحّل.\nمفيش مبلغ هيتغيّر على وجبات.\n\nتكمّل؟'))return;
+ c.waiting=!!gasActive();c.closed=false;delete c.settledPeriod;delete c.lastAllocation;
+ logIt('أنبوبة كانت مقفولة وفيها باقي رجعت مفتوحة: '+c.id.slice(-4)+' بمبلغ '+f((c.remainingCents||0)/100)+' جنيه');
+ save();draw();toast('الأنبوبة رجعت مفتوحة والباقي بتاعها بقى محسوب في المرحّل');
 }
 /* ---------- تذكير الأنبوبة ---------- */
 function gasRemInit(){if(S.gasRem&&S.gasRem.at)return;S.gasRem={at:Date.now(),life:0,snooze:0,hist:[]};try{save()}catch(e){}}
@@ -2882,6 +2899,9 @@ function checks(){
  const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,amt:(+m.total||0),
   why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'});seen[k]=1});
  [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
+ gasClosedHold().forEach(c=>add('bad','أنبوبة مقفولة وفيها باقي ('+f((c.remainingCents||0)/100)+' جنيه) — المبلغ ده مش محسوب في المرحّل',{b:'رجّعها مفتوحة',f:'gasReopen('+JSON.stringify(c.id)+')'},null,{note:true,amt:Math.round((c.remainingCents||0))/100,
+  why:'الأنبوبة اتقفلت وفيها '+f((c.remainingCents||0)/100)+' جنيه، والقفل بيحسب الباقي من الأنابيب المفتوحة بس.',
+  fix:'رجّعها مفتوحة عشان الباقي يرجع يتحسب في المرحّل، أو وزّعه على وجبات الشهر الأول.'}));
  const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'openBuy({item:'+JSON.stringify(k)+'})'})}});
  Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn',(k?('سداد زيادة لـ '+esc(k)):'سداد زيادة لاسم مش مكتوب')+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'},null,{note:true,amt:Math.round(-D[k]*100)/100,
   why:(k?'دفعت أكتر من المستحق لـ '+esc(k):'فيه سداد أكتر من المستحق مسجل من غير اسم')+'، والزيادة مش محسوبة في مكانها.',
@@ -3049,6 +3069,7 @@ function monNoteWhy(t){
  if(has('من غير آكلين'))return {why:'الوجبة مسجلة ومحدش محسوب عليها، فتكلفتها واقعة على الميس لوحده.',fix:'افتح الوجبة وحدّد مين أكل.'};
  if(has('من غير تاريخ'))return {why:'من غير تاريخ مش بتدخل في يوم ولا في تقفيل الشهر.',fix:'افتح الوجبة وحدّد تاريخها.'};
  if(has('وهو في إجازة'))return {why:'ضابط في إجازة محسوب على وجبة، فاللي عليه زايد.',fix:'افتح الوجبة وشيله من الآكلين.'};
+ if(has('أنبوبة مقفولة وفيها باقي'))return {why:'الأنبوبة اتقفلت وفيها فلوس، والقفل بيحسب الباقي من الأنابيب المفتوحة بس، فالمبلغ ده مش داخل في المرحّل.',fix:'رجّعها مفتوحة عشان الباقي يرجع يتحسب في المرحّل، أو وزّعه على وجبات الشهر الأول.'};
  if(has('سالب'))return {why:'اتصرف من الصنف أكتر من اللي اتسجل، فالرصيد بالسالب وقيمة المخزون غلط.',fix:'راجع المشتريات والصرف للصنف.'};
  if(has('وحدات مش قابلة للتحويل'))return {why:'الوحدات مش قابلة للتحويل، فالمخزون بيتحسب غلط.',fix:'راجع وحدات المشتريات للصنف.'};
  if(has('سداد زيادة'))return {why:'دفعت أكتر من المستحق، والزيادة مش محسوبة في مكانها.',fix:'راجع السداد وسجّل الفرق.'};
@@ -3420,6 +3441,7 @@ function auditFindings(){
   add({sev:'bad',title:'مورد اتدفع له أكتر من المستحق',day:'',where:'الموردين',who:k,amount:-d.rem,act:'stmtSup('+i+')',fix:{b:'افتح كشف المورد',f:'stmtSup('+i+')'}})});
  [['b',K,'المخزون'],['i',KI,'الصرف']].forEach(z=>{const Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)
   add({sev:'bad',title:'رصيد '+k+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit||'')+')',day:'',where:z[2],who:'',amount:Math.abs(Z[k].q)*(Z[k].ppu||0),act:'go(3)',fix:{b:'افتح المخزون',f:'go(3)'}})})});
+ gasClosedHold().forEach(c=>add({sev:'bad',title:'أنبوبة مقفولة وفيها باقي ('+f((c.remainingCents||0)/100)+' جنيه) — المبلغ ده مش محسوب في المرحّل',day:'',where:'الغاز',who:c.id.slice(-4),amount:Math.round((c.remainingCents||0))/100,act:'gasReopen('+JSON.stringify(c.id)+')',fix:{b:'رجّعها مفتوحة',f:'gasReopen('+JSON.stringify(c.id)+')'}}));
  custList().forEach((w,i)=>{const d=custData(w);if(d.bal<=0.005)return;
   add({sev:'warn',title:'عهدة مستلمة ومش مرجّع منها باقي',day:(d.adv[d.adv.length-1]||{}).d||'',where:'الموردين والعهد',who:w,amount:d.bal,act:'stmtCust('+i+')',fix:{b:'افتح العهدة',f:'stmtCust('+i+')'}})});
  A.rows.forEach(r=>{if(r.bal<=0.005)return;
@@ -4752,6 +4774,7 @@ function vwiz(){
  const st=[
   {t:'جرد المخزون والنثريات المتبقية',ok:!!W.s1,b:`${neg.length?`<p class='pay'>أرصدة سالبة: ${neg.map(esc).join('، ')}</p>`:''}${unent.length?`<p class='mu'>نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها): ${unent.map(k=>esc(I[k].item)).join('، ')}</p>`:''}<p class='mu'>راجع الأرصدة بالعدّ الفعلي واعمل «جرد» للي مختلف، واكتب المتبقي من النثريات.</p><button class='g' onclick='go(3)'>المخزون</button> <button class='g' onclick='go(9)'>النثريات</button><br><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.s1?'checked':''} onchange='wizSet("s1",this.checked)'>خلّصت الجرد</label>`},
   ...(gasCloseStep()?[gasCloseStep()]:[]),
+  ...(gasClosedStep()?[gasClosedStep()]:[]),
   {t:'عجز الاستلام والتسليم',ok:true,b:shortCard()+shWiz()},
   {t:'عدّ الخزنة',ok:cashOk,b:rcHtml(rc,true)+gapHtml()},
   {t:'مراجعة البيانات',ok:!bad.length&&audit().ok,b:auditBrief()+(bad.length?bad.slice(0,10).map(x=>`<div class='li'><span class='pay'>⚠ ${x.t}</span></div>`).join('')+`<button class='g' onclick='go(11)'>الرئيسية (التفاصيل)</button>`:`<p class='ref'>✓ مفيش مشاكل مهمة${ck.length?' ('+ck.length+' ملاحظة عادية)':''}.</p>`)},
@@ -5303,7 +5326,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=245"></script>
-<script src="./updater.js?v=245"></script>
+<script src="./app-sync.js?v=246"></script>
+<script src="./updater.js?v=246"></script>
 </body>
  </html>
