@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='279';
+window.PAGE_V='280';
 (function(){
- var CUR='sofra-v279';
+ var CUR='sofra-v280';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1129,6 +1129,32 @@ function splitWeighted(total,ids,weights){
  out[ids[last]]=(T-used)/100;
  return out;
 }
+/* القسمة على اللي على القوايمة، ونصيب اللي اتصفّى بيتشال من البوتقة قبلها لأنه خرج مع تسويته.
+   يعني تسوية ضابط ما بتغيّرش حساب أي ضابط تاني: نفس المبلغ بيتقسم على واحد أقل بعد ما نصيبه خرج.
+   اللي مشي من غير تسوية مش مسجّل هنا، فنصيبه بيفضل على القوايمة.
+   والباقي (كسور القرش) بيتحط على آخر ضابط بترتيب المعرّف، مش بترتيب القايمة،
+   عشان نفس الشهر ما يطلعش أرقام مختلفة لو ضابط رجع. */
+function settledSlices(){
+ const g=(S.offGone||[]).filter(x=>x.per===S.per&&x.how==='settled');
+ const R=n=>Math.round((+n||0)*100)/100;
+ return {eq:R(g.reduce((a,x)=>a+(+x.eqShare||0),0)),wsh:R(g.reduce((a,x)=>a+(+x.wshShare||0),0)),sub:R(g.reduce((a,x)=>a+(+x.subShare||0),0))};
+}
+function eqSplitPeriod(total,ids){
+ const out={},list=(ids||[]).slice().sort(),n=list.length;if(!n)return out;
+ const T=Math.round(Math.max(0,+total||0)*100),base=Math.floor(T/n),rem=T-base*n;
+ list.forEach(id=>out[id]=base/100);
+ out[list[n-1]]=Math.round((out[list[n-1]]*100+rem))/100;
+ return out;
+}
+function wSplitPeriod(total,ids,weightOf){
+ const out={},list=(ids||[]).slice().sort(),n=list.length;if(!n)return out;
+ const T=Math.round(Math.max(0,+total||0)*100),W=list.reduce((a,id)=>a+(+weightOf(id)||0),0);
+ if(!W)return eqSplitPeriod(total,list);
+ let used=0;
+ list.forEach(id=>{const c=Math.floor(T*(+weightOf(id)||0)/W);out[id]=c/100;used+=c});
+ out[list[n-1]]=Math.round((out[list[n-1]]*100+(T-used)))/100;
+ return out;
+}
 function eqSplit(total,ids){const n=(ids||[]).length,out={};if(!n||!isFinite(total))return out;
  const base=Math.round(total/n*100)/100;
  ids.forEach((id,i)=>{out[id]=i===n-1?Math.round((total-base*(n-1))*100)/100:base});return out}
@@ -1447,20 +1473,23 @@ function acc(){
     الهالك بيفضل على اللي أكلوا. غاز الأنبوبة بيتحسب على الوجبة لوحده، وخانة الغاز اليدوية اتشالت. */
  /* القسمة على اللي موجودين فعلاً: لما ضابط يمشي، عدد اللي بيقسموا بينقص مع كل حاجة بتتقسم،
     عشان اللي اتصرف يتقسم كله ومفيش نصيب يضيع على حد مشي */
- const NO=S.officers.length,N=NO,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
+ const roll=S.officers.map(o=>o.id),NO=roll.length,N=NO,subT=S.meals.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
  const poolEq=S.misc+miscUsed(),poolMv=gasM()+wasteDist(),TI=poolEq+poolMv,por=S.meals.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0;
  /* نصيب الأكل المدعوم بالقرش الصح: كل ضابط بياخد عدد قروش صحيح، والباقي على آخر ضابط،
     والمجموع لازم يساوي المصروف المدعوم بالظبط — مفيش كسر قرش يضيع ومفيش قرش يتولد. */
- const subBase=NO?Math.floor((subT/NO)*100)/100:0;
- const subLast=NO?Math.round((subT-subBase*(NO-1))*100)/100:0;
+ const cntOf=id=>S.meals.reduce((a,m)=>a+((m.eaters||[]).includes(id)?1:0),0);
+ const SS=settledSlices();
+ const subEq=eqSplitPeriod(subT-SS.sub,roll);
+ const subBase=roll.length?(subEq[roll.slice().sort()[0]]||0):0;
+ const subLast=roll.length?(subEq[roll.slice().sort().pop()]||0):0;
  const sub1=subBase;
- const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
- /* الهالك والغاز الموزّع بيتقسم على الأنصبة بالقرش الصح، والباقي على آخر ضابط أكل */
- const cnts=S.officers.map(o=>S.meals.reduce((a,m)=>a+((m.eaters||[]).includes(o.id)?1:0),0));
- const wsh=splitWeighted(poolMv,S.officers.map(o=>o.id),cnts);
- return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,subLast,rows:S.officers.map((o,i)=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=shareOf(m,o.id);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
-  const subShare=(i===S.officers.length-1)?subLast:subBase;
-  const pool=eq[o.id]||0,nc=pool+(wsh[o.id]||0)+gas,sh=subShare+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,nc,sh,op,paid,tot,bal:tot-paid}})};
+ const eq=eqSplitPeriod(poolEq-SS.eq,roll);
+ /* الهالك والغاز الموزّع بيتقسم على الأنصبة بالقرش الصح، والباقي على آخر ضابط بترتيب المعرّف */
+ const wsh=wSplitPeriod(poolMv-SS.wsh,roll,cntOf);
+ const settledSlice=Math.round((SS.eq+SS.wsh)*100)/100;
+ return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,subLast,settledSlice,rows:S.officers.map((o,i)=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=shareOf(m,o.id);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
+  const subShare=subEq[o.id]||0;
+  const pool=eq[o.id]||0,wshv=wsh[o.id]||0,nc=pool+wshv+gas,sh=subShare+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,wsh:wshv,nc,sh,op,paid,tot,bal:tot-paid}})};
 }
 /* ---------- سجل الشكاوى والاعتراضات ---------- */
 const CMPST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'};
@@ -1820,7 +1849,10 @@ function offSettleRec(id){
  if((S.settle||[]).some(x=>x.o==id&&!x.paid))return toast('تسوية '+who+' مسجلة ولسه ما اتدفعتش.');
  const why=st.net<-0.005?('تصفية '+who+' — خرج من الميس'):st.net>0.005?('تصفية '+who+' — سدّد حسابه وساب الميس'):('تصفية '+who+' — حسابه خالص');
  S.settle=S.settle||[];
- S.settle.push({id:uid(),o:id,n:who,net:st.net,feePaid:st.paidFee,feeProrated:st.prorated,at:Date.now(),paid:false,d:todayStr(),why:why,mv:null});
+ /* نصيبه من النثريات والغاز وقت التسوية بيتسجل معاها، عشان ما يتقسمش على اللي فاضلين بعد كده */
+ const __row=(function(){try{return acc().rows.find(r=>r.o.id==id)||null}catch(e){return null}})();
+ S.settle.push({id:uid(),o:id,n:who,net:st.net,feePaid:st.paidFee,feeProrated:st.prorated,at:Date.now(),paid:false,d:todayStr(),why:why,mv:null,
+  eqShare:__row?Math.round((+__row.pool||0)*100)/100:0,wshShare:__row?Math.round((+__row.wsh||0)*100)/100:0,subShare:__row?Math.round(((+__row.sh||0)-(+__row.nc||0))*100)/100:0});
  logIt('تسوية خروج '+who+' اتسجلت: '+(st.net<-0.005?'ليه '+f(-st.net):st.net>0.005?'عليه '+f(st.net):'خالص')+' — لسه ما اتدفعتش');
  save();draw();toast('التسوية اتسجلت — لسه ما اتدفعتش');
 }
@@ -1853,6 +1885,7 @@ async function offFinish(row){
  }
  S.offGone=S.offGone||[];
  S.offGone.push({id:id,name:who,a:net,how:'settled',d:d,at:Date.now(),by:S.inchg||'المسؤول',per:S.per,
+  eqShare:row.eqShare||0,wshShare:row.wshShare||0,subShare:row.subShare||0,
   feeFull:st.feeFull||row.feePaid,prorated:row.feeProrated,paidFee:row.feePaid,bal:Math.round((net+row.feePaid)*100)/100,owed:Math.round((net+row.feePaid)*100)/100,served:st.served||0,period:st.period||0,dep:row.feePaid,settle:row.id});
  trashPush('off','ضابط '+who,{o:S.officers.find(x=>x.id==id),pays:(S.pays||[]).filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
  logIt('تسوية خروج '+who+': أساسي الميس '+f(row.feeProrated)+' من '+f(row.feePaid)+'، حسابه '+f(Math.round((net+row.feePaid)*100)/100)+' → '+(net>0?'دفع '+f(net):net<0?'خد '+f(-net):'خالص')+' واتفصل');
@@ -4667,9 +4700,10 @@ function auditAcc(){
  const poolEq=S.misc+auditMisc().used,poolMv=gasM()+wd,por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,N=S.officers.length,subT2=ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
  /* نفس تقريب نصيب الأكل المدعوم اللي في acc() بالظبط، وإلا المراجعة هتطلع فرق مش موجود */
  const sub1=N?Math.floor((subT2/N)*100)/100:0,subLast2=N?Math.round((subT2-sub1*(N-1))*100)/100:0;
- const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
- const cnts2=S.officers.map(o=>ms.reduce((a,m)=>a+((m.eaters||[]).includes(o.id)?1:0),0));
- const wsh2=splitWeighted(poolMv,S.officers.map(o=>o.id),cnts2);
+ const rollr=S.officers.map(o=>o.id),SSr=settledSlices();
+ const cntOf2=id=>ms.reduce((a,m)=>a+((m.eaters||[]).includes(id)?1:0),0);
+ const eq=eqSplitPeriod(poolEq-SSr.eq,rollr);
+ const wsh2=wSplitPeriod(poolMv-SSr.wsh,rollr,cntOf2);
  const per=m=>m.sub?0:mealSplit(m).base;
  const rows=S.officers.map((o,i)=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=(m.sub?0:shareOf(m,o.id))+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+(wsh2[o.id]||0);const sb=(i===S.officers.length-1)?subLast2:sub1;return {o,own,cnt,nc,paid,bal:own+nc+sb+(S.open[o.id]||0)+odueOf(o.id)-paid}});
  return {TI,por,rate,rows};
@@ -4683,7 +4717,7 @@ function audit(){
  /* اللي مشي وأكله لسه في الوجبات بيتحسب عليه هو كمان — فلوسه ما بتختفيش لما يمشي */
  add('تكلفة الوجبات = اللي اتحسب على الضباط + الضيوف',sum(nm1,m=>m.total)+sum(S.meals,gasCost),sum(AA.rows,r=>r.own)+departedOwn()+sum(nm1.filter(m=>m.g&&(m.g.mode=='c'||m.g.mode=='f')),m=>m.g.n*per(m)),'لو فيه فرق: وجبة من غير آكلين أو ضيف على ضابط اتمسح');
  add('إجمالي النثريات (التطبيق مقابل المراجعة)',A.TI,AA.TI);
- add('النثريات الموزعة على الضباط = إجمالي النثريات',sum(A.rows,r=>r.nc-r.gas),AA.TI,'الطرف الشمال نصيب النثريات بس — حصة الغاز بتتحسب لوحدها في نصيب الضابط، واليمين إجمالي النثريات');
+ add('النثريات الموزعة على الضباط = إجمالي النثريات',Math.round((sum(A.rows,r=>r.nc-r.gas)+(A.settledSlice||0))*100)/100,AA.TI,'الطرف الشمال نصيب النثريات بس — حصة الغاز بتتحسب لوحدها في نصيب الضابط، واليمين إجمالي النثريات');
  [['b',stock()],['i',stockI()]].forEach(([src,K])=>{const I=auditStock(src),bad=Object.keys(I).filter(k=>!K[k]||Math.abs(K[k].q-I[k].q)>0.001),x=add('أرصدة '+(src=='b'?'المخزون':'الصرف')+' (المجموع)',sum(Object.keys(K),k=>K[k].q),sum(Object.keys(I),k=>I[k].q),'',src=='b'?'go(3)':'go(2)');if(bad.length){x.ok=false;x.det='اختلاف في: '+bad.join('، ')}});
  add('فحص داخلي: رصيد دفتر الخزنة = دالة الخزنة',ledgerRows().slice(-1)[0].bal,cash());
  const D={};(S.odebt||[]).forEach(x=>{if(x.who)D[x.who]=(D[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)D[b.who]=(D[b.who]||0)+b.total-b.paid});S.sp.filter(s=>s.k!='settle').forEach(s=>D[s.who]=(D[s.who]||0)-s.a);
@@ -4704,7 +4738,7 @@ function audit(){
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
  add('دفتر الخزنة (المسجل) مقابل معادلة التقفيل',recon().led,recon().exp,'لو فيه فرق: حركة في الخزنة مش مسجلة، أو بند في المعادلة مالوش سجل في الدفتر','go(19)');
- add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-sum(AA.rows,r=>r.bal)+payI-loss-cust-guestFree()-shOwed()+(S.ob||0)-settleOutT()+settleInT()-departedOwn());
+ add('فحص داخلي: إعادة حساب معادلة التقفيل',recon().exp,depCashTot-sv-auditMisc().remV-gasBalance()-(sum(AA.rows,r=>r.bal)+(A.settledSlice||0))+payI-loss-cust-guestFree()-shOwed()+(S.ob||0)-settleOutT()+settleInT()-departedOwn());
  return {rows:R,ok:R.every(x=>x.ok)};
 }
 function auditBrief(){
@@ -5565,7 +5599,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=279"></script>
-<script src="./updater.js?v=279"></script>
+<script src="./app-sync.js?v=280"></script>
+<script src="./updater.js?v=280"></script>
 </body>
  </html>
