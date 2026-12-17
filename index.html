@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='272';
+window.PAGE_V='273';
 (function(){
- var CUR='sofra-v272';
+ var CUR='sofra-v273';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2202,11 +2202,16 @@ function addMeal(){
  const m={...gasFields,...(((!ed&&c)||(ed?.gasTracked&&useGas))?{gasTracked:true}:{}),...((ed&&ed.at)?{at:ed.at}:(ed?{}:{at:Date.now()})),id:ed?ed.id:uid(),date:$('md').value,t:$('mt').value,name:$('mn').value||'وجبة',total:t,ings:I,sub,eaters:e,en:e.map(nm),g:gn?{n:gn,mode:gm,host:gm=='o'?gh:'',who:(($('gw')||{}).value||'').trim()}:null};
  {const ix=ed?S.meals.findIndex(x=>x.id===ed.id):-1;if(ix>=0)S.meals[ix]=m;else S.meals.push(m)}S.editM=null;if(settled){S.sent={};if(S.wiz)S.wiz.skip4=false;}
  const eatersMoved=!!(settled&&ed&&(e.length!==ed.eaters.length||e.some(id=>!ed.eaters.includes(id))));
+ /* الوجبة اللي كانت متعلّمة على أنبوبة اتقفلت بتتحوّل للأنبوبة الشغالة — لازم يتقال بأي أنبوبة */
+ const cylTxt=c=>c?(gasLabel(c)+' #'+String(c.id).slice(-4)):'';
+ const cylFrom=(ed&&ed.gasCylinder&&m.gasCylinder&&ed.gasCylinder!==m.gasCylinder)?gasFind(ed.gasCylinder):null;
+ const cylTo=cylFrom?gasFind(m.gasCylinder):null;
  const guestGone=!!(ed&&ed.g&&!(m.g&&m.g.n)&&ed.g.mode=='c');
  logIt((ed?'تعديل':'تسجيل')+' وجبة '+m.name+' '+m.date+' ('+f(t)+' جنيه، '+e.length+' ضابط'+(gn?' + '+gn+' ضيف':'')+')');
  window.FLASH='تم '+(ed?'حفظ تعديل':'تسجيل')+' الوجبة ✓ ('+f(t)+' جنيه، '+f(phOf(m))+' للفرد)'
   +(eatersMoved?(' · نصيب الغاز اتوزّع على '+e.length+' بدل '+ed.eaters.length+'، وإجمالي الغاز على الوجبة زي ما هو ('+f(gasCost(m))+' جنيه)'):'')
-  +(guestGone?' · الضيف اللي كان بيدفع كاش اتشال، وفلوسه خرجت من حساب الخزنة':'');save();draw();
+  +(guestGone?' · الضيف اللي كان بيدفع كاش اتشال، وفلوسه خرجت من حساب الخزنة':'')
+  +(cylFrom?(' · الغاز اتنقل من '+cylTxt(cylFrom)+' إلى '+cylTxt(cylTo)):'');save();draw();
 }
 function editMeal(id){
  const m=S.meals.find(x=>x.id==id);
@@ -4101,7 +4106,8 @@ function addOgas(){
 function delOgas(i){const x=(S.ogas||[])[i];if(!x)return;S.ogas.splice(i,1);logIt('حذف غاز مرحّل '+x.q+' × '+f(x.uv));save();draw()}
 function vopen(){
  const T=oTotals(),rc=recon(),lock=openingLocked();
- const diff=Math.round((rc.exp-rc.led)*100)/100,ok=Math.abs(diff)<0.5;
+ /* الخزنة اللي في الدرج مقابل اللي المعادلة بتقوله — قبل كده كان بيقارن الكاش بنفسه فدايماً «متطابقين» */
+ const diff=Math.round((cash()-rc.expObl)*100)/100,ok=Math.abs(diff)<0.5;
  const html=`<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والغاز اللي فاضل، والفلوس اللي في إيد الناس، والفلوس اللي على الضباط، وديون الموردين، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p><p class='mu'>الحقول اللي عليها <span class='req'>*</span> مطلوبة.</p>${(function(){if(lock)return `<p class='pay' style='font-weight:600'>البداية اتقفلت بعد أول حركة، والخانات تحت للعرض بس.</p><button class='g' onclick='openingReopen()'>فتح البداية للتعديل</button><p class='mu'>لو المستند فيه حركات والبداية لسه فاضية، ده الباب اللي بيدخّلها: بيفتح الخانات، وبعد ما تثبّت بيتكتب في سجل التعديلات إيه اللي اتغير.</p>`;
  if(S.opening&&S.opening.open)return `<p class='pay' style='font-weight:600'>البداية مفتوحة للتعديل دلوقتي. خلّص الخانات وبعدين دوس «تثبيت رصيد البداية» تحت.</p>`;
  return ''})()}
@@ -5437,7 +5443,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=272"></script>
-<script src="./updater.js?v=272"></script>
+<script src="./app-sync.js?v=273"></script>
+<script src="./updater.js?v=273"></script>
 </body>
  </html>
