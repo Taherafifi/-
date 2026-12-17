@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='275';
+window.PAGE_V='276';
 (function(){
- var CUR='sofra-v275';
+ var CUR='sofra-v276';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1972,12 +1972,12 @@ function vb(){
  <section class="sec"><h2 class="gh">التفاصيل</h2><div class="grp" style="padding:12px 16px">
   <div class="row"><div><label class="f">التاريخ</label><input id="bd" type="date" value="${today}"></div></div>
   <div class="row"><div><label class="f">الصنف</label><input id="bi" list="bl" oninput="bc()" placeholder="طماطم"></div></div>
-  <div class="row"><div><label class="f">الوحدة (كيلو، لتر، علبة...)</label><select id="bu" onchange="unitPick(this);bc()">${unitOpts('كيلو')}</select></div></div>
+  <div class="row"><div><label class="f">الوحدة (كيلو، لتر، علبة...)</label><select id="bu" onchange="unitPick(this,'bu');bc()">${unitOpts('كيلو')}</select></div></div>
   <div class="row"><div><label class="f">كام وحدة اشتريت؟</label><input id="bq" type="number" oninput="bc()" placeholder="5"></div>
    <div><label class="f">عدد القطع في الكمية (اختياري)</label><input id="bn" type="number" oninput="bc()"></div></div>
   <div class="row"><div><label class="f">إجمالي السعر</label><input id="bt" type="number" oninput="bc()" placeholder="250"></div></div>
  </div>
- <datalist id="bl">${Object.keys(P).map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="ul">${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value="${u}">`).join('')}</datalist><datalist id="wl">${ws.map(w=>`<option value="${esc(w)}">`).join('')}</datalist>
+ <datalist id="bl">${Object.keys(P).map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="wl">${ws.map(w=>`<option value="${esc(w)}">`).join('')}</datalist>
  </section>
 
  <section class="sec"><h2 class="gh">الدفع</h2><div class="grp" style="padding:12px 16px">
@@ -2136,7 +2136,7 @@ function stkShort(s){
 }
 function itemOpts(){
  const P=Object.keys(prices()),I=Object.keys(stockI()),K=stock(),KI=stockI();
- return `<option value=''>اختار الصنف</option>`+(P.length?`<optgroup label='مشتريات (بفلوس)'>${P.map(k=>`<option value='${esc(k)}' data-s='b'>${esc(k)} — ${esc(stkShort(K[k]))}</option>`).join('')}</optgroup>`:'')+(I.length?`<optgroup label='صرف (من غير فلوس)'>${I.map(k=>`<option value='${esc(k)}' data-s='i'>${esc(k)} — ${esc(stkShort(KI[k]))}</option>`).join('')}</optgroup>`:'')+`<option value='__new'>صنف تاني (اكتب اسمه)</option>`;
+ return `<option value=''>اختار الصنف</option>`+(P.length?`<optgroup label='مشتريات (بفلوس)'>${P.map(k=>`<option value='${esc(k)}' data-s='b'>${esc(k)} — ${esc(stkShort(K[k]))}</option>`).join('')}</optgroup>`:'')+(I.length?`<optgroup label='صرف (من غير فلوس)'>${I.map(k=>`<option value='${esc(k)}' data-s='i'>${esc(k)} — ${esc(stkShort(KI[k]))}</option>`).join('')}</optgroup>`:'');
 }
 function pick(el){
  const r=el.closest('.ir'),src=r.children[4];
@@ -2405,11 +2405,10 @@ function vi(){
  return `<div class='card'><h2>تسجيل صرف (أكل من غير فلوس)</h2><div class='row'>
  <div><label class='f'>التاريخ</label><input id='sd' type='date' value='${today}'></div>
  <div><label class='f'>الصنف</label><select id='si' onchange='issPick(this)'>${issOpts()}</select></div>
- <div><label class='f'>الوحدة (كيلو، لتر، علبة...)</label><input id='su' list='ul' value='كيلو'></div></div>
+ <div><label class='f'>الوحدة (كيلو، لتر، علبة...)</label><select id='su' onchange="unitPick(this,'su')">${unitOpts('كيلو')}</select></div></div>
  <div class='row'><div><label class='f'>كام وحدة اتصرفت؟</label><input id='sq' type='number'></div>
  <div><label class='f'>عدد القطع اللي في الكمية دي (اختياري)</label><input id='sn' type='number'></div>
  <div><label class='f'>ملاحظة (اختياري)</label><input id='sw'></div></div>
-<datalist id='ul'>${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value='${u}'>`).join('')}</datalist>
  <div class='row'><div><label class='f'>النوع</label><select id='sk'><option value='f'>أكل (بيدخل المخزون)</option><option value='m'>نثريات بالمتوسط الشهري (غاز، صابون...)</option><option value='mm'>نثريات على الوجبة (بتظهر في المكونات)</option>${gasCanWrite()?`<option value='gas'>أنبوبة غاز من الصرف</option>`:``}</select></div></div>
  <div id='msg' class='pay'></div><button class='b' onclick='addIss()'>${window.EI!=null?'حفظ التعديل':'تسجيل الصرف'}</button>${window.EI!=null?` <button class='g' onclick='cancelEI()'>إلغاء التعديل</button>`:''}</div>
  <div class='card'><h2>رصيد الصرف الحالي</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>جرد فعلي</th></tr>${ks.map((k,i)=>{const s=K[k];return `<tr><td>${esc(k)}${s.lots&&s.lots.length>1?`<br><span class='mu' style='font-size:11px'>${s.lots.map(x=>f(x.q)+'×'+f(x.c)).join(' · ')}</span>`:''}</td><td class='${s.q<-0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td><input id='aj${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjIss(${i})'>جرد</button></td></tr>`}).join('')}</table></div>`:`<p class='mu'>لسه مفيش صرف.</p>`}<p class='mu'>الصرف مبيتحسبش عليه فلوس. لما تضيفه في وجبة (مصدر «صرف») بيتخصم من رصيده هنا، ومبيدخلش في تكلفة الوجبة.</p></div>
@@ -2434,7 +2433,7 @@ function cancelEI(){window.EI=null;draw()}
 function prefillIss(){const b=S.iss[window.EI];if(!b){window.EI=null;return}$('sd').value=b.d;
  /* صف قديم اسمه مش في المخزن دلوقتي: بيتكتب في خانة بدل المنتقي عشان ما يضيعش الاسم */
  {const si=$('si');if(si&&si.tagName==='SELECT'&&!Array.prototype.some.call(si.options,o=>o.value===b.item)){si.outerHTML=`<input id='si' value="${esc(b.item)}">`}else if(si)si.value=b.item}
- $('su').value=b.unit;$('sq').value=b.qty;$('sn').value=b.cnt||'';$('sw').value=b.note||'';$('sk').value=b.k||'f'}
+ {const su=$('su');if(su){su.innerHTML=unitOpts(b.unit);su.value=b.unit}}$('sq').value=b.qty;$('sn').value=b.cnt||'';$('sw').value=b.note||'';$('sk').value=b.k||'f'}
 function delIss(i){const b=S.iss[i];if(b?.k==='gas')return toast('أنبوبة الصرف مرتبطة بالوجبات. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}if(b)trashPush('iss','صرف '+b.item,b);S.iss.splice(i,1);window.EI=null;logIt('حذف صرف '+(b?b.item:''));save();draw()}
 function adjIss(i){const k=window.SI[i],a=$('aj'+i).value;if(a==='')return;S.adjI[k]=(S.adjI[k]||0)+num(a)-stockI()[k].q;logIt('جرد صرف '+k+' = '+a);save();draw()}
 /* ---------- المخزون ---------- */
@@ -3380,10 +3379,11 @@ function unitOpts(cur){
  if(u&&!list.includes(u))list.push(u);
  return list.map(x=>`<option value="${esc(x)}"${x===u?' selected':''}>${esc(x)}</option>`).join('')+`<option value='__new'>وحدة تانية — اكتبها</option>`;
 }
-function unitPick(el){
+function unitPick(el,id){
  if(el.value!=='__new')return;
- el.outerHTML=`<input id="bu" placeholder="اكتب الوحدة" oninput="bc()">`;
- const i=$('bu');if(i)i.focus();
+ const f=id||'bu';
+ el.outerHTML=`<input id="${f}" placeholder="اكتب الوحدة"${f==='bu'?' oninput="bc()"':''}>`;
+ const i=$(f);if(i)i.focus();
 }
 const UF={'كيلو':['w',1],'كجم':['w',1],'كيلوجرام':['w',1],'جرام':['w',.001],'جم':['w',.001],'غرام':['w',.001],'طن':['w',1000],'لتر':['v',1],'مل':['v',.001],'مللي':['v',.001],'قطعه':['c',1],'قطع':['c',1],'حبه':['c',1],'دسته':['c',12],'دزينه':['c',12]};
 const uInfo=u=>UF[nz(u||'')]||null;
@@ -5479,7 +5479,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=275"></script>
-<script src="./updater.js?v=275"></script>
+<script src="./app-sync.js?v=276"></script>
+<script src="./updater.js?v=276"></script>
 </body>
  </html>
