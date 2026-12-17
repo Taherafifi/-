@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='252';
+window.PAGE_V='253';
 (function(){
- var CUR='sofra-v252';
+ var CUR='sofra-v253';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -929,6 +929,8 @@ const num=v=>Math.max(0,parseFloat(v)||0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const $=id=>document.getElementById(id);
 const nm=id=>{const o=S.officers.find(x=>x.id==id);return o?o.name:''};
+/* الاسم بيفضل معروف بعد ما الضابط يمشي — من سجل الضباط المشيوا، عشان مفيش سطر يبقى من غير اسم */
+const nmAny=id=>{const n=nm(id);if(n)return n;const g=(S.offGone||[]).find(x=>x.id==id);return (g&&g.name)||''};
 const msg=t=>{const m=$('msg');if(m)m.textContent=t};
  const vReq=el=>!!(el&&String(el.value||'').trim());
  const vPos=el=>!!(el&&num(el.value)>0);
@@ -1755,7 +1757,9 @@ function offSettle(id){
  const prorated=Math.round(feeFull*dd.served/dd.period*100)/100;
  const paidFee=Math.round(depCash(o)*100)/100;
  const bal=offBal(id);
- const owed=Math.round((prorated+bal)*100)/100,net=Math.round((owed-paidFee)*100)/100;
+ /* اللي دفعه من أساسي الميس بيتخصم من اللي أكله ونثرياته — مش بيتحسب عليه تاني.
+    الفارق في أساسي الميس بيتعرض ويتسجل، بس مش بيغيّر الصافي */
+ const owed=Math.round(bal*100)/100,net=Math.round((owed-paidFee)*100)/100;
  return {o:o,served:dd.served,period:dd.period,feeFull:feeFull,prorated:prorated,paidFee:paidFee,bal:bal,owed:owed,net:net,feeDiff:Math.round((paidFee-prorated)*100)/100};
 }
 function offAsk(id){
@@ -1766,7 +1770,7 @@ function offAsk(id){
  box.style.cssText='position:fixed;inset:0;z-index:100003;background:rgba(31,20,24,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
  box.innerHTML='<div style="background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)">'
   +'<h2 style="margin:0 0 6px;font-size:17px">تسوية خروج '+esc(st.o.name)+'</h2>'
-  +'<p class="mu" style="margin:0 0 10px">أساسي الميس بيتحسب على الأيام اللي خدمها، وحساب أكله وكل حاجة تانية في نفس التسوية. مش بيتفصل غير بعد ما التسوية تخلص.</p>'
+  +'<p class="mu" style="margin:0 0 10px">أساسي الميس اللي دفعه بيتخصم من اللي أكله ونثرياته، ولو خدم جزء من الشهر الفارق بيبان في التسوية. مش بيتفصل غير بعد ما التسوية تخلص.</p>'
   +'<div class="li"><span>أساسي الميس للشهر</span><b>'+f(st.feeFull)+'</b></div>'
   +'<div class="li"><span>خدم <b>'+st.served+'</b> من <b>'+st.period+'</b> يوم</span><b>'+f(st.prorated)+'</b></div>'
   +'<div class="li"><span>دفع من أساسي الميس</span><b>'+f(st.paidFee)+'</b></div>'
@@ -1787,15 +1791,15 @@ async function offRemove(id){
   try{loadInv2()}catch(e){}
  }
  const o=st.o,who=o.name,d=todayStr(),net=st.net;
- if(Math.abs(st.owed)>0.005){S.pays=S.pays||[];S.pays.push({o:id,a:st.owed,d:d,at:Date.now(),note:'تسوية خروج '+who})}
+ /* حركة الخزنة بس: اللي دفعه كاش أو اللي اتدفعله، والاسم بيتسجل مع الحركة عشان يفضل باين بعد ما يتمشي */
+ if(Math.abs(st.net)>0.005){S.pays=S.pays||[];S.pays.push({id:uid(),o:id,a:st.net,d:d,at:Date.now(),w:who,note:'تسوية خروج '+who})}
  S.offGone=S.offGone||[];
  S.offGone.push({id:id,name:who,a:net,how:'settled',d:d,at:Date.now(),by:S.inchg||'المسؤول',per:S.per,
-  feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:0});
+  feeFull:st.feeFull,prorated:st.prorated,paidFee:st.paidFee,bal:st.bal,owed:st.owed,served:st.served,period:st.period,dep:st.paidFee});
  trashPush('off','ضابط '+who,{o,pays:S.pays.filter(p=>p.o==id),open:S.open[id]||0,meals:S.meals.filter(m=>m.eaters.includes(id)).map(m=>m.id)});
  logIt('تسوية خروج '+who+': خدم '+st.served+'/'+st.period+' يوم — أساسي الميس '+f(st.prorated)+' من '+f(st.feeFull)+'، دفع '+f(st.paidFee)+'، حسابه '+f(st.bal)+' → '+(net>0?'دفع '+f(net):'خد '+f(-net))+' واتفصل');
- /* وديعته اللي في الخزنة اتسوّت في التسوية، فالسطر بتاعها في الدفتر يتقفل —
-    وإلا الدفتر يفضل شايلها كسطر جديد فوق التسوية، ويبقى أعلى من الخزنة بقيمة وديعته بالظبط */
- (S.deps||[]).forEach(r=>{if(r.o==id&&r.cash)r.folded=1});
+ /* أساسي الميس اللي دفعه فضل في الخزنة (متسجل في dep فوق)، والتسوية نفسها طلعتله أو دخلت منه بالسطر اللي فوق —
+    فسطر الوديعة في الدفتر ما يتقفلش: لو اتقفل، الخزنة تبقى ناقصة بقيمة اللي دفعه بالظبط */
  S.officers=S.officers.filter(x=>x.id!=id);
  /* وجباته ونصيبه بيفضلوا زي ما هما — مش بنوزّعهم على الباقيين، عشان فلوسه تفضل باسمه */
  delete S.open[id];
@@ -2190,10 +2194,10 @@ function v2(){
   const bal=r.bal>0?'عليه '+f(r.bal):r.bal<0?'له '+f(-r.bal):'خالص';
   return `<div class="oitem${isOpen?' open':''}"><div class="ohead" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="togOff('${r.o.id}')"><span class="onm">${esc(r.o.name)}</span><span class="obal ${r.bal>0?'pay':'ref'}">${bal}</span><svg class="chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${isOpen?`<div class="obody"><div class="orows"><div><span>وجباته</span><b>${r.cnt}</b></div><div><span>أكله</span><b>${f(r.own)}</b></div><div><span>نثرياته</span><b>${f(r.sh)}</b></div><div><span>مرحّل</span><b>${f(r.op)}</b></div><div><span>الإجمالي</span><b>${f(r.tot)}</b></div><div><span>المدفوع</span><b>${f(r.paid)}</b></div></div><div class="oact"><input id="pi${r.o.id}" type="number" placeholder="مبلغ"><button class="g" onclick="payOff('${r.o.id}')">دفع</button><button class="g" onclick="togSettle('${r.o.id}')">تصفية</button><button class="g" onclick="stmtOff('${r.o.id}')">كشف</button></div>${ST==r.o.id?settleHtml(r):''}</div>`:''}</div>`}).join('')+`</div>`;
  const exp=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0)+gasM()+miscT();
- const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس خارج الحساب الشهري ومش بيتخصم منه.<br>مصروف الشهر: أكل ${f(S.meals.reduce((a,m)=>a+m.total,0))} + غاز ${f(S.meals.reduce((a,m)=>a+gasCost(m),0))} + نثريات ${f(miscT())} = ${f(exp)} جنيه.${(Math.round(exp*100)/100-Math.round(T.tot*100)/100)>0.005?` مجموع أرصدة الضباط ${f(T.tot)} أقل منه بـ ${f(Math.round(exp*100)/100-Math.round(T.tot*100)/100)}، لأن فلوس الضيوف بتتخصم من الوجبة ومش على الضباط.`:''}</p></div>`;
+ const sum=`<div class="card"><div class="accH"><h2>الحساب كله</h2><div class="accT"><button class="g ${accV=='cards'?'on':''}" onclick="accSet('cards')">كروت</button><button class="g ${accV=='table'?'on':''}" onclick="accSet('table')">جدول</button></div></div><div class="sum"><div class="big"><span>${T.bal>0?'المتبقي على الضباط':T.bal<0?'المستحق للضباط':'المتبقي'}</span><b class="${T.bal>0?'pay':'ref'}">${f(Math.abs(T.bal))}</b></div><div><span>أكله</span><b>${f(T.own)}</b></div><div><span>مرحّل</span><b>${f(T.op)}</b></div><div><span>الإجمالي</span><b>${f(T.tot)}</b></div><div><span>المدفوع</span><b>${f(T.paid)}</b></div></div><p class="mu" style="margin:10px 0 0">نثريات الشهر ${f(A.poolEq)} بتتقسم بالتساوي على ${A.rows.length} ${offWord(A.rows.length)} = ${f(A.rows.length?A.poolEq/A.rows.length:0)} لكل ضابط، واللي في أجازة داخل في القسمة.${A.poolMv>0.005?` الغاز والهالك ${f(A.poolMv)} بيتقسموا على الوجبات اللي اتاكلت: ${f(A.rate)} للوجبة.`:''}${A.subT?' أكل مدعوم '+f(A.subT)+' موزع بالتساوي.':''} أساسي الميس اللي الضابط دفعه بيتحسب دفعة مقدّمة على اللي أكله: الصافي في التصفية = حسابه − اللي دفعه.<br>مصروف الشهر: أكل ${f(S.meals.reduce((a,m)=>a+m.total,0))} + غاز ${f(S.meals.reduce((a,m)=>a+gasCost(m),0))} + نثريات ${f(miscT())} = ${f(exp)} جنيه.${(Math.round(exp*100)/100-Math.round(T.tot*100)/100)>0.005?` مجموع أرصدة الضباط ${f(T.tot)} أقل منه بـ ${f(Math.round(exp*100)/100-Math.round(T.tot*100)/100)}، لأن فلوس الضيوف بتتخصم من الوجبة ومش على الضباط.`:''}</p></div>`;
  const table=`<div class="card"><h2>كشف الحساب</h2><div class="tw accTw"><table><tr><th>الضابط</th><th>وجباته</th><th>أكله</th><th>نثرياته</th><th>مرحّل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>دفع / تصفية</th></tr>${rows}
  <tr class="t"><td>الإجمالي</td><td></td><td>${fnum(T.own)}</td><td></td><td>${fnum(T.op)}</td><td>${fnum(T.tot)}</td><td>${fnum(T.paid)}</td><td>${fnum(T.bal)}</td><td></td></tr></table></div></div>`;
- const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(nm(p.o))}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
+ const pays=`<div class="card"><h2>آخر الدفعات</h2>${S.pays.length?S.pays.slice().reverse().slice(0,15).map(p=>`<div class="li"><span>${esc(p.w||nm(p.o)||'ضابط مش في القايمة')}${p.a<0?' — اتدفعله':''}، <input id="pe${p.id}" type="number" value="${p.a}" style="width:90px"> جنيه <span class="mu">${esc(p.d)}</span> <button class="g" onclick="editPay('${p.id}')">حفظ</button></span><button class="g" onclick="delPay('${p.id}')">إلغاء</button></div>`).join(''):'<p class="mu">مفيش دفعات.</p>'}</div>`;
  return `${sum}${accV=='table'?table:cards}${bulkCard()}${pays}`;
 }
 function askMoney(title,body,onOk){
@@ -3310,7 +3314,7 @@ const PHMAX=3;function phRoom(b){return Math.max(0,PHMAX-((b&&b.ph&&b.ph.length)
 /* مساعد البحث عن العجز */
 function gapEvents(){
  const ev=[],P=S.per;
- S.pays.forEach(p=>ev.push({a:p.a,d:'in',t:'دفعة من '+nm(p.o)+' بتاريخ '+p.d,k:'p|'+p.o+'|'+p.a+'|'+p.d}));
+ S.pays.forEach(p=>ev.push({a:Math.abs(p.a),d:p.a<0?'out':'in',t:(p.a<0?'تسوية خروج ':'دفعة من ')+(p.w||nmAny(p.o)||'ضابط مش في القايمة')+' بتاريخ '+p.d,k:'p|'+p.o+'|'+p.a+'|'+p.d}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>ev.push({a:m.g.n*phOf(m),d:'in',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' وجبة '+m.name,k:''}));
  (S.cl||[]).filter(x=>(x.p||0)==P).forEach(x=>ev.push({a:x.a,d:x.k=='adv'?'out':'in',t:(x.k=='adv'?'عهدة لـ ':'رجوع عهدة من ')+x.who,k:'c|'+x.k+'|'+x.who+'|'+x.a+'|'+x.d}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>ev.push({a:b.paid,d:'out',t:'مشتريات '+b.item+' (مدفوع) بتاريخ '+(b.d||''),k:'b|'+b.item+'|'+b.paid+'|'+b.d}));
@@ -4501,8 +4505,8 @@ function ledgerRows(){
  const P=S.per,rows=[];
  const dts=S.meals.map(m=>m.date).filter(Boolean).sort(),perFrom=S.perStart||dts[0]||todayStr();
  rows.push({d:perFrom,t:'رصيد افتتاحي (مرحّل)',i:S.cash0,o:0,k:-1});
- S.pays.forEach(p=>rows.push({d:p.d||'',t:'دفعة من '+nm(p.o)+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''),i:p.a,o:0,k:1,at:p.at||null}));
- (S.deps||[]).filter(r=>r.cash&&!r.folded&&num(r.a)>0).forEach(r=>rows.push({d:r.d||perFrom,t:(r.kind=='top'?'تكملة أساسي الميس: ':'أساسي الميس دخل الخزنة: ')+nm(r.o),i:num(r.a),o:0,k:1,at:r.at||null}));
+ S.pays.forEach(p=>{const w=p.w||nmAny(p.o)||'ضابط مش في القايمة';rows.push(p.a<0?{d:p.d||'',t:'تسوية خروج '+w+' — اتدفعله',i:0,o:-p.a,k:2,at:p.at||null}:{d:p.d||'',t:'دفعة من '+w+(p.r&&p.r!='الخزنة'?' — استلمها '+p.r:''),i:p.a,o:0,k:1,at:p.at||null})});
+ (S.deps||[]).filter(r=>r.cash&&!r.folded&&num(r.a)>0).forEach(r=>rows.push({d:r.d||perFrom,t:(r.kind=='top'?'تكملة أساسي الميس: ':'أساسي الميس دخل الخزنة: ')+(r.w||nmAny(r.o)||'ضابط مش في القايمة'),i:num(r.a),o:0,k:1,at:r.at||null}));
  S.meals.filter(m=>m.g&&m.g.mode=='c').forEach(m=>rows.push({d:m.date||'',t:'كاش ضيف'+(m.g.who?': '+m.g.who:' ('+m.g.n+')')+' — '+m.name,i:m.g.n*phOf(m),o:0,k:1,at:m.at||null}));
  (S.cl||[]).filter(x=>(x.p||0)==P&&(x.k=='adv'||x.k=='ret')).forEach(x=>rows.push(x.k=='adv'?{d:x.d||'',t:'عهدة لـ '+x.who,i:0,o:x.a,k:2,sg:x.sg||'',at:x.at||null}:{d:x.d||'',t:'رجوع عهدة من '+x.who,i:x.a,o:0,k:1,sg:x.sg||'',at:x.at||null}));
  S.buys.filter(b=>(b.p||0)==P&&!b.cu&&b.paid>0).forEach(b=>rows.push({d:b.d||'',t:'مشتريات '+b.item+(b.who?' ('+b.who+')':''),i:0,o:b.paid,k:2,at:b.at||null}));
@@ -5333,7 +5337,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=252"></script>
-<script src="./updater.js?v=252"></script>
+<script src="./app-sync.js?v=253"></script>
+<script src="./updater.js?v=253"></script>
 </body>
  </html>
