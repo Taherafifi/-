@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='282';
+window.PAGE_V='283';
 (function(){
- var CUR='sofra-v282';
+ var CUR='sofra-v283';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1838,7 +1838,7 @@ function offAsk(id){
   +'<div class="li"><span>حساب أكله ونثرياته وكل الباقي</span><b class="'+(st.bal>0?'pay':'ref')+'">'+f(Math.abs(st.bal))+' '+(st.bal>0?'عليه':'ليه')+'</b></div>'
   +'<div class="li" style="border-top:1px solid var(--line)"><span><b>'+(pay?'هيدفع كاش دلوقتي':'هياخد كاش دلوقتي')+'</b></span><b class="'+(pay?'pay':'ref')+'">'+f(Math.abs(st.net))+'</b></div>'
   +(function(){const op=(S.settle||[]).find(x=>x.o==id&&!x.paid);
-    if(op)return '<div class="sb pay" style="margin-top:10px">التسوية مسجلة: '+(op.net<-0.005?'هياخد '+f(-op.net):op.net>0.005?'هيدفع '+f(op.net):'حسابه خالص')+' — لسه ما اتدفعتش.</div>'
+    if(op)return '<div class="sb pay" style="margin-top:10px">التسوية مسجلة ولسه ما اتدفعتش: '+(st.net<-0.005?'هياخد '+f(-st.net):st.net>0.005?'هيدفع '+f(st.net):'حسابه خالص')+(Math.abs(Math.round((st.net-(+op.net||0))*100)/100)>0.005?' (الأرقام اتغيّرت بعد ما اتسجلت، والدفع على الرقم الحالي)':'')+'</div>'
      +'<button class="b" style="width:100%;margin-top:10px" onclick="offSettlePay(\''+op.id+'\')">اتدفع واتفصل</button>';
     return '<button class="b" style="width:100%;margin-top:10px" onclick="offSettleRec(\''+id+'\')">سجّل التسوية</button>';})()
   +'<button class="g" style="width:100%;margin-top:8px" onclick="offAskClose()">إلغاء</button></div>';
@@ -1862,6 +1862,16 @@ function offSettleRec(id){
 function offSettlePay(sid){
  const row=(S.settle||[]).find(x=>x.id==sid);if(!row)return toast('التسوية دي مش موجودة.');
  if(row.paid)return toast('التسوية دي اتدفعت خلاص.');
+ /* التسوية اللي لسه ما اتدفعتش بتمشي على الأرقام الحالية — الرقم اللي بيتجمّد هو اللي بعد الدفع */
+ const stNow=offSettle(row.o);
+ if(stNow){
+  const was=Math.round((+row.net||0)*100)/100,now=Math.round(stNow.net*100)/100;
+  row.net=now;row.bal=Math.round(stNow.bal*100)/100;row.feePaid=stNow.paidFee;row.feeProrated=stNow.prorated;
+  /* ونصيبه من النثريات والغاز والوجبات المدعومة بيتقري من الحالة الحالية وقت الدفع، مش وقت التسجيل */
+  const rr=acc().rows.find(function(x){return x.o.id==row.o});
+  if(rr){row.eqShare=Math.round((+rr.pool||0)*100)/100;row.wshShare=Math.round((+rr.wsh||0)*100)/100;row.subShare=Math.round(((+rr.sh||0)-(+rr.nc||0))*100)/100}
+  if(Math.abs(now-was)>0.005)logIt('تسوية خروج '+row.n+' اتحدّثت على الأرقام الحالية قبل الدفع: كانت '+(was<0?'ياخد '+f(-was):was>0?'يدفع '+f(was):'خالص')+' وبقت '+(now<0?'ياخد '+f(-now):now>0?'يدفع '+f(now):'خالص'));
+ }
  const mvId='settle:'+row.id;
  /* الحركة بتتكتب مرة واحدة بس: لو الحركة بنفس المعرف موجودة، مش بنكتبها تاني */
  const moved=(S.pays||[]).some(p=>p.id==mvId)||(S.sp||[]).some(s=>s.id==mvId);
@@ -5647,7 +5657,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=282"></script>
-<script src="./updater.js?v=282"></script>
+<script src="./app-sync.js?v=283"></script>
+<script src="./updater.js?v=283"></script>
 </body>
  </html>
