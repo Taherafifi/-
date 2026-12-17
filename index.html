@@ -2621,9 +2621,9 @@ function adjStock(i){const k=window.SK[i],a=$('ak'+i).value;if(a==='')return;con
 function recon(){
  const A=acc(),K=stock(),D=debts();
  /* اللي على الضباط = رصيد الضابط كله، والمرحّل عليه داخل فيه: الفلوس اللي لسه عليه ما تختفيش من التقفيل لما تترحّل */
- const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0);
- const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay-wasteLoss()-custHeld()-shOwed()-guestFree()-settleOutT()+settleInT()-(departedOwn()+departedSlicesT()),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
- return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:gasM(),misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0};
+ const base=depCashT(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),pay=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),supCredit=Object.keys(D).reduce((a,k)=>a+Math.min(0,D[k]),0);
+ const mv=Object.values(mInv()).reduce((a,r)=>a+r.remV,0),expObl=base+(S.ob||0)-sv-mv-gasBalance()-owe+pay+supCredit-wasteLoss()-custHeld()-shOwed()-guestFree()-settleOutT()+settleInT()-(departedOwn()+departedSlicesT()),exp=cash(),has=S.count!==''&&S.count!==undefined&&S.count!==null,act=has?num(S.count):null;
+ return {N:A.N,fee:S.fee,short:S.officers.reduce((a,o)=>a+depShortOf(o),0),base,due:depDueT(),baseAll:depT(),sv,mv,gasRemaining:gasBalance(),owe,pay,exp,expObl,sys:Math.round((expObl-cash())*100)/100,led:cash(),act,diff:has?act-exp:null,sub:A.subT,gas:gasM(),misc:miscT(),wl:wasteLoss(),ch:custHeld(),so:shOwed(),gf:guestFree(),ob:S.ob||0,supCredit:Math.round(supCredit*100)/100};
 }
 function commitCashCount(raw){
  const before=S.count==null||S.count===''?null:num(S.count),after=raw===''?null:num(raw);
@@ -2647,6 +2647,7 @@ function closingSides(){
  const B=[{t:'أساسي الميس اللي دخل الخزنة',v:rc.base,act:'go(0)',g:'mine'},
   {t:'رصيد مرحّل من الشهر اللي فات (فلوس الميس)',v:rc.ob||0,act:'go(28)',g:'mine'},
   {t:'مين له فلوس عندنا (بضاعة ما اتدفعتش)',v:rc.pay||0,act:'go(24)',g:'owed'},
+  ...(Math.abs(rc.supCredit||0)>0.005?[{t:'أرصدة لنا عند الموردين (دفعنا أكتر من المستحق)',v:rc.supCredit,act:'go(24)',g:'owed'}]:[]),
   {t:'− هالك وتالف',v:-(rc.wl||0),act:'go(3)',g:'mine'},
   {t:'− ضيوف على الميس',v:-(rc.gf||0),act:'go(4)',g:'mine'}];
  const rd=x=>Math.round(x*100)/100;
@@ -2675,6 +2676,8 @@ function closingWhy(gap){
   add(r.o.name+(x>0?': أكل ونثريات عليه':': ليه عند الميس'),-x,"stmtOff('"+r.o.id+"')",red?'red':'',sub) });
  if(departedFeeT()>0.005)add('أساسي ضابط مشي — اتصرف في حسابه',-departedFeeT(),'go(0)','','فلوس دخلت الخزنة واتصرفت في حسابه قبل ما يمشي');
  Object.keys(D).forEach(k=>{const v=D[k];if(v<=0.005)return;add('ديون لـ '+k,v,'stmtSup('+sup.indexOf(k)+')','','بضاعة استلمناها ولسه ما اتدفعتش')});
+ /* مورد دفعناه أكتر من المستحق: الفلوس اللي عنده بتقلل الكاش المتوقع، فبتدخل المجموع بإشارتها */
+ Object.keys(D).forEach(k=>{const v=D[k];if(v>=-0.005)return;add('دفعنا أكتر من المستحق لـ '+k,v,'stmtSup('+sup.indexOf(k)+')','','فلوس لينا عنده، لسه ما رجعتش')});
  if((rc.wl||0)>0.005)add('هالك وتالف',-rc.wl,'go(3)','','خسارة على الميس');
  if((rc.gf||0)>0.005)add('ضيوف على الميس',-rc.gf,'go(4)','','ضيوف مش تابعين لحد');
  const sum=rd(W.slice(1).reduce((a,x)=>a+x.v,0)+W[0].v);
