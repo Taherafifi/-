@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='283';
+window.PAGE_V='284';
 (function(){
- var CUR='sofra-v283';
+ var CUR='sofra-v284';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1142,6 +1142,34 @@ function settledSlices(){
 /* نصيب اللي مشيوا من النثريات والغاز/الهالك، وأساسي الميس اللي دفعوه فعلًا — الاتنين بيتحسبوا في التقفيل باسمهم */
 const departedSlicesT=function(){const s=settledSlices();return Math.round((s.eq+s.wsh)*100)/100};
 const departedFeeT=function(){return Math.round((S.offGone||[]).filter(function(x){return x.per===S.per}).reduce(function(a,x){return a+(+x.dep||0)},0)*100)/100};
+/* الفترة: أول يوم وآخر يوم وعدد أيامها، وكل ضابط خدم كام يوم منها.
+   الضابط اللي دخل في نص الشهر نصيبه من النثريات والأكل المدعوم بنسبة أيامه — الأكل والغاز والهالك على اللي أكله بس */
+function perStartD(){let p0=S.perStart?new Date(S.perStart+'T00:00:00'):null;
+ if(!p0||isNaN(p0)){const n=new Date();p0=new Date(n.getFullYear(),n.getMonth(),1)}return p0}
+function perLenD(){const p0=perStartD(),end=new Date(p0.getFullYear(),p0.getMonth()+1,p0.getDate()-1);
+ return Math.max(1,Math.round((end-p0)/864e5)+1)}
+function servedDaysOf(o){const P=perLenD(),p0=perStartD();
+ const f=(o&&o.from)?new Date(o.from+'T00:00:00'):null;
+ if(!f||isNaN(f)||f<=p0)return P;
+ return Math.max(0,Math.min(P,P-Math.round((f-p0)/864e5)))}
+const wOfO=o=>{const P=perLenD();return Math.max(0,servedDaysOf(o))/P};
+function eqSplitWeightedPeriod(total,ids,wfn){
+ const out={},list=(ids||[]).slice().sort(),n=list.length;if(!n)return out;
+ const w={};list.forEach(id=>w[id]=Math.max(0,Math.min(1,+wfn(id)||0)));
+ if(list.every(id=>w[id]>=0.9999))return eqSplitPeriod(total,list);
+ const T=Math.round(Math.max(0,+total||0)*100),full=T/n;
+ let used=0;list.forEach(id=>{const c=Math.floor(full*w[id]);out[id]=c/100;used+=c});
+ let rest=T-used;
+ /* اللي أيامه ما غطّتهوش بيرجع للضباط اللي كانوا الشهر كله — بالتساوي */
+ const fulls=list.filter(id=>w[id]>=0.9999),pool=fulls.length?fulls:list;
+ if(rest>0){
+  const each=Math.floor(rest/pool.length);
+  pool.forEach(id=>{out[id]=Math.round((out[id]*100+each))/100});
+  rest-=each*pool.length;
+  if(rest>0)out[pool[pool.length-1]]=Math.round((out[pool[pool.length-1]]*100+rest))/100;
+ }
+ return out;
+}
 function eqSplitPeriod(total,ids){
  const out={},list=(ids||[]).slice().sort(),n=list.length;if(!n)return out;
  const T=Math.round(Math.max(0,+total||0)*100),base=Math.floor(T/n),rem=T-base*n;
@@ -1482,11 +1510,12 @@ function acc(){
     والمجموع لازم يساوي المصروف المدعوم بالظبط — مفيش كسر قرش يضيع ومفيش قرش يتولد. */
  const cntOf=id=>S.meals.reduce((a,m)=>a+((m.eaters||[]).includes(id)?1:0),0);
  const SS=settledSlices();
- const subEq=eqSplitPeriod(subT-SS.sub,roll);
+ const wById=function(id){const o=S.officers.find(function(x){return x.id==id});return wOfO(o)};
+ const subEq=eqSplitWeightedPeriod(subT-SS.sub,roll,wById);
  const subBase=roll.length?(subEq[roll.slice().sort()[0]]||0):0;
  const subLast=roll.length?(subEq[roll.slice().sort().pop()]||0):0;
  const sub1=subBase;
- const eq=eqSplitPeriod(poolEq-SS.eq,roll);
+ const eq=eqSplitWeightedPeriod(poolEq-SS.eq,roll,wById);
  /* الهالك والغاز الموزّع بيتقسم على الأنصبة بالقرش الصح، والباقي على آخر ضابط بترتيب المعرّف */
  const wsh=wSplitPeriod(poolMv-SS.wsh,roll,cntOf);
  const settledSlice=Math.round((SS.eq+SS.wsh)*100)/100;
@@ -1655,6 +1684,7 @@ function v0(){
   <div class="chips">${TK.map(t=>`<label class="chip"><input type="checkbox" ${patOf(o,t)?'checked':''} onchange="togPat(${i},'${t}')">${TN[t]}</label>`).join('')}</div>
   <div class="row" style="margin-top:8px"><div><label class="f">المطلوب منه (أساسي الميس)</label><input id="rq${i}" type="number" value="${rq}" title="لو ليه مبلغ غير الافتراضي"></div><div><label class="f">اللي دفعه</label><input id="dp${i}" type="number" value="${d}" oninput="depHint(${i})" title="أساسي الميس المدفوع"></div></div>
   <div class="row" style="margin-top:8px"><div><label class="f">التليفون</label><input id="ph${i}" type="tel" placeholder="تليفون 01..." value="${esc(o.ph||'')}"></div></div>
+  <div class="row" style="margin-top:8px"><div><label class="f">داخل الميس من يوم</label><input id="jn${i}" type="date" value="${esc(o.from||'')}" onchange="setJoin(${i})"></div><div><span class="mu">خدم ${servedDaysOf(o)} من ${perLenD()} يوم — نصيبه من النثريات بنسبة أيامه</span></div></div>
   <div class="sb" id="dph${i}">${depLine(o)}</div>
   <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="g" onclick="setDep(${i})">حفظ</button><button class="g" onclick="stmtOff('${o.id}')">كشف</button><button class="g" onclick="delOff('${o.id}')">حذف</button></div></div>`:''}</div>`}).join('')}</div>
  <div class="card"><h2>الإجازات</h2><p class="mu">الضابط في الإجازة بيتشال تلقائياً من «مين أكل» في الوجبات اللي في الفترة دي، فمبيتحسبش عليه أكل ولا نثريات.</p>
@@ -1790,7 +1820,11 @@ function saveFee(){const v=num($('fee').value);if(!v){$('fm').textContent='اك�
 function addLeave(){const o=$('lo').value,a=$('lf').value,b=$('lt').value;if(!o||!a||!b||b<a){$('lm').textContent='اختار الضابط وتاريخ البداية والنهاية (النهاية بعد البداية)';return}S.leaves.push({id:uid(),o,from:a,to:b,note:$('ln').value.trim()});logIt('إجازة '+nm(o)+' من '+a+' إلى '+b);save();draw()}
 function delLeave(id){const l=S.leaves.find(x=>x.id==id);if(l)trashPush('leave','إجازة '+nm(l.o),l);S.leaves=S.leaves.filter(x=>x.id!=id);logIt('حذف إجازة '+(l?nm(l.o):''));save();draw()}
 function refEat(){const d=$('md').value,t=$('mt').value,off=[];document.querySelectorAll('.ea').forEach(c=>{const o=S.officers.find(x=>x.id==c.value),lv=onLeave(c.value,d);c.checked=!lv&&patOf(o,t);if(lv)off.push(nm(c.value))});document.querySelectorAll('.ea').forEach(c=>{c.parentElement.querySelector('.leave-flag').hidden=!onLeave(c.value,d)});syncSwitches();calc();msg(off.length?'في إجازة وقت الوجبة دي: '+off.join('، '):'')}
-function addOff(){if(!vCheck([['names',vReq,'اكتب اسم ضابط واحد على الأقل']]))return;$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const q=l.split(/[,،|\t]/).map(x=>x.trim());S.officers.push({id:uid(),name:q[0],ph:q[1]||'',dep:$('nodep').checked?0:S.fee});logIt('إضافة ضابط '+q[0])});save();draw()}
+function setJoin(i){const o=S.officers[i];if(!o)return;const el=$('jn'+i),v=el?el.value:'';
+ if(v)o.from=v;else delete o.from;
+ logIt('ضابط '+o.name+(v?' داخل من '+v:' من أول الشهر'));
+ save();draw()}
+function addOff(){if(!vCheck([['names',vReq,'اكتب اسم ضابط واحد على الأقل']]))return;$('names').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const q=l.split(/[,،|\t]/).map(x=>x.trim());S.officers.push({id:uid(),name:q[0],ph:q[1]||'',dep:$('nodep').checked?0:S.fee,from:todayStr()});logIt('إضافة ضابط '+q[0])});save();draw()}
 function offBal(id){try{const r=acc().rows.find(x=>x.o.id==id);return r?Math.round(r.bal*100)/100:0}catch(e){return 0}}
 /* اللي أكله الضباط اللي مشيوا — المصروف ده اتحمل في تسويتهم، مش على اللي فاضلين، وبيتخصم من المعادلة */
 function departedOwe(){return (S.offGone||[]).reduce(function(a,x){return a+(x.how=='debt'?Math.round((+x.a||0)*100)/100:0)},0)}
@@ -4756,14 +4790,15 @@ function auditStock(src){
 function auditAcc(){
  const ms=S.meals,wd=(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0),TI=gasM()+S.misc+auditMisc().used+wd;
  const poolEq=S.misc+auditMisc().used,poolMv=gasM()+wd,por=ms.reduce((a,m)=>a+(m.eaters||[]).length,0),rate=por?poolMv/por:0,N=S.officers.length,subT2=ms.filter(m=>m.sub).reduce((a,m)=>a+m.total,0);
- /* نفس تقريب نصيب الأكل المدعوم اللي في acc() بالظبط، وإلا المراجعة هتطلع فرق مش موجود */
- const sub1=N?Math.floor((subT2/N)*100)/100:0,subLast2=N?Math.round((subT2-sub1*(N-1))*100)/100:0;
+ /* نفس قاعدة نصيب الأكل المدعوم اللي في acc() بالظبط، وإلا المراجعة هتطلع فرق مش موجود */
  const rollr=S.officers.map(o=>o.id),SSr=settledSlices();
+ const wById2=function(id){const o=S.officers.find(function(x){return x.id==id});return wOfO(o)};
+ const subEq2=eqSplitWeightedPeriod(subT2-SSr.sub,rollr,wById2);
  const cntOf2=id=>ms.reduce((a,m)=>a+((m.eaters||[]).includes(id)?1:0),0);
- const eq=eqSplitPeriod(poolEq-SSr.eq,rollr);
+ const eq=eqSplitWeightedPeriod(poolEq-SSr.eq,rollr,wById2);
  const wsh2=wSplitPeriod(poolMv-SSr.wsh,rollr,cntOf2);
  const per=m=>m.sub?0:mealSplit(m).base;
- const rows=S.officers.map((o,i)=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=(m.sub?0:shareOf(m,o.id))+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+(wsh2[o.id]||0);const sb=(i===S.officers.length-1)?subLast2:sub1;return {o,own,cnt,nc,paid,bal:own+nc+sb+(S.open[o.id]||0)+odueOf(o.id)-paid}});
+ const rows=S.officers.map((o,i)=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=(m.sub?0:shareOf(m,o.id))+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+(wsh2[o.id]||0);const sb=(subEq2[o.id]||0);return {o,own,cnt,nc,paid,bal:own+nc+sb+(S.open[o.id]||0)+odueOf(o.id)-paid}});
  return {TI,por,rate,rows};
 }
 function audit(){
@@ -5657,7 +5692,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=283"></script>
-<script src="./updater.js?v=283"></script>
+<script src="./app-sync.js?v=284"></script>
+<script src="./updater.js?v=284"></script>
 </body>
  </html>
