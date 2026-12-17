@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='241';
+window.PAGE_V='242';
 (function(){
- var CUR='sofra-v241';
+ var CUR='sofra-v242';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1792,7 +1792,19 @@ function clearGapOpen(i){
 function closeMonth(){
  const __exp0=(function(){try{return Math.round(recon().exp*100)/100}catch(e){return null}})();
  logIt('قفل الشهر وترحيل الأرصدة');
- {const d=monthData();S.months=(S.months||[]).filter(x=>x.n!=S.per);S.months.push({n:S.per,from:d.from,to:d.to,at:stamp(),by:S.inchg||'',d})}
+ /* الملاحظات والاختلافات بتتكتب في سجل الشهر قبل ما القفل يمسح الوجبات والدفعات اللي جت منها */
+ const __notes=(function(){try{return auditNotes().map(function(c){return {t:noteText(c.t),why:c.why||'',fix:c.fix||'',amt:Math.round((+c.amt||0)*100)/100,d:todayStr()}})}catch(e){return []}})();
+ const __bad=(function(){try{const a=audit();return a.rows.filter(function(x){return !x.ok}).map(function(x){return {n:x.n,a:x.a,b:x.b,d:x.d,det:x.det||''}})}catch(e){return []}})();
+ /* سجل الفتح: كل حاجة القفل بيغيّرها وقيمتها قبل القفل، عشان الشهر يتفتح تاني بالظبط */
+ const __undo={per:S.per,perStart:S.perStart||'',cash0:S.cash0,ob:S.ob||0,
+  open:JSON.parse(JSON.stringify(S.open||{})),odue:JSON.parse(JSON.stringify(S.odue||[])),
+  mst:JSON.parse(JSON.stringify(S.mst||{})),mrem:JSON.parse(JSON.stringify(S.mrem||{})),
+  used:JSON.parse(JSON.stringify(S.used||{})),count:S.count,sent:JSON.parse(JSON.stringify(S.sent||{})),
+  gas:S.gas||0,misc:S.misc||0,miscD:S.miscD||'',gasD:S.gasD||'',
+  pays:JSON.parse(JSON.stringify(S.pays||[])),gaps:JSON.parse(JSON.stringify(S.gaps||[])),
+  folded:(S.deps||[]).filter(function(r){return r.cash&&!r.folded}).map(function(r){return r.id})};
+ {const d=monthData();S.months=(S.months||[]).filter(x=>x.n!=S.per);S.months.push({n:S.per,from:d.from,to:d.to,at:stamp(),by:S.inchg||'',d:d,notes:__notes,bad:__bad,undo:__undo})}
+ S.reopenSnap=null;
  const A=acc(),c=(S.count!==''&&S.count!==undefined)?num(S.count):cash();A.rows.forEach(r=>S.open[r.o.id]=Math.round(r.bal*100)/100);S.odue=[];
  const MI=mInv();S.mst={};S.mrem={};Object.keys(MI).forEach(k=>{const r=MI[k];if(r.rem>1e-9){S.mst[k]={src:r.src,item:r.item,unit:r.unit,q:r.rem,v:r.remV};S.mrem[k]=r.rem}});
  S.meals.forEach(m=>(m.ings||[]).forEach(x=>{const T=x.s=='i'?S.usedI:S.used;T[x.n]=(T[x.n]||0)+(x.use!==undefined?x.use:x.q)}));
@@ -1809,6 +1821,36 @@ function closeMonth(){
    logIt('فرق عدّ مش متفسّر '+f(Math.abs(dg))+' جنيه — سايبينه فرق ظاهر مش مدموج في الرصيد');
   }
  }catch(e){}
+}
+/* فتح شهر مقفول للتعديل: بترجّع اللي القفل عمله بالظبط، وبتاخد نسخة قبلها فالف��ح نفسه يترجع */
+function reopenMonth(n){
+ const rec=(S.months||[]).find(function(m){return m.n==n});
+ if(!rec)return toast('الفترة دي مش مقفولة');
+ if(n!==S.per-1)return toast('ينفع تفتح آخر شهر مقفول بس — اللي بعده مبني على ترحيله.');
+ if(rec.sign)return toast('الفترة دي معتمدة. فك الاعتماد الأول من نفس الشهر، وبعدين افتحها.');
+ if(!rec.undo)return toast('الفترة دي اتقفلت قبل التحديث ده، فمفيش سجل يتفك منه.');
+ if(window.RPN!==n){window.RPN=n;draw();return}
+ window.RPN=null;
+ const snap=JSON.stringify(S);
+ const u=rec.undo;
+ S.reopenSnap={n:n,at:stamp(),by:S.inchg||'',st:snap};
+ S.per=u.per;S.perStart=u.perStart||S.perStart;S.cash0=u.cash0;S.ob=u.ob;
+ S.open=u.open||{};S.odue=u.odue||[];S.mst=u.mst||{};S.mrem=u.mrem||{};S.used=u.used||{};
+ S.count=(u.count===undefined?'':u.count);S.sent=u.sent||{};S.gas=u.gas||0;S.misc=u.misc||0;
+ S.miscD=u.miscD||'';S.gasD=u.gasD||'';S.pays=u.pays||[];S.gaps=u.gaps||[];
+ (S.deps||[]).forEach(function(r){if((u.folded||[]).indexOf(r.id)>-1)delete r.folded});
+ const back=(S.arch||[]).filter(function(m){return (m.per||0)==n});
+ S.arch=(S.arch||[]).filter(function(m){return (m.per||0)!=n});
+ S.meals=(S.meals||[]).concat(back.map(function(m){const c=JSON.parse(JSON.stringify(m));delete c.per;return c}));
+ S.months=(S.months||[]).filter(function(m){return m.n!=n});
+ logIt('فتح الفترة '+(n+1)+' للتعديل — الوجبات والدفعات والأرصدة رجعت زي ما كانت قبل القفل');
+ save();draw();
+}
+function reopenUndo(){
+ const r=S.reopenSnap;if(!r)return toast('مفيش فتح شهر يترجع');
+ const n=r.n;S=JSON.parse(r.st);S.reopenSnap=null;
+ logIt('رجّع قفل الفترة '+(n+1)+' زي ما كان');
+ save();draw();
 }
 function newMonth(){
  if(!NMC){NMC=true;draw();return}
@@ -2804,34 +2846,34 @@ function checks(){
   if(!m.date)add('bad','وجبة '+esc(m.name)+' من غير تاريخ',{b:'حدّد التاريخ',f:"openMeal('"+m.id+"')"});
   (m.ings||[]).forEach(x=>{const Z=(x.s=='i'?KI:K);if(!Z[x.n])add('warn','المكوّن '+esc(x.n)+(x.s=='i'?' (صرف)':'')+' في وجبة '+tag+' مش مسجل في '+(x.s=='i'?'الصرف':'المشتريات')+' (مش بيتخصم من المخزون)',{b:x.s=='i'?'سجّل صرف':'سجّل مشتريات',f:(x.s=='i'?('openIss({item:'+JSON.stringify(x.n)+',qty:'+x.q+'})'):('openBuy({item:'+JSON.stringify(x.n)+',qty:'+x.q+',total:'+(Math.round((x.q||0)*(x.p||0)*100)/100)+'})'))},'',{mid:m.id,amt:m.total||0,ing:{n:x.n,q:x.q,p:x.p,s:x.s,unit:x.b=='c'?'قطعة':''}})});
   (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"openMeal('"+m.id+"',1)"})})});
- const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,
+ const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,amt:(+m.total||0),
   why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'});seen[k]=1});
  [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
  const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'openBuy({item:'+JSON.stringify(k)+'})'})}});
- Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn',(k?('سداد زيادة لـ '+esc(k)):'سداد زيادة لاسم مش مكتوب')+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'},null,{note:true,
+ Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn',(k?('سداد زيادة لـ '+esc(k)):'سداد زيادة لاسم مش مكتوب')+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'},null,{note:true,amt:Math.round(-D[k]*100)/100,
   why:(k?'دفعت أكتر من المستحق لـ '+esc(k):'فيه سداد أكتر من المستحق مسجل من غير اسم')+'، والزيادة مش محسوبة في مكانها.',
   fix:'راجع السداد وسجّل الفرق على الاسم الصح.'})});
  custList().forEach(w=>{const d=custData(w);if(d.bal<-0.005)add('warn','العهدة: الميس مديون لـ '+esc(w)+' بمبلغ '+f(-d.bal),{b:'راجع العهدة',f:'go(24)'})});
  /* أربع حالات كانت بتعدي في صمت: دفعة أكبر من الحساب، مشترى بتاريخ بره الفترة، دفعة مكررة، وأنبوبة غاز أكتر من مرة */
  A.rows.forEach(r=>{const bal=Math.round(r.bal*100)/100;if(bal<-0.005)
-  add('warn','دفعة أكبر من اللي عليه: '+esc(r.o.name)+' ('+f(-bal)+' جنيه ليه)',{b:'افتح حسابه',f:"stmtOff('"+r.o.id+"')"},null,{note:true,
+  add('warn','دفعة أكبر من اللي عليه: '+esc(r.o.name)+' ('+f(-bal)+' جنيه ليه)',{b:'افتح حسابه',f:"stmtOff('"+r.o.id+"')"},null,{note:true,amt:-bal,
    why:'دفع أكتر من حسابه بـ '+f(-bal)+' جنيه، فبقى ليه رصيد عند الميس — يا إما دفعة زيادة، يا إما دفعة اتسجلت مرتين.',
    fix:'راجع دفعاته وسجّل الفرق على حسابه.'})});
  (function(){const mo={};(S.meals||[]).forEach(m=>{if(m.date)mo[String(m.date).slice(0,7)]=1});
   const ms=Object.keys(mo).sort();if(!ms.length)return;const lo=ms[0],hi=ms[ms.length-1];
   (S.buys||[]).filter(b=>(b.p||0)==S.per&&b.d).forEach(b=>{const m0=String(b.d).slice(0,7);if(m0>=lo&&m0<=hi)return;
-   add('warn','مشترى بتاريخ بره الفترة: '+esc(b.item)+' (\u200e'+esc(b.d)+'\u200e)',{b:'افتح المشتريات',f:'openBuy({item:'+JSON.stringify(b.item)+'})'},null,{note:true,
+   add('warn','مشترى بتاريخ بره الفترة: '+esc(b.item)+' (\u200e'+esc(b.d)+'\u200e)',{b:'افتح المشتريات',f:'openBuy({item:'+JSON.stringify(b.item)+'})'},null,{note:true,amt:(+b.total||0),
     why:'المشتريات بتتحسب على الفترة المفتوحة، والتاريخ ده بره شهور الفترة ('+lo+' → '+hi+')، فممكن يكون مسجل في الشهر الغلط.',
     fix:'راجع تاريخ المشترى: يا يتصحح، يا يتحول للفترة بتاعته.'})});
  })();
  (function(){const g={};(S.pays||[]).forEach(p=>{const k=[p.o,p.d||'',Math.round((+p.a||0)*100)/100].join('|');(g[k]=g[k]||[]).push(p)});
   Object.keys(g).forEach(k=>{const a=g[k];if(a.length<2)return;const p=a[0];
-   add('warn','دفعة مكررة: '+esc(nm(p.o))+' ('+f(p.a)+' جنيه في \u200e'+esc(p.d||'بدون تاريخ')+'\u200e)',{b:'افتح الخزنة',f:'go(19)'},null,{note:true,
+   add('warn','دفعة مكررة: '+esc(nm(p.o))+' ('+f(p.a)+' جنيه في \u200e'+esc(p.d||'بدون تاريخ')+'\u200e)',{b:'افتح الخزنة',f:'go(19)'},null,{note:true,amt:(+p.a||0),
     why:'نفس الضابط ونفس المبلغ ونفس اليوم '+a.length+' مرات، فممكن تكون الدفعة اتسجلت مرتين.',
     fix:'راجعها بنفسك. مش هحذف حاجة من غير ما تقول.'})});
  })();
  (function(){const g=(S.buys||[]).filter(b=>b.k=='gas'&&(b.p||0)==S.per);if(g.length<2)return;
-  add('warn','أنبوبة غاز أكتر من مرة في الفترة: '+g.length+' أنبوبة ('+f(g.reduce((a,b)=>a+(+b.total||0),0))+' جنيه)',{b:'روح للأنبوبة',f:'go(9)'},null,{note:true,
+  add('warn','أنبوبة غاز أكتر من مرة في الفترة: '+g.length+' أنبوبة ('+f(g.reduce((a,b)=>a+(+b.total||0),0))+' جنيه)',{b:'روح للأنبوبة',f:'go(9)'},null,{note:true,amt:g.reduce((a,b)=>a+(+b.total||0),0),
    why:'الفترة فيها '+g.length+' أنبوبة غاز مسجلة، وده مش معتاد في شهر واحد — يا إما أنبوبة اتسجلت مرتين، يا إما واحدة بتاعة فترة تانية.',
    fix:'راجع سجل الغاز قبل القفل.'});
  })();
@@ -3162,12 +3204,21 @@ function monthRepCore(d,prev){
  ${d.sh&&d.sh.length?`<h2>عجز الاستلام والتسليم</h2><table><tr><th>المسلِّم</th><th>المستلِم</th><th>الأصناف</th><th>القيمة</th><th>الحالة</th></tr>${d.sh.map(x=>`<tr><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td>${x.items.map(i=>esc(i.n)).join('، ')}</td><td>${f(x.total)}</td><td>${x.rem===undefined?(x.paid?'اتسدّد':'غير مسدّد'):x.rem>0.005?'متبقي '+f(x.rem):'اتحصّل ✓'}</td></tr>`).join('')}</table>`:''}
  <h2>الوجبات (${d.meals.length})</h2><table><tr><th>التاريخ</th><th>الوجبة</th><th>الأكلة</th><th>التصنيف</th><th>الإجمالي</th><th>الآكلين</th><th>نصيب الفرد</th></tr>${d.meals.map(m=>`<tr><td>${esc(m.d)}</td><td>${esc(TN[m.t]||'')}</td><td>${esc(m.n)}</td><td>${esc(m.k||'')}</td><td>${f(m.tot)}</td><td>${m.np}${m.g?' + '+m.g+' ضيف':''}</td><td>${f(m.ph)}</td></tr>`).join('')}</table>`;
 }
+function monthNotes(m){
+ const n=(m&&m.notes)||[],b=(m&&m.bad)||[];
+ if(!n.length&&!b.length)return '';
+ return `<div class='card'><h2>ملاحظات الفترة وقت القفل</h2><p class='mu'>دي الحاجات اللي كانت محتاجة مراجعة ساعة القفل، متسجلة بكلامها ومبلغها ويومها — الوجبات والدفعات اللي جت منها اتمسحت مع القفل، فالسجل ده هو اللي بيفضل.</p>`
+ +n.map(x=>`<div class='li'><span><b class='pay'>${x.t}</b><br><span class='mu'>${esc(x.d||'')}${x.amt?(' · '+f(x.amt)+' جنيه'):''}${x.why?(' · '+esc(x.why)):''}</span></span></div>`).join('')
+ +b.map(x=>`<div class='li'><span><b class='pay'>${esc(x.n)}</b><br><span class='mu'>في البرنامج ${f(x.a)} والمفروض ${f(x.b)} · الفرق ${f(x.d)}</span></span></div>`).join('')
+ +`</div>`;
+}
 function varch(){
  const cur=monthData(),ms=(S.months||[]).slice().reverse(),AM=window.AM,kpi=d=>d.mN+' وجبة، '+f(d.mT)+' جنيه، متوسط الفرد '+f(d.avg)+'، نثريات للوجبة '+f(d.rate);
- const FW=window.FLASHW||'';window.FLASHW='';return `${FW?`<div class='card sb ref'>${FW}</div>`:''}<div class='card'><h2>الفترة الحالية${cur.from?' ('+esc(cur.from)+' ← '+esc(cur.to)+')':''}</h2><p class='mu'>${kpi(cur)}</p>
+ const FW=window.FLASHW||'';window.FLASHW='';const RS=S.reopenSnap;
+ return `${FW?`<div class='card sb ref'>${FW}</div>`:''}${RS?`<div class='card'><h2>الفترة ${RS.n+1} مفتوحة للتعديل</h2><p class='mu'>اتفتحت ${esc(RS.at||'')}${RS.by?' بواسطة '+esc(RS.by):''}. اللي القفل عمله اترجع، والوجبات والدفعات رجعت مكانها. لو خلصت تعديل، اقفلها تاني من معالج القفل.</p><button class='g' onclick='reopenUndo()'>رجّع القفل زي ما كان</button></div>`:''}<div class='card'><h2>الفترة الحالية${cur.from?' ('+esc(cur.from)+' ← '+esc(cur.to)+')':''}</h2><p class='mu'>${kpi(cur)}</p>
  ${window.ACUR?`<div class='rpt'>${monthRepHtml(cur,prevOf(null))}</div>`:''}
  <button class='g' onclick='window.ACUR=!window.ACUR;draw()'>${window.ACUR?'إخفاء':'عرض'} التقرير</button> ${pdfBtns('M:cur')}<div class='mu' style='margin-top:6px'>${esc(window.RM||'')}</div></div>
- <div class='card'><h2>الشهور المقفولة (${ms.length})</h2>${ms.length?ms.map(m=>`<div class='li' style='flex-wrap:wrap'><span><b>الفترة ${m.n+1}</b>، ${esc(m.from||'؟')} ← ${esc(m.to||'؟')}<br><span class='mu'>${kpi(m.d)}<br>اتقفلت ${esc(m.at)}${m.by?'، '+esc(m.by):''}</span>${m.sign?`<br><span class='ref'>✓ معتمدة من ${esc(m.sign.a.n)} و${esc(m.sign.b.n)}</span>`:`<br><span class='pay'>غير معتمدة</span>`}</span><span style='display:flex;gap:6px;flex-wrap:wrap'><button class='g' onclick='window.AM=window.AM===${m.n}?null:${m.n};draw()'>${AM===m.n?'إخفاء':'فتح'}</button>${pdfBtns('M:'+m.n)}${m.sign?`<button class='g' onclick='unsign(${m.n})'>${window.USG===m.n?'اضغط تاني لفك الاعتماد':'فك الاعتماد'}</button>`:`<button class='b' style='margin:0' onclick='window.SGN=window.SGN===${m.n}?null:${m.n};draw()'>اعتماد</button>`}</span></div>${window.SGN===m.n?signForm(m):''}${AM===m.n?`<div class='rpt'>${monthRepHtml(m.d,prevOf(m.n),m.sign||null)}</div>${offList(m)}`:''}`).join(''):'<p class="mu">لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.</p>'}</div>`;
+ <div class='card'><h2>الشهور المقفولة (${ms.length})</h2>${ms.length?ms.map(m=>`<div class='li' style='flex-wrap:wrap'><span><b>الفترة ${m.n+1}</b>، ${esc(m.from||'؟')} ← ${esc(m.to||'؟')}<br><span class='mu'>${kpi(m.d)}<br>اتقفلت ${esc(m.at)}${m.by?'، '+esc(m.by):''}${(m.notes&&m.notes.length)?`<br><span class='pay'>⚠ ${m.notes.length} ملاحظة وقت القفل</span>`:''}${(m.bad&&m.bad.length)?`<br><span class='pay'>⚠ ${m.bad.length} اختلاف في مراجعة الأرقام وقت القفل</span>`:''}</span>${m.sign?`<br><span class='ref'>✓ معتمدة من ${esc(m.sign.a.n)} و${esc(m.sign.b.n)}</span>`:`<br><span class='pay'>غير معتمدة</span>`}</span><span style='display:flex;gap:6px;flex-wrap:wrap'><button class='g' onclick='window.AM=window.AM===${m.n}?null:${m.n};draw()'>${AM===m.n?'إخفاء':'فتح'}</button>${pdfBtns('M:'+m.n)}${m.sign?`<button class='g' onclick='unsign(${m.n})'>${window.USG===m.n?'اضغط تاني لفك الاعتماد':'فك الاعتماد'}</button>`:`<button class='b' style='margin:0' onclick='window.SGN=window.SGN===${m.n}?null:${m.n};draw()'>اعتماد</button>`}${(m.n===S.per-1&&m.undo)?`<button class='g' onclick='reopenMonth(${m.n})'>${window.RPN===m.n?'اضغط تاني للفتح':'افتح للتعديل'}</button>`:''}</span></div>${window.SGN===m.n?signForm(m):''}${AM===m.n?`${monthNotes(m)}<div class='rpt'>${monthRepHtml(m.d,prevOf(m.n),m.sign||null)}</div>${offList(m)}`:''}`).join(''):'<p class="mu">لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.</p>'}</div>`;
 }
 /* ---------- وحدات / قفل الفترات / عهدة / صور / مساعد العجز ---------- */
 const UF={'كيلو':['w',1],'كجم':['w',1],'كيلوجرام':['w',1],'جرام':['w',.001],'جم':['w',.001],'غرام':['w',.001],'طن':['w',1000],'لتر':['v',1],'مل':['v',.001],'مللي':['v',.001],'قطعه':['c',1],'قطع':['c',1],'حبه':['c',1],'دسته':['c',12],'دزينه':['c',12]};
@@ -5217,7 +5268,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=241"></script>
-<script src="./updater.js?v=241"></script>
+<script src="./app-sync.js?v=242"></script>
+<script src="./updater.js?v=242"></script>
 </body>
  </html>
