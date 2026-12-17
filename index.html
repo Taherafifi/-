@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='273';
+window.PAGE_V='275';
 (function(){
- var CUR='sofra-v273';
+ var CUR='sofra-v275';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1972,7 +1972,7 @@ function vb(){
  <section class="sec"><h2 class="gh">التفاصيل</h2><div class="grp" style="padding:12px 16px">
   <div class="row"><div><label class="f">التاريخ</label><input id="bd" type="date" value="${today}"></div></div>
   <div class="row"><div><label class="f">الصنف</label><input id="bi" list="bl" oninput="bc()" placeholder="طماطم"></div></div>
-  <div class="row"><div><label class="f">الوحدة (كيلو، لتر، علبة...)</label><input id="bu" list="ul" value="كيلو" oninput="bc()"></div></div>
+  <div class="row"><div><label class="f">الوحدة (كيلو، لتر، علبة...)</label><select id="bu" onchange="unitPick(this);bc()">${unitOpts('كيلو')}</select></div></div>
   <div class="row"><div><label class="f">كام وحدة اشتريت؟</label><input id="bq" type="number" oninput="bc()" placeholder="5"></div>
    <div><label class="f">عدد القطع في الكمية (اختياري)</label><input id="bn" type="number" oninput="bc()"></div></div>
   <div class="row"><div><label class="f">إجمالي السعر</label><input id="bt" type="number" oninput="bc()" placeholder="250"></div></div>
@@ -2005,7 +2005,9 @@ function bRow(b){return `<span class="rl"><b>${esc(b.item)} · ${f(b.total)}</b>
 function editBuy(id){const b=S.buys.find(x=>x.id==id);if(b?.k==='gas')return toast('حركة أنبوبة الغاز مرتبطة بتوزيع التكلفة. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}window.EB=id;draw();window.scrollTo(0,0)}
 function cancelEB(){window.EB=null;draw()}
 function prefillBuy(){const b=S.buys.find(x=>x.id==window.EB);if(!b){window.EB=null;return}
- $('bd').value=b.d;$('bi').value=b.item;$('bu').value=b.unit;$('bq').value=b.qty;$('bn').value=b.cnt||'';$('bt').value=b.total;$('bw').value=b.who||'';$('bkind').value=b.k||'f';$('bcu').value=b.cu||'';
+ $('bd').value=b.d;$('bi').value=b.item;
+ /* الوحدة القديمة تفضل ظاهرة ومختارة زي ما هي حتى لو مش في القايمة */
+ {const bu=$('bu');if(bu){bu.innerHTML=unitOpts(b.unit);bu.value=b.unit}}$('bq').value=b.qty;$('bn').value=b.cnt||'';$('bt').value=b.total;$('bw').value=b.who||'';$('bkind').value=b.k||'f';$('bcu').value=b.cu||'';
  const pm=b.paid>=b.total?'c':b.paid<=0?'d':'p';$('bm').value=pm;$('bp').value=pm=='p'?b.paid:'';bc()}
 function bc(){
  const q=num($('bq').value),n=num($('bn').value),t=num($('bt').value),u=$('bu').value||'وحدة',pm=$('bm').value,p=pm=='c'?t:pm=='d'?0:num($('bp').value),bb=baseOf($('bi').value.trim()),cvn=bb&&bb!=u&&canConv(u,bb)?`، هيتسجل بوحدة ${esc(bb)} (${f(convQ(q,u,bb))})`:'';
@@ -2382,16 +2384,32 @@ function stockI(){
  Object.keys(m).forEach(k=>{m[k].q=m[k].q-(u[k]||0)+(S.adjI[k]||0)});
  return m;
 }
+function issOpts(){
+ /* نفس منتقي الوجبة: مجموعتين، وكل اسم جنبه اللي فاضل منه. مفيش خانة كتابة حرّة. */
+ const P=Object.keys(prices()),I=Object.keys(stockI()),K=stock(),KI=stockI();
+ return `<option value=''>اختار الصنف</option>`
+  +(P.length?`<optgroup label='مشتريات (بفلوس)'>${P.map(k=>`<option value="${esc(k)}">${esc(k)} — ${esc(stkShort(K[k]))}</option>`).join('')}</optgroup>`:'')
+  +(I.length?`<optgroup label='صرف (من غير فلوس)'>${I.map(k=>`<option value="${esc(k)}">${esc(k)} — ${esc(stkShort(KI[k]))}</option>`).join('')}</optgroup>`:'')
+  +`<option value='__new'>اسم جديد — يتكتب مرة واحدة</option>`;
+}
+function issPick(el){
+ const k=($('sk')||{}).value||'f';
+ if(el.value!=='__new')return;
+ /* الأكل بيتصرف من المخزن بس. الاسم الجديد مسموح للنثريات وأنبوبة الصرف لأنها مش من الرف */
+ if(k==='f'){el.value='';toast('الصرف بيتسجل من الأصناف اللي في المخزن. سجّله في «المشتريات» الأول.');return}
+ el.outerHTML=`<input id='si' placeholder='اكتب اسم الصنف'>`;
+ const i=$('si');if(i)i.focus();
+}
 function vi(){
  const today=todayStr(),K=stockI(),ks=Object.keys(K);window.SI=ks;
  return `<div class='card'><h2>تسجيل صرف (أكل من غير فلوس)</h2><div class='row'>
  <div><label class='f'>التاريخ</label><input id='sd' type='date' value='${today}'></div>
- <div><label class='f'>الصنف</label><input id='si' list='sl'></div>
+ <div><label class='f'>الصنف</label><select id='si' onchange='issPick(this)'>${issOpts()}</select></div>
  <div><label class='f'>الوحدة (كيلو، لتر، علبة...)</label><input id='su' list='ul' value='كيلو'></div></div>
  <div class='row'><div><label class='f'>كام وحدة اتصرفت؟</label><input id='sq' type='number'></div>
  <div><label class='f'>عدد القطع اللي في الكمية دي (اختياري)</label><input id='sn' type='number'></div>
  <div><label class='f'>ملاحظة (اختياري)</label><input id='sw'></div></div>
- <datalist id='sl'>${ks.map(k=>`<option value='${esc(k)}'>`).join('')}</datalist><datalist id='ul'>${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value='${u}'>`).join('')}</datalist>
+<datalist id='ul'>${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value='${u}'>`).join('')}</datalist>
  <div class='row'><div><label class='f'>النوع</label><select id='sk'><option value='f'>أكل (بيدخل المخزون)</option><option value='m'>نثريات بالمتوسط الشهري (غاز، صابون...)</option><option value='mm'>نثريات على الوجبة (بتظهر في المكونات)</option>${gasCanWrite()?`<option value='gas'>أنبوبة غاز من الصرف</option>`:``}</select></div></div>
  <div id='msg' class='pay'></div><button class='b' onclick='addIss()'>${window.EI!=null?'حفظ التعديل':'تسجيل الصرف'}</button>${window.EI!=null?` <button class='g' onclick='cancelEI()'>إلغاء التعديل</button>`:''}</div>
  <div class='card'><h2>رصيد الصرف الحالي</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>جرد فعلي</th></tr>${ks.map((k,i)=>{const s=K[k];return `<tr><td>${esc(k)}${s.lots&&s.lots.length>1?`<br><span class='mu' style='font-size:11px'>${s.lots.map(x=>f(x.q)+'×'+f(x.c)).join(' · ')}</span>`:''}</td><td class='${s.q<-0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td><input id='aj${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjIss(${i})'>جرد</button></td></tr>`}).join('')}</table></div>`:`<p class='mu'>لسه مفيش صرف.</p>`}<p class='mu'>الصرف مبيتحسبش عليه فلوس. لما تضيفه في وجبة (مصدر «صرف») بيتخصم من رصيده هنا، ومبيدخلش في تكلفة الوجبة.</p></div>
@@ -2399,8 +2417,10 @@ function vi(){
 }
 function addIss(){
  const item=$('si').value.trim(),q=num($('sq').value);
- if(!vCheck([['si',vReq,'اكتب الصنف'],['sq',vPos,'اكتب الكمية']]))return;
+ if(!vCheck([['si',vReq,'اختار الصنف'],['sq',vPos,'اكتب الكمية']]))return;
  const cylinder=$('sk').value==='gas';
+ /* الأكل بيتصرف من اللي في المخزن: اسم مش موجود = مفيش حاجة تتصرف */
+ if(!cylinder&&$('sk').value==='f'&&!Object.prototype.hasOwnProperty.call(prices(),item))return msg('الصرف بيتسجل من الأصناف اللي في المخزن. سجّل «'+item+'» في «المشتريات» الأول، وبعدها يتصرف من هنا.');
  if(cylinder&&!gasCanWrite())return msg('حساب الغاز لسه مقفول.');
  if(cylinder&&(window.EI!=null||q!==1))return msg('سجّل أنبوبة الصرف في حركة لوحدها: كمية ١.');
  if(cylinder&&!gasConfirmNext())return;
@@ -2411,7 +2431,10 @@ function addIss(){
 }
 function editIss(i){const b=S.iss[i];if(b?.k==='gas')return toast('أنبوبة الصرف مرتبطة بالوجبات. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}window.EI=i;draw();window.scrollTo(0,0)}
 function cancelEI(){window.EI=null;draw()}
-function prefillIss(){const b=S.iss[window.EI];if(!b){window.EI=null;return}$('sd').value=b.d;$('si').value=b.item;$('su').value=b.unit;$('sq').value=b.qty;$('sn').value=b.cnt||'';$('sw').value=b.note||'';$('sk').value=b.k||'f'}
+function prefillIss(){const b=S.iss[window.EI];if(!b){window.EI=null;return}$('sd').value=b.d;
+ /* صف قديم اسمه مش في المخزن دلوقتي: بيتكتب في خانة بدل المنتقي عشان ما يضيعش الاسم */
+ {const si=$('si');if(si&&si.tagName==='SELECT'&&!Array.prototype.some.call(si.options,o=>o.value===b.item)){si.outerHTML=`<input id='si' value="${esc(b.item)}">`}else if(si)si.value=b.item}
+ $('su').value=b.unit;$('sq').value=b.qty;$('sn').value=b.cnt||'';$('sw').value=b.note||'';$('sk').value=b.k||'f'}
 function delIss(i){const b=S.iss[i];if(b?.k==='gas')return toast('أنبوبة الصرف مرتبطة بالوجبات. التصحيح يحتاج مراجعة.');if(b&&isLk(b)){toast(LKMSG);return}if(b)trashPush('iss','صرف '+b.item,b);S.iss.splice(i,1);window.EI=null;logIt('حذف صرف '+(b?b.item:''));save();draw()}
 function adjIss(i){const k=window.SI[i],a=$('aj'+i).value;if(a==='')return;S.adjI[k]=(S.adjI[k]||0)+num(a)-stockI()[k].q;logIt('جرد صرف '+k+' = '+a);save();draw()}
 /* ---------- المخزون ---------- */
@@ -3349,6 +3372,19 @@ function varch(){
  <div class='card'><h2>الشهور المقفولة (${ms.length})</h2>${ms.length?ms.map(m=>`<div class='li' style='flex-wrap:wrap'><span><b>الفترة ${m.n+1}</b>، ${esc(m.from||'؟')} ← ${esc(m.to||'؟')}<br><span class='mu'>${kpi(m.d)}<br>اتقفلت ${esc(m.at)}${m.by?'، '+esc(m.by):''}${(m.notes&&m.notes.length)?`<br><span class='pay'>⚠ ${m.notes.length} ملاحظة وقت القفل</span>`:''}${(m.bad&&m.bad.length)?`<br><span class='pay'>⚠ ${m.bad.length} اختلاف في مراجعة الأرقام وقت القفل</span>`:''}</span>${m.sign?`<br><span class='ref'>✓ معتمدة من ${esc(m.sign.a.n)} و${esc(m.sign.b.n)}</span>`:`<br><span class='pay'>غير معتمدة</span>`}</span><span style='display:flex;gap:6px;flex-wrap:wrap'><button class='g' onclick='window.AM=window.AM===${m.n}?null:${m.n};draw()'>${AM===m.n?'إخفاء':'فتح'}</button>${pdfBtns('M:'+m.n)}${m.sign?`<button class='g' onclick='unsign(${m.n})'>${window.USG===m.n?'اضغط تاني لفك الاعتماد':'فك الاعتماد'}</button>`:`<button class='b' style='margin:0' onclick='window.SGN=window.SGN===${m.n}?null:${m.n};draw()'>اعتماد</button>`}${(m.n===S.per-1&&m.undo)?`<button class='g' onclick='reopenMonth(${m.n})'>${window.RPN===m.n?'اضغط تاني للفتح':'افتح للتعديل'}</button>`:''}</span></div>${window.SGN===m.n?signForm(m):''}${AM===m.n?`${monthNotes(m)}<div class='rpt'>${monthRepHtml(m.d,prevOf(m.n),m.sign||null)}</div>${offList(m)}`:''}`).join(''):'<p class="mu">لسه ما اتقفلش أي شهر. بعد أول قفل بيظهر هنا بكل تفاصيله.</p>'}</div>`;
 }
 /* ---------- وحدات / قفل الفترات / عهدة / صور / مساعد العجز ---------- */
+/* وحدات معروفة للاختيار بدل الكتابة الحرّة. وحدة قديمة مش في القايمة بتتضاف للاختيار زي ما هي،
+   وفي «وحدة تانية» لأي وحدة جديدة */
+const UNITS=['كيلو','لتر','جرام','قطعة','علبة','كرتونة','كيس','شيكارة','دستة'];
+function unitOpts(cur){
+ const u=String(cur||'').trim(),list=UNITS.slice();
+ if(u&&!list.includes(u))list.push(u);
+ return list.map(x=>`<option value="${esc(x)}"${x===u?' selected':''}>${esc(x)}</option>`).join('')+`<option value='__new'>وحدة تانية — اكتبها</option>`;
+}
+function unitPick(el){
+ if(el.value!=='__new')return;
+ el.outerHTML=`<input id="bu" placeholder="اكتب الوحدة" oninput="bc()">`;
+ const i=$('bu');if(i)i.focus();
+}
 const UF={'كيلو':['w',1],'كجم':['w',1],'كيلوجرام':['w',1],'جرام':['w',.001],'جم':['w',.001],'غرام':['w',.001],'طن':['w',1000],'لتر':['v',1],'مل':['v',.001],'مللي':['v',.001],'قطعه':['c',1],'قطع':['c',1],'حبه':['c',1],'دسته':['c',12],'دزينه':['c',12]};
 const uInfo=u=>UF[nz(u||'')]||null;
 const canConv=(a,b)=>a==b||(!!uInfo(a)&&!!uInfo(b)&&uInfo(a)[0]==uInfo(b)[0]);
@@ -5443,7 +5479,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=273"></script>
-<script src="./updater.js?v=273"></script>
+<script src="./app-sync.js?v=275"></script>
+<script src="./updater.js?v=275"></script>
 </body>
  </html>
