@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='240';
+window.PAGE_V='241';
 (function(){
- var CUR='sofra-v240';
+ var CUR='sofra-v241';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1085,7 +1085,14 @@ function miscT(){return S.misc+miscUsed()}
 function prices(){const m={},bu={};(S.ost||[]).forEach(o=>{m[o.n]={u:o.uv,c:o.uv,unit:o.u}});S.buys.forEach(b=>{if(b.k=='m'||b.k==='gas')return;bu[b.item]=bu[b.item]||b.unit;const q=convQ(b.qty,b.unit,bu[b.item]);m[b.item]={u:b.total/q,c:b.cnt?b.total/b.cnt:0,unit:bu[b.item]}});const KK=stock();Object.keys(m).forEach(k=>{const s=KK[k];if(s&&s.lots&&s.lots.length){m[k].u=s.lots[0].c;if(s.ratio)m[k].c=s.lots[0].c/s.ratio}});return m}
 function debts(){const m={};(S.odebt||[]).forEach(x=>{if(x.who)m[x.who]=(m[x.who]||0)+x.a});S.buys.forEach(b=>{if(b.who)m[b.who]=(m[b.who]||0)+b.total-b.paid});S.sp.forEach(s=>m[s.who]=(m[s.who]||0)-s.a);return m}
 const portions=m=>(m.eaters||[]).length+((m.g&&m.g.n)||0);
-const phOf=m=>m.sub?0:m.total/Math.max(1,portions(m));
+/* نصيب الفرد: كل حد بالقرش الصح، والباقي على آخر ضابط، عشان الأنصبة تجمع تكلفة الوجبة بالظبط.
+   لو 320 على 3: 106.66 و106.66 و106.68 — مش 106.67×3 = 320.01. */
+function mealSplit(m){const n=Math.max(1,portions(m)),total=+m.total||0,g=(m.g&&m.g.n)||0;
+ const base=Math.floor((total/n)*100+1e-6)/100;const last=Math.round((total-base*(n-1))*100)/100;
+ return {n:n,base:base,last:last,g:g}}
+function shareOf(m,id){if(m.sub)return 0;const e=m.eaters||[],i=e.indexOf(id);if(i<0)return 0;
+ const sp=mealSplit(m);return i===e.length-1?sp.last:sp.base}
+const phOf=m=>m.sub?0:mealSplit(m).base;
 const shAll=()=>(S.short||[]).flatMap(x=>(x.pays||[]).map(c=>({...c,who:x.from})));
 const shRem=x=>Math.max(0,x.total-(x.pays||[]).reduce((a,c)=>a+c.a,0)-(x.got||[]).reduce((a,g)=>a+(g.v||0),0));
 const shOwed=()=>(S.short||[]).reduce((a,x)=>a+shRem(x),0);
@@ -1099,6 +1106,18 @@ function gasCylPeriod(){return (S.buys||[]).some(b=>b.k==='gas'&&(b.p||0)==S.per
    الدالة باقية بترجع صفر عشان أي مستند قديم فيه رقم محفوظ ما يتحسبش ولا يتفسّر من جديد. */
 function gasM(){return 0}
 const offWord=n=>n===1?'ضابط':'ضباط';
+/* قسمة مبلغ على ناس بأوزان: كل واحد بالقرش الصح، والباقي على آخر واحد ليه نصيب — المجموع يساوي المبلغ بالظبط */
+function splitWeighted(total,ids,weights){
+ const out={},n=(ids||[]).length;if(!n)return out;
+ const T=Math.round((+total||0)*100),W=(weights||[]).reduce((a,x)=>a+(+x||0),0);
+ if(!W){const b=Math.floor(T/n);ids.forEach((id,i)=>out[id]=(i===n-1?T-b*(n-1):b)/100);return out}
+ let last=-1;ids.forEach((id,i)=>{if((+weights[i]||0)>0)last=i});
+ if(last<0)last=n-1;
+ let used=0;
+ ids.forEach((id,i)=>{if(i===last)return;const c=Math.floor(T*((+weights[i]||0))/W);out[id]=c/100;used+=c});
+ out[ids[last]]=(T-used)/100;
+ return out;
+}
 function eqSplit(total,ids){const n=(ids||[]).length,out={};if(!n||!isFinite(total))return out;
  const base=Math.round(total/n*100)/100;
  ids.forEach((id,i)=>{out[id]=i===n-1?Math.round((total-base*(n-1))*100)/100:base});return out}
@@ -1333,7 +1352,8 @@ function gasCard(){
 }
 
 const wasteDist=()=>(S.waste||[]).filter(w=>w.mode=='d'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0);
-const wasteLoss=()=>(S.waste||[]).filter(w=>w.mode=='l').reduce((a,w)=>a+w.v,0);
+/* الهالك اللي على الميس بيتحسب في الفترة اللي حصل فيها بس — زي wasteDist، وإلا يتخصم كل شهر */
+const wasteLoss=()=>(S.waste||[]).filter(w=>w.mode=='l'&&(w.p||0)==S.per).reduce((a,w)=>a+w.v,0);
 /* المطلوب من كل ضابط (أساسي الميس): مبلغه هو لو متسجل، وإلا الافتراضي من الإعدادات */
 const reqOf=o=>{const r=(o&&o.req!==undefined&&o.req!==null&&o.req!=='')?num(o.req):S.fee;return r>0?Math.round(r*100)/100:0};
 const dep=o=>o.dep!==undefined?num(o.dep):reqOf(o);
@@ -1368,9 +1388,12 @@ function acc(){
  const subLast=N?Math.round((subT-subBase*(N-1))*100)/100:0;
  const sub1=subBase;
  const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
- return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,subLast,rows:S.officers.map((o,i)=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=phOf(m);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
+ /* الهالك والغاز الموزّع بيتقسم على الأنصبة بالقرش الصح، والباقي على آخر ضابط أكل */
+ const cnts=S.officers.map(o=>S.meals.reduce((a,m)=>a+((m.eaters||[]).includes(o.id)?1:0),0));
+ const wsh=splitWeighted(poolMv,S.officers.map(o=>o.id),cnts);
+ return {N,subT,TI,poolEq,poolMv,por,rate,share:sub1,subLast,rows:S.officers.map((o,i)=>{let own=0,cnt=0,gas=0;S.meals.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;if(!m.sub)own+=shareOf(m,o.id);gas+=gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id&&!m.sub)own+=m.g.n*phOf(m)});
   const subShare=(i===S.officers.length-1)?subLast:subBase;
-  const pool=eq[o.id]||0,nc=pool+cnt*rate+gas,sh=subShare+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,nc,sh,op,paid,tot,bal:tot-paid}})};
+  const pool=eq[o.id]||0,nc=pool+(wsh[o.id]||0)+gas,sh=subShare+nc,op=(S.open[o.id]||0)+odueOf(o.id),paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),tot=own+sh+op;return {o,own,cnt,gas,pool,nc,sh,op,paid,tot,bal:tot-paid}})};
 }
 /* ---------- سجل الشكاوى والاعتراضات ---------- */
 const CMPST={open:'مفتوحة',done:'اتحلت',rej:'اترفضت',closed:'مقفولة'};
@@ -2774,18 +2797,44 @@ function gapExplain(){
  return out;
 }
 function checks(){
- const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(|^focusPhone\(|^focusDep\(|^focusStock\(|^focusLedger\(|^openMeal\(|^openBuy\(|^openIss\(/.test(act)?act:'go(11)'},add=(l,t,a,nav,meta)=>{const o={l,t,a:a||null,n:nav||navOf(a),mid:'',amt:0,ing:null};if(meta){o.mid=meta.mid||'';o.amt=meta.amt||0;o.ing=meta.ing||null}out.push(o);return o};
+ const out=[],A=acc(),K=stock(),KI=stockI(),D=debts(),navOf=a=>{const act=(a&&a.f)||'';return /^go\(|^editMeal\(|^stmtOff\(|^offJump\(|^stmtSup\(|^stmtCust\(|^focusPhone\(|^focusDep\(|^focusStock\(|^focusLedger\(|^openMeal\(|^openBuy\(|^openIss\(/.test(act)?act:'go(11)'},add=(l,t,a,nav,meta)=>{const o={l,t,a:a||null,n:nav||navOf(a),mid:'',amt:0,ing:null,note:!!(meta&&meta.note),why:(meta&&meta.why)||'',fix:(meta&&meta.fix)||''};if(meta){o.mid=meta.mid||'';o.amt=meta.amt||0;o.ing=meta.ing||null}out.push(o);return o};
  S.meals.forEach(m=>{const tag=esc(m.name)+' ('+esc(m.date||'بدون تاريخ')+')';
   if(!(m.eaters||[]).length&&!m.sub)add('bad','وجبة '+tag+' من غير آكلين',{b:'حدّد الآكلين',f:"openMeal('"+m.id+"',1)"});
   if(!m.total&&!(m.ings||[]).length)add('bad','وجبة '+tag+' تكلفتها صفر ومفيهاش مكونات',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"});
   if(!m.date)add('bad','وجبة '+esc(m.name)+' من غير تاريخ',{b:'حدّد التاريخ',f:"openMeal('"+m.id+"')"});
   (m.ings||[]).forEach(x=>{const Z=(x.s=='i'?KI:K);if(!Z[x.n])add('warn','المكوّن '+esc(x.n)+(x.s=='i'?' (صرف)':'')+' في وجبة '+tag+' مش مسجل في '+(x.s=='i'?'الصرف':'المشتريات')+' (مش بيتخصم من المخزون)',{b:x.s=='i'?'سجّل صرف':'سجّل مشتريات',f:(x.s=='i'?('openIss({item:'+JSON.stringify(x.n)+',qty:'+x.q+'})'):('openBuy({item:'+JSON.stringify(x.n)+',qty:'+x.q+',total:'+(Math.round((x.q||0)*(x.p||0)*100)/100)+'})'))},'',{mid:m.id,amt:m.total||0,ing:{n:x.n,q:x.q,p:x.p,s:x.s,unit:x.b=='c'?'قطعة':''}})});
   (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"openMeal('"+m.id+"',1)"})})});
- const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' ('+esc(m.date||'')+')',{b:'راجع الوجبات',f:"openMeal('"+m.id+"')"});seen[k]=1});
+ const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,
+  why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'});seen[k]=1});
  [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
  const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'openBuy({item:'+JSON.stringify(k)+'})'})}});
- Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn','سداد زيادة لـ '+esc(k)+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'})});
+ Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn',(k?('سداد زيادة لـ '+esc(k)):'سداد زيادة لاسم مش مكتوب')+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'},null,{note:true,
+  why:(k?'دفعت أكتر من المستحق لـ '+esc(k):'فيه سداد أكتر من المستحق مسجل من غير اسم')+'، والزيادة مش محسوبة في مكانها.',
+  fix:'راجع السداد وسجّل الفرق على الاسم الصح.'})});
  custList().forEach(w=>{const d=custData(w);if(d.bal<-0.005)add('warn','العهدة: الميس مديون لـ '+esc(w)+' بمبلغ '+f(-d.bal),{b:'راجع العهدة',f:'go(24)'})});
+ /* أربع حالات كانت بتعدي في صمت: دفعة أكبر من الحساب، مشترى بتاريخ بره الفترة، دفعة مكررة، وأنبوبة غاز أكتر من مرة */
+ A.rows.forEach(r=>{const bal=Math.round(r.bal*100)/100;if(bal<-0.005)
+  add('warn','دفعة أكبر من اللي عليه: '+esc(r.o.name)+' ('+f(-bal)+' جنيه ليه)',{b:'افتح حسابه',f:"stmtOff('"+r.o.id+"')"},null,{note:true,
+   why:'دفع أكتر من حسابه بـ '+f(-bal)+' جنيه، فبقى ليه رصيد عند الميس — يا إما دفعة زيادة، يا إما دفعة اتسجلت مرتين.',
+   fix:'راجع دفعاته وسجّل الفرق على حسابه.'})});
+ (function(){const mo={};(S.meals||[]).forEach(m=>{if(m.date)mo[String(m.date).slice(0,7)]=1});
+  const ms=Object.keys(mo).sort();if(!ms.length)return;const lo=ms[0],hi=ms[ms.length-1];
+  (S.buys||[]).filter(b=>(b.p||0)==S.per&&b.d).forEach(b=>{const m0=String(b.d).slice(0,7);if(m0>=lo&&m0<=hi)return;
+   add('warn','مشترى بتاريخ بره الفترة: '+esc(b.item)+' (\u200e'+esc(b.d)+'\u200e)',{b:'افتح المشتريات',f:'openBuy({item:'+JSON.stringify(b.item)+'})'},null,{note:true,
+    why:'المشتريات بتتحسب على الفترة المفتوحة، والتاريخ ده بره شهور الفترة ('+lo+' → '+hi+')، فممكن يكون مسجل في الشهر الغلط.',
+    fix:'راجع تاريخ المشترى: يا يتصحح، يا يتحول للفترة بتاعته.'})});
+ })();
+ (function(){const g={};(S.pays||[]).forEach(p=>{const k=[p.o,p.d||'',Math.round((+p.a||0)*100)/100].join('|');(g[k]=g[k]||[]).push(p)});
+  Object.keys(g).forEach(k=>{const a=g[k];if(a.length<2)return;const p=a[0];
+   add('warn','دفعة مكررة: '+esc(nm(p.o))+' ('+f(p.a)+' جنيه في \u200e'+esc(p.d||'بدون تاريخ')+'\u200e)',{b:'افتح الخزنة',f:'go(19)'},null,{note:true,
+    why:'نفس الضابط ونفس المبلغ ونفس اليوم '+a.length+' مرات، فممكن تكون الدفعة اتسجلت مرتين.',
+    fix:'راجعها بنفسك. مش هحذف حاجة من غير ما تقول.'})});
+ })();
+ (function(){const g=(S.buys||[]).filter(b=>b.k=='gas'&&(b.p||0)==S.per);if(g.length<2)return;
+  add('warn','أنبوبة غاز أكتر من مرة في الفترة: '+g.length+' أنبوبة ('+f(g.reduce((a,b)=>a+(+b.total||0),0))+' جنيه)',{b:'روح للأنبوبة',f:'go(9)'},null,{note:true,
+   why:'الفترة فيها '+g.length+' أنبوبة غاز مسجلة، وده مش معتاد في شهر واحد — يا إما أنبوبة اتسجلت مرتين، يا إما واحدة بتاعة فترة تانية.',
+   fix:'راجع سجل الغاز قبل القفل.'});
+ })();
  if(A.TI>0&&!A.por)add('bad','فيه نثريات '+f(A.TI)+' لسه ما اتوزعتش لأن مفيش وجبات مسجلة',{b:'سجّل وجبة',f:'go(4)'});
  S.officers.forEach(o=>{if(!o.ph)add('warn','مفيش رقم تليفون لـ '+esc(o.name),{b:'اكتب الرقم',f:"focusPhone('"+o.id+"')"},"focusPhone('"+o.id+"')");if(depShortOf(o)>0.005)add('warn','أساسي الميس '+esc(o.name)+' ناقص '+f(depShortOf(o)),{b:'افتح الضباط',f:"focusDep('"+o.id+"')"},"focusDep('"+o.id+"')");const dc=depCash(o);if(dc<dep(o)-0.005)add('warn','أساسي الميس '+esc(o.name)+' ('+f(dep(o))+') لسه وعد ما دخلش الخزنة',{b:'دخل الخزنة',f:"setDepCash('"+o.id+"',true)"},"offJump('"+o.id+"')")});
  const rc=recon();
@@ -2822,6 +2871,11 @@ function dupMeals(){
  });
  return Object.keys(g).map(k=>g[k]).filter(x=>x.ids.length>1);
 }
+/* كل الملاحظات اللي مش فروق في الأرقام: مصدر واحد للمراقبة ولشاشة مراجعة الأرقام */
+function auditNotes(){try{return checks().filter(c=>c.note)}catch(e){return []}}
+function noteNav(c){const n=c&&c.n;if(n&&typeof n==='object')return {b:n.b||'افتح',js:n.f||'go(22)'};
+ return {b:'افتح',js:(typeof n==='string'&&n)?n:'go(22)'}}
+function noteText(h){try{const d=document.createElement('div');d.innerHTML=String(h==null?'':h);return (d.textContent||'').trim()}catch(e){return String(h==null?'':h)}}
 function monChecks(){
  const F=[],push=o=>F.push(Object.assign({sev:'warn',id:'',t:'',why:'',fix:'',nav:null,act:null},o));
  try{
@@ -2837,10 +2891,6 @@ function monChecks(){
    why:'سعرها صفر ومفيش فيها مكونات، فغالبًا اتسجلت بالغلط أو قبل ما تكمّلها.',
    fix:'هحذفها وأحطها في السلة. مفيش فلوس هتتغيّر لأنها بصفر.',
    nav:{b:'روح للوجبات',js:'openMeal('+JSON.stringify(noP[0].id)+')'},act:{b:'احذفها',plan:()=>monPlanDelMeals(noP,'سعر صفر ومفيش مكونات')}});
-  dupMeals().forEach(g=>push({id:'dup:'+g.k,t:'وجبة مكررة: '+g.name+' (\u200e'+g.date+'\u200e)',
-   why:'مسجلة '+g.ids.length+' مرات في نفس اليوم ونفس النوع'+(g.amounts.join(' و ')===g.amounts.map(()=>g.amounts[0]).join(' و ')?' بنفس المبلغ':' بمبالغ مختلفة: '+g.amounts.map(f).join(' و '))+'، فممكن تكون اتسجلت مرتين.',
-   fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.',
-   nav:{b:'افتح الوجبة',js:'openMeal('+JSON.stringify(g.ids[0])+')'}}));
   const late=gasLateMeals();
   if(late.length)push({id:'late',t:late.length+' وجبة اتسجلت بعد آخر توزيع للغاز',
    why:'الوجبات دي اتسجلت بعد ما الغاز اتوزّع في الفترة دي، فمش داخلة في التوزيع وتوزيع الغاز على الوجبات مش متساوي.',
@@ -2904,7 +2954,7 @@ function monChecks(){
   if(dsh.length)push({id:'depshort',t:'أساسي الميس ناقص على '+plO(dsh.length)+' ('+f(Math.round(dsh.reduce((a,o)=>a+depShortOf(o),0)*100)/100)+' جنيه)',
    why:'الضباط دول لسه ما دفعوش أساسي الميس كامل، والفرق ده مستحق عليهم.',
    fix:'افتح الضباط وسجّل اللي دفعه كل واحد.',nav:{b:'روح للضباط',js:'focusDep('+JSON.stringify(dsh[0].id)+')'}});
-  const skipt=t=>t.indexOf('المكوّن ')===0||t.indexOf('وجبة مكررة:')===0||t.indexOf('دفتر الخزنة (')===0||t.indexOf('الفرق ')===0||t.indexOf('السبب مش في البيانات')===0||t.indexOf('مفيش رقم تليفون')===0||(t.indexOf('أساسي الميس')===0&&t.indexOf('ناقص')>-1)||/تكلفتها صفر ومفيهاش مكونات$/.test(t);
+  const skipt=t=>t.indexOf('المكوّن ')===0||t.indexOf('دفتر الخزنة (')===0||t.indexOf('الفرق ')===0||t.indexOf('السبب مش في البيانات')===0||t.indexOf('مفيش رقم تليفون')===0||(t.indexOf('أساسي الميس')===0&&t.indexOf('ناقص')>-1)||/تكلفتها صفر ومفيهاش مكونات$/.test(t);
   const ingG={};
   ingNotes.forEach(c=>{if(gapCause&&gapCause.ids.indexOf(c.mid)>-1)return;const t=plain(c.t),k=ingName(t)+'|'+ingSrc(t);(ingG[k]=ingG[k]||[]).push({c:c,t:t})});
   Object.keys(ingG).forEach(k=>{const gg=ingG[k],t0=gg[0].t,n0=ingName(t0),s0=ingSrc(t0),ids=gg.map(x=>x.c.mid).filter((v,i2,a)=>a.indexOf(v)===i2);
@@ -2927,6 +2977,11 @@ function monNoteWhy(t){
  if(has('سالب'))return {why:'اتصرف من الصنف أكتر من اللي اتسجل، فالرصيد بالسالب وقيمة المخزون غلط.',fix:'راجع المشتريات والصرف للصنف.'};
  if(has('وحدات مش قابلة للتحويل'))return {why:'الوحدات مش قابلة للتحويل، فالمخزون بيتحسب غلط.',fix:'راجع وحدات المشتريات للصنف.'};
  if(has('سداد زيادة'))return {why:'دفعت أكتر من المستحق، والزيادة مش محسوبة في مكانها.',fix:'راجع السداد وسجّل الفرق.'};
+ if(has('دفعة أكبر من اللي عليه'))return {why:'الضابط دفع أكتر من حسابه، فبقى ليه رصيد عند الميس. يا إما دفعة زيادة، يا إما دفعة اتسجلت مرتين.',fix:'راجع دفعاته وسجّل الفرق على حسابه.'};
+ if(has('مشترى بتاريخ بره الفترة'))return {why:'تاريخ المشترى بره شهور الفترة المفتوحة، فممكن يكون اتسجل في الشهر الغلط.',fix:'راجع التاريخ: يا يتصحح، يا يتحول للفترة بتاعته.'};
+ if(has('دفعة مكررة'))return {why:'نفس الضابط ونفس المبلغ ونفس اليوم أكتر من مرة، فممكن تكون الدفعة اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف حاجة من غير ما تقول.'};
+ if(has('أنبوبة غاز أكتر من مرة'))return {why:'أكتر من أنبوبة في شهر واحد، وده مش معتاد — يا إما اتسجلت مرتين، يا إما واحدة بتاعة فترة تانية.',fix:'راجع سجل الغاز قبل القفل.'};
+ if(has('وجبة مكررة'))return {why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'};
  if(has('العهدة:'))return {why:'الميس مديون للمسؤول، والفرق ده لازم يتقفل.',fix:'راجع العهدة.'};
  if(has('لسه ما اتوزعتش'))return {why:'فيه نثريات مش متوزعة لأن مفيش وجبات، فمش محسوبة على حد.',fix:'سجّل وجبة عشان تتوزع.'};
  if(has('مفيش رقم تليفون'))return {why:'من غير رقم مش هيوصله كشف، ومش هيقدر يبعت شكوى على واتساب.',fix:'اكتب رقمه في تبويب الضباط.'};
@@ -4316,8 +4371,10 @@ function auditAcc(){
  /* نفس تقريب نصيب الأكل المدعوم اللي في acc() بالظبط، وإلا المراجعة هتطلع فرق مش موجود */
  const sub1=N?Math.floor((subT2/N)*100)/100:0,subLast2=N?Math.round((subT2-sub1*(N-1))*100)/100:0;
  const eq=eqSplit(poolEq,S.officers.map(o=>o.id));
- const per=m=>m.sub?0:m.total/Math.max(1,(m.eaters||[]).length+((m.g&&m.g.n)||0));
- const rows=S.officers.map((o,i)=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=per(m)+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+cnt*rate;const sb=(i===S.officers.length-1)?subLast2:sub1;return {o,own,cnt,nc,paid,bal:own+nc+sb+(S.open[o.id]||0)+odueOf(o.id)-paid}});
+ const cnts2=S.officers.map(o=>ms.reduce((a,m)=>a+((m.eaters||[]).includes(o.id)?1:0),0));
+ const wsh2=splitWeighted(poolMv,S.officers.map(o=>o.id),cnts2);
+ const per=m=>m.sub?0:mealSplit(m).base;
+ const rows=S.officers.map((o,i)=>{let own=0,cnt=0;ms.forEach(m=>{if(m.eaters.includes(o.id)){cnt++;own+=(m.sub?0:shareOf(m,o.id))+gasOfficer(m,o.id)}if(m.g&&m.g.mode=='o'&&m.g.host==o.id)own+=m.g.n*per(m)});const paid=S.pays.filter(p=>p.o==o.id).reduce((a,p)=>a+p.a,0),nc=(eq[o.id]||0)+(wsh2[o.id]||0);const sb=(i===S.officers.length-1)?subLast2:sub1;return {o,own,cnt,nc,paid,bal:own+nc+sb+(S.open[o.id]||0)+odueOf(o.id)-paid}});
  return {TI,por,rate,rows};
 }
 function audit(){
@@ -4336,7 +4393,7 @@ function audit(){
  add('مستحقات الموردين',payA,payI,'','go(24)');
  const cust=sum((S.cl||[]).filter(x=>x.k=='adv'||x.k=='ret'),x=>x.k=='adv'?x.a:-x.a)+sum((S.cl||[]).filter(x=>x.k=='oadv'),x=>x.a)-sum((S.cl||[]).filter(x=>x.k=='wo'),x=>x.a)-sum(S.buys.filter(b=>b.cu),b=>b.paid);
  add('العهدة مع المسؤولين',custHeld(),cust);
- const depCashTot=depCashT(),SI=auditStock('b'),sv=sum(Object.keys(SI),k=>Math.max(0,SI[k].q)*SI[k].ppu),loss=sum((S.waste||[]).filter(w=>w.mode=='l'),w=>w.v);
+ const depCashTot=depCashT(),SI=auditStock('b'),sv=sum(Object.keys(SI),k=>Math.max(0,SI[k].q)*SI[k].ppu),loss=wasteLoss();
  S.officers.forEach(o=>{const dp=dep(o);if(dp<=0.005)return;
   const pd=sum(S.pays.filter(p=>p.o==o.id),p=>p.a)+depCash(o);
   if(dp>pd+0.005){const x=add('أساسي الميس '+o.name+' مقابل اللي في الخزنة',dp,pd,'أساسي الميس المسجل '+f(dp)+' واللي دخل الخزنة منه '+f(pd)+': يا إما الفلوس دي في الخزنة فعلًا، فافتح الضباط وعلّم «دخل الخزنة»، يا إما لسه وعد، وسيبها كده وهتفضل مستحقة عليه',"offJump('"+o.id+"')");x.ok=false}});
@@ -4352,10 +4409,10 @@ function auditBrief(){
 function vaudit(){
  const a=audit(),bad=a.rows.filter(x=>!x.ok);
  return `<div class='card'><h2>مراجعة الأرقام</h2><p class='mu'>بيراجع الأرقام من الأول ويقارنها باللي ظاهر لك. أي اختلاف معناه إن في تسجيلة غريبة أو خطأ في الحساب، وبيبان لك هنا.</p>
- <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}${(function(){const d=dupMeals();return d.length?`<br><b class='pay'>⚠ ${d.length} ملاحظة على الوجبات — تحت</b>`:''})()}</div>
+ <div class='sb'>${a.ok?`<b class='ref'>✓ كل الأرقام متسقة (${a.rows.length} فحص)</b>`:`<b class='pay'>⚠ ${bad.length} اختلاف من ${a.rows.length} فحص</b>`}${(function(){const d=auditNotes();return d.length?`<br><b class='pay'>⚠ ${d.length} ملاحظة — تحت</b>`:''})()}</div>
  <div class='tw'><table class='aud'><tr><th>البند</th><th>في البرنامج</th><th>المراجعة</th><th>الفرق</th><th></th></tr>${a.rows.map(x=>`<tr${x.act?` onclick="${jsq(x.act)}" style="cursor:pointer"`:''}><td>${esc(x.n)}${x.det&&!x.ok?`<br><span class='mu'>${esc(x.det)}</span>`:''}</td><td>${f(x.a)}</td><td>${f(x.b)}</td><td class='${x.ok?'':'pay'}'>${x.ok?'0':f(x.d)}</td><td class='${x.ok?'ref':'pay'}'>${x.ok?'✓':'✗'}</td></tr>`).join('')}</table></div>
- ${(function(){const d=dupMeals();if(!d.length)return '';
-  return `<div class='card'><h2>ملاحظات على الوجبات</h2><p class='mu'>مش فروق في الأرقام، لكن تسجيلات محتاجة مراجعة. البرنامج مش بيحذف ولا بيدمج حاجة لوحده.</p>${d.map(g=>`<div class="li"><span><b class='pay'>وجبة مكررة: ${esc(g.name)} (\u200e${esc(g.date)}\u200e)</b><br><span class="mu">${esc(TN[g.t]||g.t||'وجبة')} · مسجلة ${g.ids.length} مرات · المبالغ: ${g.amounts.map(f).join(' و ')}</span></span><button class="g" style="min-height:32px;padding:0 10px" onclick="openMeal('${g.ids[0]}')">افتحها</button></div>`).join('')}</div>`})()}</div>`;
+ ${(function(){const d=auditNotes();if(!d.length)return '';
+  return `<div class='card'><h2>ملاحظات على البيانات</h2><p class='mu'>مش فروق في الأرقام، لكن تسجيلات محتاجة مراجعة. البرنامج مش بيحذف ولا بيدمج حاجة لوحده.</p>${d.map(g=>{const nv=noteNav(g);return `<div class="li"><span><b class='pay'>${g.t}</b><br><span class="mu">${esc(g.why||'')}</span></span><button class="g" style="min-height:32px;padding:0 10px" onclick="${jsq(nv.js)}">${esc(nv.b)}</button></div>`}).join('')}</div>`})()}</div>`;
 }
 /* ---------- نمط الوجبات / دفتر الخزنة / جرد موجّه / حاسبة / صوت / سلة / بنود التسليم ---------- */
 const patOf=(o,t)=>!(o&&o.pat&&o.pat[t]===false);
@@ -5160,7 +5217,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=240"></script>
-<script src="./updater.js?v=240"></script>
+<script src="./app-sync.js?v=241"></script>
+<script src="./updater.js?v=241"></script>
 </body>
  </html>
