@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='247';
+window.PAGE_V='248';
 (function(){
- var CUR='sofra-v247';
+ var CUR='sofra-v248';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -5222,7 +5222,7 @@ function searchGo(k,id){
 }
 
 /* ===== التنبيهات على الموبايل (Web Push) ===== */
-const VAPID_PUB='BKIcH7r5awyDk5Ql2c998kMlkVBXcdKQ7-9z_9baQG6kc6vEueQZG7lZMtym2_6idER5v8yDiYJi9GSfdPTPhfM';
+const VAPID_PUB='BNI4zQr-N-DkHsOM2z4V7h_mdQVqPWciz0gw8tVGq1oQ7rPvQnwJCsBI1bBb9UsPNKvi_FLhrOb2wOlKeIq1f_A';
 const isIOSPush=()=>{try{return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
 const isStandalone=()=>{try{return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
 const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
@@ -5238,6 +5238,16 @@ function pushState(){
  const has=((S.pushSubs||[]).length>0);
  try{if(has&&Notification.permission==='granted')return 'on'}catch(e){}
  return 'off';
+}
+/* لو مفتاح التنبيه اتغيّر على السيرفر، الاشتراك القديم بطل يشتغل: بنقارن المفتاح اللي الاشتراك اتعمل بيه بالمفتاح الحالي */
+function pushKeyMatches(sub){
+ try{
+  const want=b64u2u8(VAPID_PUB);
+  const cur=(sub&&sub.options&&sub.options.applicationServerKey)?new Uint8Array(sub.options.applicationServerKey):null;
+  if(!cur||cur.length!==want.length)return false;
+  for(let i=0;i<cur.length;i++)if(cur[i]!==want[i])return false;
+  return true;
+ }catch(e){return true}
 }
 const b64u2u8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
 function pushStore(sub){
@@ -5258,6 +5268,7 @@ async function pushEnable(){
   if(perm!=='granted')return toast('من غير إذن الإشعارات مفيش حاجة هتوصلك.');
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
+  if(sub&&!pushKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)});
   pushStore(sub);logIt('تشغيل التنبيهات على الموبايل');save();draw();
   toast('التنبيهات شغالة ✓');
@@ -5273,8 +5284,10 @@ async function pushResync(){
   if(isIOSPush()&&!isStandalone())return;
   if(Notification.permission!=='granted')return;
   const reg=await navigator.serviceWorker.ready;
-  const sub=await reg.pushManager.getSubscription();
-  if(!sub)return;
+  let sub=await reg.pushManager.getSubscription();
+  /* اشتراك اتعمل بمفتاح قديم: بنشيله ونعمل واحد بالمفتاح الحالي من غير ما يلمس حاجة */
+  if(sub&&!pushKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null;S.pushSubs=[]}
+  if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u2u8(VAPID_PUB)})}catch(e){return}}
   const ep=sub.endpoint;
   if((S.pushSubs||[]).some(x=>x&&x.endpoint===ep))return;
   pushStore(sub);save();draw();
@@ -5327,7 +5340,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=247"></script>
-<script src="./updater.js?v=247"></script>
+<script src="./app-sync.js?v=248"></script>
+<script src="./updater.js?v=248"></script>
 </body>
  </html>

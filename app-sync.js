@@ -1037,7 +1037,7 @@ async function recovGo(){
  try{await raw('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})},await tok());RECOV=false;await boot()}
  catch(e){const m=pwMsg(e.message);rcRule2(/نفس كلمة سرك الحالية/.test(m));rcErrShow(m);const b2=document.getElementById('rcGo');if(b2)b2.disabled=false}}
 /* ===== تنبيهات الضابط (Web Push) ===== */
-const PUSH_PUB='BKIcH7r5awyDk5Ql2c998kMlkVBXcdKQ7-9z_9baQG6kc6vEueQZG7lZMtym2_6idER5v8yDiYJi9GSfdPTPhfM';
+const PUSH_PUB='BNI4zQr-N-DkHsOM2z4V7h_mdQVqPWciz0gw8tVGq1oQ7rPvQnwJCsBI1bBb9UsPNKvi_FLhrOb2wOlKeIq1f_A';
 const pushU8=s=>{const p=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(p);const u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);return u};
 const pushOK=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
 function pushOfficerState(){
@@ -1053,6 +1053,10 @@ async function pushOfficerEnable(){
   if(perm!=='granted'){alert('من غير إذن الإشعارات مفيش حاجة هتوصلك.');return}
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
+  /* اشتراك بمفتاح قديم: يتشال ويتعمل واحد بالمفتاح الحالي */
+  if(sub){try{const want=pushU8(PUSH_PUB),cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+    let same=!!cur&&cur.length===want.length;if(same)for(let i=0;i<cur.length;i++)if(cur[i]!==want[i]){same=false;break}
+    if(!same){await sub.unsubscribe();sub=null}}catch(e){}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(PUSH_PUB)});
   const j=sub.toJSON();
   await rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:String(navigator.userAgent||'').slice(0,120)});
@@ -1064,7 +1068,10 @@ async function pushOfficerSync(){
  if(!P||P.role!='officer'||!pushOK())return;
  try{if(Notification.permission!=='granted')return;
   const reg=await navigator.serviceWorker.ready;
-  const sub=await reg.pushManager.getSubscription();
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){try{const want=pushU8(PUSH_PUB),cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+    let same=!!cur&&cur.length===want.length;if(same)for(let i=0;i<cur.length;i++)if(cur[i]!==want[i]){same=false;break}
+    if(!same){await sub.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(PUSH_PUB)})}}catch(e){}}
   if(!sub)return;
   const j=sub.toJSON();
   await rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:String(navigator.userAgent||'').slice(0,120)});
