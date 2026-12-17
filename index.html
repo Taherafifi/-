@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='257';
+window.PAGE_V='258';
 (function(){
- var CUR='sofra-v257';
+ var CUR='sofra-v258';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1603,7 +1603,9 @@ function v0(){
  <button class="b" onclick="addOff()">إضافة</button>
  ${S.officers.map((o,i)=>{const d=dep(o),rq=reqOf(o),sh=depShortOf(o),fl=sh>0.005&&eatsNow(o.id);
   const rr=acc().rows.find(x=>x.o.id==o.id)||{bal:0},owed=Math.round(num(rr.bal)*100)/100,opn=window.OFFO===o.id;
-  const sum=((Math.abs(owed)<0.5&&sh<0.5)?`<span class='ref'>مسدّد ✓</span>`:(owed+sh>0?`<span class='pay'>عليه ${f(owed+sh)}</span>`:`<span class='ref'>له ${f(-(owed+sh))}</span>`))+((S.settle||[]).some(x=>x.o==o.id&&!x.paid)?` · <b class='pay'>تسوية مسجلة — لسه ما اتدفعتش</b>`:'');
+  /* رقم واحد زي شاشة التصفية بالظبط: حسابه − اللي دفعه فعلاً، من نفس الدالة */
+  const stO=offSettle(o.id),netO=Math.round(((stO&&stO.net)||0)*100)/100;
+  const sum=((Math.abs(netO)<0.005)?`<span class='ref'>مسدّد ✓</span>`:(netO>0?`<span class='pay'>عليه ${f(netO)}</span>`:`<span class='ref'>ليه ${f(-netO)}</span>`))+((S.settle||[]).some(x=>x.o==o.id&&!x.paid)?` · <b class='pay'>تسوية مسجلة — لسه ما اتدفعتش</b>`:'');
   return `<div class="lr${fl?' offwarn':''}${opn?' offopen':''}" id="offc-${o.id}" style="display:flex;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px">
   <span class="rl link" onclick="offTog('${o.id}')" style="cursor:pointer;flex:1 1 auto;min-width:0"><b${fl?' class="pay"':''}>${esc(o.name)}</b><small>${sum}${fl?' · <b class="pay">بياكل ومش دافع أساسي الميس</b>':''}${onLeave(o.id,todayStr())?' · في إجازة':''}</small></span>
   <svg class="chev" viewBox="0 0 24 24" onclick="offTog('${o.id}')" style="cursor:pointer;${opn?'transform:rotate(90deg)':''}"><use href="#i-chev"/></svg>
@@ -3191,7 +3193,7 @@ function vmon(){
 function vhome(){
  if(!S.officers.length)return `${tourCard()}<div class='card'><h2>أهلاً بيك</h2><p>ابدأ بإضافة الضباط من تبويب «الضباط»، وبعدها سجّل المشتريات والوجبات.</p><button class='b' onclick='go(0)'>إضافة الضباط</button></div>`;
  const today=todayStr(),A=acc(),ck=checks(),al=alerts(),tm=S.meals.filter(m=>m.date==today),away=S.officers.filter(o=>onLeave(o.id,today));
- const D=debts(),debt=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),owe=A.rows.reduce((a,r)=>a+r.bal,0)+departedOwe(),K=stock(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),mT=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0);
+ const D=debts(),debt=Object.keys(D).reduce((a,k)=>a+Math.max(0,D[k]),0),owe=A.rows.reduce((a,r)=>a+Math.max(0,r.bal),0),credit=Math.round((A.rows.reduce((a,r)=>a+Math.min(0,r.bal),0)+departedOwe())*100)/100,K=stock(),sv=Object.keys(K).reduce((a,k)=>a+Math.max(0,K[k].q)*K[k].ppu,0),mT=S.meals.reduce((a,m)=>a+m.total+gasCost(m),0);
  const dd=new Date(today+'T00:00:00'),dayName=dd.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
  if(TK.indexOf(window.MTAB)<0){const un=TK.find(t=>!tm.some(m=>(m.t||'l')==t));window.MTAB=un||'l'}
  const tab=window.MTAB;window.AT=tab;
@@ -3201,7 +3203,7 @@ function vhome(){
   return {late:days===null||days>lim,when:when}})();
  const notes=(arr,empty)=>arr.length?arr.slice(0,15).map(x=>`<div class="d1note"${x.n?` onclick="${jsq(x.n)}"`:''}><span class="dot ${x.l=='bad'?'r':'o'}"></span><span>${x.t}</span>${x.a?`<button type="button" class="nfix" onclick="${jsq('event.stopPropagation();'+x.a.f)}">${x.a.b}</button>`:''}</div>`).join(''):`<div class="d1note">${empty}</div>`;
  const hero=`<section class="hero"><div class="hl">رصيد الخزنة</div><div class="hv">${f(cash())}<small>جنيه</small></div>
-  <div class="hrow2"><div class="hcell"><span>متبقي على الضباط</span><b>${f(owe)}</b></div><div class="hcell"><span>مستحقات للموردين</span><b>${f(debt)}</b></div></div></section>`;
+  <div class="hrow2"><div class="hcell"><span>متبقي على الضباط</span><b>${f(owe)}</b></div>${credit<-0.005?`<div class="hcell"><span>ليه عند الميس</span><b>${f(-credit)}</b></div>`:''}<div class="hcell"><span>مستحقات للموردين</span><b>${f(debt)}</b></div></div></section>`;
  const mealBlock=`<div class="mseg">${TK.map(t=>`<button type="button" class="${t==tab?'on':''}" onclick="setMealTab('${t}')">${TN[t]}</button>`).join('')}</div>
   <div class="mdet">${mm
    ?`<div class="mnm">${esc(mm.name)}</div><div class="msub">${f(phOf(mm))} للفرد · ${portions(mm)} آكل${mm.sub?' · مدعومة':''}</div><div class="mstate">اتسجلت ✓</div>`
@@ -5383,7 +5385,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=257"></script>
-<script src="./updater.js?v=257"></script>
+<script src="./app-sync.js?v=258"></script>
+<script src="./updater.js?v=258"></script>
 </body>
  </html>
