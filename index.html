@@ -921,9 +921,12 @@ if(S.editM)S.editM=null
 let view=11,NMC=false,ST=null,HV=null,RP=null,accV='cards';const TABS=['الضباط','المشتريات','الصرف','المخزون','وجبة','الجدول','الحساب','التسليم','اقتراح','النثريات','الإعدادات','الرئيسية','الأرشيف','قفل الشهر','التحصيل','المهمات','الدليل','المزيد','فحص الجهاز','دفتر الخزنة','جرد موجّه','السلة','مراجعة الأرقام','سجل التعديلات','الموردين والعهد','المراجع','حساب الأشخاص','تسليم ميس','رصيد البداية','الخصوصية','بداية الحساب','التقفيل','حركة جديدة','تقفيل اليوم','المراقبة'];
 const ORDER=[11,0,1,2,3,4,5,6,7,8,9,12,10];
 let LASTSAVED='';
-const snapStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
-const bkStr=()=>JSON.stringify(S,(k,v)=>(k=='undo'||k=='trash')?undefined:v);
-const save=()=>{try{localStorage.setItem('mess1',JSON.stringify(S))}catch(e){}LASTSAVED=snapStr();window.cloudDirty&&window.cloudDirty()};
+/* المسح الناعم: الصفوف اللي عليها del بتفضل في المستند بتاريخها وموردها، وبتتشال من S.buys وقت التحميل
+   عشان كل مجموع في الصفحة يتخطاها من غير ما نلمس كل قارئ، وبترجع تتحط في buys وقت أي حفظ أو رفع. */
+const docOut=o=>{const c={...o};if(Array.isArray(o.buysDel)&&o.buysDel.length)c.buys=(o.buys||[]).concat(o.buysDel);delete c.buysDel;return c};
+const snapStr=()=>JSON.stringify(docOut(S),(k,v)=>(k=='undo'||k=='log'||k=='arch'||k=='months'||k=='trash')?undefined:v);
+const bkStr=()=>JSON.stringify(docOut(S),(k,v)=>(k=='undo'||k=='trash')?undefined:v);
+const save=()=>{try{localStorage.setItem('mess1',JSON.stringify(docOut(S)))}catch(e){}LASTSAVED=snapStr();window.cloudDirty&&window.cloudDirty()};
 LASTSAVED=snapStr();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=n=>(Math.round(n*100)/100).toLocaleString('en-US');
@@ -1753,6 +1756,8 @@ function checkState(o){
  if(o.meals)o.meals=o.meals.filter(m=>m&&typeof m==='object'&&Array.isArray(m.eaters));
  if(o.pays)o.pays=o.pays.filter(x=>x&&typeof x==='object'&&x.o);
  if(o.buys)o.buys=o.buys.filter(x=>x&&typeof x==='object'&&x.item);
+ /* الممسوح ناعم بيتشال من buys هنا، فكل مجموع وشاشة بتقرأ من buys ما بيشوفهوش، وبيعضل في buysDel للتاريخ */
+ if(o.buys&&o.buys.some(b=>b.del)){o.buysDel=(o.buysDel||[]).concat(o.buys.filter(b=>b.del));o.buys=o.buys.filter(b=>!b.del)}
  if(o.iss)o.iss=o.iss.filter(x=>x&&typeof x==='object'&&x.item);
  o.officers.forEach(x=>{x.dep=num(x.dep)});
  return o;
