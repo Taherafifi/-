@@ -6,7 +6,7 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='285';
+window.PAGE_V='286';
 (function(){
  var CUR='sofra-v285';
  try{
@@ -4312,6 +4312,9 @@ function addOshort(){
  logIt('عجز أول المدة (بضاعة) على '+w+': '+n+' '+q+' بقيمة '+f(tot));save();draw();
 }
 function fixOpening(){
+ /* والطرفين مش متساويين مفيش تثبيت: نفس قاعدة iOS، البداية ما تتقفلش على فرق. */
+ const bsG=closingSides();
+ if(Math.abs(bsG.gap)>=0.5){toast('الطرفين مش متساويين: في فرق '+f(bsG.gap)+' جنيه. ظبّط البنود الأول.');draw();return}
  /* رصيد البداية = الفرق بين طرفي التقفيل: اللي مع الميس ناقص اللي دخل وموّل.
     بيتحسب من نفس الشاشة اللي بيشوفها، والعدّ مؤقتًا بره الحسبة لأنه بتاع درج النهارده مش البداية. */
  const keep=S.ob,keepCount=S.count;S.ob=0;S.count='';
@@ -4361,12 +4364,27 @@ function addOgas(){
 function delOgas(i){const x=(S.ogas||[])[i];if(!x)return;S.ogas.splice(i,1);logIt('حذف غاز مرحّل '+x.q+' × '+f(x.uv));save();draw()}
 function vopen(){
  const T=oTotals(),rc=recon(),lock=openingLocked();
+ /* الطرفين والفرق: نفس أرقام كارت التقفيل — اللي الميس بيملكه فعلاً، واللي دخل الميس ومولّه.
+    والفرق بينهم لازم يبقى صفر قبل ما البداية تتثبّت. */
+ const bs=closingSides();
+ const gapOk=Math.abs(bs.gap)<0.5;
+ const canFix=!lock&&gapOk&&Math.round(num(S.cash0)*100)/100>=0;
  /* الخزنة اللي في الدرج مقابل اللي المعادلة بتقوله — قبل كده كان بيقارن الكاش بنفسه فدايماً «متطابقين» */
  const diff=Math.round((cash()-rc.expObl)*100)/100,ok=Math.abs(diff)<0.5;
  const html=`<div class='card'><h2>رصيد البداية</h2><p class='mu'>لو الميس شغال قبل ما تستخدم البرنامج: سجّل اللي موجود فعلاً النهاردة — الكاش في الخزنة، والبضاعة في المخزن، والغاز اللي فاضل، والفلوس اللي في إيد الناس، والفلوس اللي على الضباط، وديون الموردين، وأي عجز موجود من قبل. بعد كده البرنامج يمشي من هنا، وأول تقفيل شهر يبقى عادي.</p><p class='mu'>الحقول اللي عليها <span class='req'>*</span> مطلوبة.</p>${(function(){if(lock)return `<p class='pay' style='font-weight:600'>البداية اتقفلت بعد أول حركة، والخانات تحت للعرض بس.</p><button class='g' onclick='openingReopen()'>فتح البداية للتعديل</button><p class='mu'>لو المستند فيه حركات والبداية لسه فاضية، ده الباب اللي بيدخّلها: بيفتح الخانات، وبعد ما تثبّت بيتكتب في سجل التعديلات إيه اللي اتغير.</p>`;
  if(S.opening&&S.opening.open)return `<p class='pay' style='font-weight:600'>البداية مفتوحة للتعديل دلوقتي. خلّص الخانات وبعدين دوس «تثبيت رصيد البداية» تحت.</p>`;
  return ''})()}
  <div class='sb ${ok?'ref':'pay'}'>${ok?'✓ الخزنة ومعادلة التقفيل متطابقين':'⚠ في فرق '+f(diff)+' جنيه بين الخزنة والمعادلة'}</div></div>
+ <div class='card'><h2>الطرفين والفرق</h2>
+ <p class='mu'>الطرف الأول هو اللي الميس بيملكه فعلاً دلوقتي: الكاش والبضاعة والغاز والعهد واللي على الناس. الطرف التاني هو اللي دخل الميس ومولّه: أساسي الميس اللي دخل الخزنة + رصيد مرحّل من الشهر اللي فات + ديون الموردين − هالك وتالف − ضيوف على الميس. نفس أرقام كارت التقفيل، والفرق بينهم لازم يبقى صفر: كل جنيه في الميس ليه مصدر مكتوب، وكل مصدر له وجود في الميس.</p>
+ <div class='tw'><table><tr><th>الطرف الأول — اللي الميس بيملكه</th><th>المبلغ</th></tr>
+ ${bs.A.map(x=>`<tr><td>${esc(x.t)}</td><td>${f(x.v)}</td></tr>`).join('')}
+ <tr class='t'><td>الإجمالي</td><td>${f(bs.sA)}</td></tr></table></div>
+ <div class='tw'><table><tr><th>الطرف التاني — اللي دخل الميس ومولّه</th><th>المبلغ</th></tr>
+ ${bs.B.map(x=>`<tr><td>${esc(x.t)}</td><td>${f(x.v)}</td></tr>`).join('')}
+ <tr class='t'><td>الإجمالي</td><td>${f(bs.sB)}</td></tr></table></div>
+ <div class='sb ${gapOk?'ref':'pay'}'>${gapOk?'✓ الطرفين متساويين — البداية تقدر تتثبّت':'⚠ في فرق '+f(bs.gap)+' جنيه: الطرف الأول ناقص الطرف التاني'}</div>
+ <p class='mu'>لو في فرق، يبقى فيه حاجة في الميس مالها مصدر مكتوب، أو مصدر مالوش وجود في الميس. ظبّط البنود تحت — الكاش والبضاعة والعهد واللي على الناس في الأول، وأساسي الميس اللي دفعوه وديون الموردين في التاني — لحد ما الفرق يبقى صفر.</p></div>
  <div class='card'><h2>١. الكاش اللي في الخزنة دلوقتي</h2><label class='f'>المبلغ الموجود فعلاً في الخزنة</label><input id='ocash' type='number' value='${S.cash0}' onchange='S.cash0=num(this.value);save();draw()'><p class='mu'>ده الكاش اللي في الصندوق بس، من غير الفلوس اللي في إيد حد.</p></div>
  <div class='card'><h2>٢. بضاعة في المخزن (${(S.ost||[]).length})</h2><p class='mu'>اللي موجود فعلاً في المخزن بكميته وقيمة الوحدة. مش بيتسجل مشتريات ولا صرف.</p>
  ${(S.ost||[]).length?`<div class='tw'><table><tr><th>الصنف</th><th>الكمية</th><th>قيمة الوحدة</th><th>القيمة</th><th></th></tr>${S.ost.map((o,i)=>`<tr><td>${esc(o.n)}</td><td>${f(o.q)} ${esc(o.u)}</td><td>${f(o.uv)}</td><td>${f(o.q*o.uv)}</td><td><button class='g' onclick='delOst(${i})'>حذف</button></td></tr>`).join('')}<tr class='t'><td>الإجمالي</td><td></td><td></td><td>${f(T.sv)}</td><td></td></tr></table></div>`:''}
@@ -4413,7 +4431,7 @@ function vopen(){
  <p class='mu'>أساسي الميس (اللي دخل الخزنة) ${f(rc.base)}، ورصيد البداية المسجّل ${f(S.ob||0)}. الفرق بين الخزنة والمعادلة دلوقتي: <b class='${ok?'ref':'pay'}'>${f(diff)}</b>.</p>
  ${(S.ob||0)<-0.005?`<p class='ferr'>رصيد البداية المسجّل بالسالب (${f(S.ob)}) وده مش صح. راجع البنود تحت واضغط «تثبيت رصيد البداية» تاني.</p>`:''}
  ${window.OBERR?`<p class='ferr'>مش هينفع أثبّت رصيد بداية بالسالب. اللي على الميس (ديون الموردين ${f(window.OBERR.pay)} + أساسي الميس ${f(window.OBERR.base)}) أكتر من اللي معاه (كاش ${f(window.OBERR.cash0)} + بضاعة ${f(window.OBERR.sv)} + غاز ${f(window.OBERR.gas)} + فلوس في إيد ناس ${f(window.OBERR.ch)} + على الناس ${f(window.OBERR.owe+window.OBERR.so)}) بـ ${f(window.OBERR.gap)} جنيه. راجع البنود: يا دين مش صح، يا القيمة دي على حد — سجّلها في «عجز موجود من قبل» أو «فلوس على ضباط من قبل».</p>`:''}
- ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`}
+ ${lock?`<p class='mu'>البداية اتقفلت بعد أول حركة. لو محتاج تعدّل فيها، ده تعديل على رصيد البداية ويحتاج مراجعة.</p>`:(canFix?`<button class='b' onclick='fixOpening()'>تثبيت رصيد البداية</button>`:`<button class='b' disabled>تثبيت رصيد البداية</button><p class='ferr'>مش هينفع تثبّت البداية والطرفين مش متساويين: في فرق ${f(bs.gap)} جنيه. راجع «الطرفين والفرق» فوق — يا بند في الميس مالوش مصدر، يا مصدر مش موجود في الميس.</p>`)}
  <p class='mu'>تثبيت رصيد البداية بيسجّل فرق الأصول عن أساسي الميس مرة واحدة، علشان الخزنة والمعادلة يبدأوا متطابقين.</p>
  ${(S.openHist||[]).length?`<h2 style='margin-top:12px'>فتحات البداية السابقة (${S.openHist.length})</h2><div class='tw'><table><tr><th>الوقت</th><th>اللي عمله</th><th>المرحّل قبل</th><th>المرحّل بعد</th><th>الفرق</th></tr>${S.openHist.slice().reverse().map(x=>`<tr><td>${esc(x.at||'')}</td><td>${esc(x.by||'—')}</td><td>${f((x.before||{}).ob||0)}</td><td>${f((x.after||{}).ob||0)}</td><td class='${Math.abs(num(x.diff))>0.005?'pay':''}'>${f(num(x.diff))}</td></tr>`).join('')}</table></div>`:''}</div>`;
  if(!lock)return html;
@@ -5705,7 +5723,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=285"></script>
-<script src="./updater.js?v=285"></script>
+<script src="./app-sync.js?v=286"></script>
+<script src="./updater.js?v=286"></script>
 </body>
  </html>
