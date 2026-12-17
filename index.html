@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='284';
+window.PAGE_V='285';
 (function(){
- var CUR='sofra-v284';
+ var CUR='sofra-v285';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -1872,8 +1872,13 @@ function offAsk(id){
   +'<div class="li"><span>حساب أكله ونثرياته وكل الباقي</span><b class="'+(st.bal>0?'pay':'ref')+'">'+f(Math.abs(st.bal))+' '+(st.bal>0?'عليه':'ليه')+'</b></div>'
   +'<div class="li" style="border-top:1px solid var(--line)"><span><b>'+(pay?'هيدفع كاش دلوقتي':'هياخد كاش دلوقتي')+'</b></span><b class="'+(pay?'pay':'ref')+'">'+f(Math.abs(st.net))+'</b></div>'
   +(function(){const op=(S.settle||[]).find(x=>x.o==id&&!x.paid);
-    if(op)return '<div class="sb pay" style="margin-top:10px">التسوية مسجلة ولسه ما اتدفعتش: '+(st.net<-0.005?'هياخد '+f(-st.net):st.net>0.005?'هيدفع '+f(st.net):'حسابه خالص')+(Math.abs(Math.round((st.net-(+op.net||0))*100)/100)>0.005?' (الأرقام اتغيّرت بعد ما اتسجلت، والدفع على الرقم الحالي)':'')+'</div>'
-     +'<button class="b" style="width:100%;margin-top:10px" onclick="offSettlePay(\''+op.id+'\')">اتدفع واتفصل</button>';
+    if(op){window.SETSID=op.id;window.SETSHOWN=Math.round((+st.net||0)*100)/100;
+     const say=function(x){return x<-0.005?'ياخد '+f(-x):x>0.005?'يدفع '+f(x):'خالص'};
+     const rec=Math.round((+op.net||0)*100)/100,cur=window.SETSHOWN,dl=Math.round((cur-rec)*100)/100;
+     const moved=Math.abs(dl)>0.005;
+     return '<div class="sb pay" style="margin-top:10px">التسوية مسجلة ولسه ما اتدفعتش'+(moved?'.':' — الرقم اللي فوق هو اللي هيتدفع.')+'</div>'
+      +(moved?'<div class="sb pay" style="margin-top:6px">الأرقام اتغيّرت بعد ما اتسجلت: كانت '+f(Math.abs(rec))+(Math.abs(rec)<0.005?'':' '+(rec>0?'عليه':'ليه'))+' — الفرق '+f(Math.abs(dl))+(dl>0?' عليه':' ليه')+'، والدفع بالرقم اللي فوق.</div>':'')
+      +'<button class="b" style="width:100%;margin-top:10px" onclick="offSettlePay(\''+op.id+'\')">اتدفع واتفصل</button>';}
     return '<button class="b" style="width:100%;margin-top:10px" onclick="offSettleRec(\''+id+'\')">سجّل التسوية</button>';})()
   +'<button class="g" style="width:100%;margin-top:8px" onclick="offAskClose()">إلغاء</button></div>';
  document.body.appendChild(box);
@@ -1896,6 +1901,14 @@ function offSettleRec(id){
 function offSettlePay(sid){
  const row=(S.settle||[]).find(x=>x.id==sid);if(!row)return toast('التسوية دي مش موجودة.');
  if(row.paid)return toast('التسوية دي اتدفعت خلاص.');
+ /* الرقم اللي بيتدفع هو اللي على الشاشة: لو اتغيّر بعد ما الورقة اتفتحت، الورقة تتفتح تاني بالرقم الجديد */
+ const shown=(window.SETSID===sid&&typeof window.SETSHOWN==='number')?window.SETSHOWN:null;
+ const liveNow=offSettle(row.o);
+ if(shown!==null&&liveNow&&Math.abs(Math.round(liveNow.net*100)/100-shown)>0.005){
+  window.SETSID=null;window.SETSHOWN=null;
+  offAskClose();offAsk(row.o);
+  return toast('الأرقام اتغيّرت قبل الدفع — راجع الرقم الجديد');
+ }
  /* التسوية اللي لسه ما اتدفعتش بتمشي على الأرقام الحالية — الرقم اللي بيتجمّد هو اللي بعد الدفع */
  const stNow=offSettle(row.o);
  if(stNow){
@@ -5692,7 +5705,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=284"></script>
-<script src="./updater.js?v=284"></script>
+<script src="./app-sync.js?v=285"></script>
+<script src="./updater.js?v=285"></script>
 </body>
  </html>
