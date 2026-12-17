@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='278';
+window.PAGE_V='279';
 (function(){
- var CUR='sofra-v278';
+ var CUR='sofra-v279';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2693,8 +2693,8 @@ function pdfActHtml(id){
   ?`<a class="g" href="${waLink(id)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;padding:4px 10px;border:1px solid var(--ln);border-radius:6px;color:var(--tx)">واتساب نصي</a>`
   :`<button class="g off" type="button" onclick="waNoPhone('${id}',this)">واتساب نصي</button>`;
  const acts=ready
-  ?`<div class="pact"><button class="b" type="button" onclick="shareReady('${id}')">إرسال</button><button class="g" type="button" onclick="dlPdf('${id}')">تنزيل</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة / حفظ PDF</button>${wa}</div>`
-  :`<div class="pact"><button class="b" type="button" onclick="prepPdf('${id}')">جهّز PDF</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة / حفظ PDF</button>${wa}</div>`;
+  ?`<div class="pact"><button class="b" type="button" onclick="shareReady('${id}')">إرسال</button><button class="g" type="button" onclick="dlPdf('${id}')">تنزيل</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة</button>${wa}</div>`
+  :`<div class="pact"><button class="b" type="button" onclick="prepPdf('${id}')">جهّز الكشف للإرسال</button><button class="g" type="button" onclick="printStmt('${id}')">طباعة</button>${wa}</div>`;
  const msg=PM?`<div class="pmsg ${PM.kind||''}">${esc(PM.txt)}</div>`:'';
  const note=(o&&!ph&&!(PM&&PM.kind=='err'))?`<div class="pnote">الـPDF بيتجهز وينزل عادي. الرقم مطلوب للإرسال على واتساب بس.</div>`:'';
  return msg+acts+note+(sent?`<div class="pstate"><span class="dot g"></span>تم الإرسال ${esc(sent)}</div>`:'');
@@ -2980,11 +2980,12 @@ async function makePdfHtml(html){
 }
 /* نسخة للطباعة: نص حقيقي مش صورة — المتصفح بيصطّف الصفحات بنفسه، بيكرر رأس الجدول، وما بيكسرش صف */
 const PRINT_CSS=`@media print{
- @page{size:A4;margin:10mm 8mm}
+ @page{size:A4;margin:6.35mm}
  html,body{background:#fff!important}
  body>*:not(#printbox){display:none!important}
  #printbox{display:block!important;position:static!important;left:auto!important;top:auto!important;width:auto!important;max-width:none!important;padding:0!important;background:#fff!important;color:#000!important;overflow:visible!important;border-radius:0!important}
- #printbox table{width:100%!important;font-size:10.5px!important}
+ #printbox table{width:100%!important}
+ #printbox h1{line-height:1.9}
  #printbox thead{display:table-header-group}
  #printbox tr{break-inside:avoid;page-break-inside:avoid}
  #printbox h1,#printbox h2{break-after:avoid;page-break-after:avoid}
@@ -5564,7 +5565,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=278"></script>
-<script src="./updater.js?v=278"></script>
+<script src="./app-sync.js?v=279"></script>
+<script src="./updater.js?v=279"></script>
 </body>
  </html>
