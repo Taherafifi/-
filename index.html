@@ -6,9 +6,9 @@
 <script>
 /* تنضيف ذاتي: لو في worker قديم أو كاش قديم، نشيله ونعمل reload مرة واحدة.
    ملاحظة: CUR لازم يتطابق مع C في sw.js في كل نشر. مبنلمسش localStorage ولا IndexedDB. */
-window.PAGE_V='243';
+window.PAGE_V='244';
 (function(){
- var CUR='sofra-v243';
+ var CUR='sofra-v244';
  try{
   if(!('serviceWorker' in navigator)||!window.caches)return;
   var did=false;
@@ -2270,7 +2270,7 @@ function vi(){
  <datalist id='sl'>${ks.map(k=>`<option value='${esc(k)}'>`).join('')}</datalist><datalist id='ul'>${['كيلو','جرام','لتر','قطعة','علبة','كرتونة','كيس','دستة'].map(u=>`<option value='${u}'>`).join('')}</datalist>
  <div class='row'><div><label class='f'>النوع</label><select id='sk'><option value='f'>أكل (بيدخل المخزون)</option><option value='m'>نثريات بالمتوسط الشهري (غاز، صابون...)</option><option value='mm'>نثريات على الوجبة (بتظهر في المكونات)</option>${gasCanWrite()?`<option value='gas'>أنبوبة غاز من الصرف</option>`:``}</select></div></div>
  <div id='msg' class='pay'></div><button class='b' onclick='addIss()'>${window.EI!=null?'حفظ التعديل':'تسجيل الصرف'}</button>${window.EI!=null?` <button class='g' onclick='cancelEI()'>إلغاء التعديل</button>`:''}</div>
- <div class='card'><h2>رصيد الصرف الحالي</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>جرد فعلي</th></tr>${ks.map((k,i)=>{const s=K[k];return `<tr><td>${esc(k)}${s.lots&&s.lots.length>1?`<br><span class='mu' style='font-size:11px'>${s.lots.map(x=>f(x.q)+'×'+f(x.c)).join(' · ')}</span>`:''}</td><td class='${s.q<0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td><input id='aj${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjIss(${i})'>جرد</button></td></tr>`}).join('')}</table></div>`:`<p class='mu'>لسه مفيش صرف.</p>`}<p class='mu'>الصرف مبيتحسبش عليه فلوس. لما تضيفه في وجبة (مصدر «صرف») بيتخصم من رصيده هنا، ومبيدخلش في تكلفة الوجبة.</p></div>
+ <div class='card'><h2>رصيد الصرف الحالي</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>جرد فعلي</th></tr>${ks.map((k,i)=>{const s=K[k];return `<tr><td>${esc(k)}${s.lots&&s.lots.length>1?`<br><span class='mu' style='font-size:11px'>${s.lots.map(x=>f(x.q)+'×'+f(x.c)).join(' · ')}</span>`:''}</td><td class='${s.q<-0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td><input id='aj${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjIss(${i})'>جرد</button></td></tr>`}).join('')}</table></div>`:`<p class='mu'>لسه مفيش صرف.</p>`}<p class='mu'>الصرف مبيتحسبش عليه فلوس. لما تضيفه في وجبة (مصدر «صرف») بيتخصم من رصيده هنا، ومبيدخلش في تكلفة الوجبة.</p></div>
  <div class='card'><h2>سجل الصرف (${S.iss.length})</h2>${S.iss.length?S.iss.map((b,i)=>`<div class='li'><span>${esc(b.d)}، ${esc(b.item)}${b.k=='m'?' (نثريات)':b.k=='mm'?' (نثريات على الوجبة)':b.k==='gas'?' (أنبوبة غاز)':''}: ${b.qty} ${esc(b.unit)}${b.cnt?' ('+b.cnt+' قطعة)':''}${b.note?`<br><span class='mu'>${esc(b.note)}</span>`:''}</span><span style='display:flex;gap:6px'><button class='g' onclick='editIss(${i})'>تعديل</button><button class='g' onclick='delIss(${i})'>حذف</button></span></div>`).reverse().join(''):`<p class='mu'>فاضي.</p>`}</div>`;
 }
 function addIss(){
@@ -2309,7 +2309,7 @@ function useOf(x){const s=(x.s=='i'?stockI():stock())[x.n];return x.b=='c'&&s&&s
 function cash(){return S.cash0+guestCash()+depCashT()+S.pays.reduce((a,p)=>a+p.a,0)-S.buys.filter(b=>(b.p||0)==S.per&&!b.cu).reduce((a,b)=>a+b.paid,0)-(S.cl||[]).filter(x=>x.k=='adv'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)+(S.cl||[]).filter(x=>x.k=='ret'&&(x.p||0)==S.per).reduce((a,x)=>a+x.a,0)-S.sp.filter(s=>(s.p||0)==S.per).reduce((a,s)=>a+s.a,0)-gasM()-S.misc+shIn()}
 function vs(){
  const K=stock(),ks=Object.keys(K);let tv=0;window.SK=ks;
- const rows=ks.map((k,i)=>{const s=K[k],v=Math.max(0,s.q)*s.ppu;tv+=v;return `<tr><td>${esc(k)}</td><td class='${s.q<0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td>${f(v)}</td><td><input id='ak${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjStock(${i})'>جرد</button></td></tr>`}).join('');
+ const rows=ks.map((k,i)=>{const s=K[k],v=Math.max(0,s.q)*s.ppu;tv+=v;return `<tr><td>${esc(k)}</td><td class='${s.q<-0.005?'pay':''}'>${f(s.q)} ${esc(s.unit)}</td><td>${s.ratio?f(s.q*s.ratio)+' قطعة':'-'}</td><td>${f(v)}</td><td><input id='ak${i}' type='number' placeholder='الفعلي'> <button class='g' onclick='adjStock(${i})'>جرد</button></td></tr>`}).join('');
  return `<div class='card'><h2>المخزون</h2>${ks.length?`<div class='tw'><table><tr><th>الصنف</th><th>الرصيد</th><th>بالقطع</th><th>القيمة</th><th>جرد فعلي</th></tr>${rows}<tr class='t'><td>إجمالي القيمة</td><td></td><td></td><td>${f(tv)}</td><td></td></tr></table></div>`:`<p class='mu'>المخزون فاضي. سجّل مشتريات في تبويب «المشتريات».</p>`}<p class='mu'>الرصيد = اللي اتشترى − اللي اتصرف في الوجبات المسجلة. لو الرصيد الفعلي مختلف اكتبه في «جرد» والبرنامج يعدّل. الرصيد الباقي بيترحّل للشهر الجديد.</p></div>`;
 }
 function vsw(){return vs()+vw()+vp()}
@@ -2856,7 +2856,7 @@ function checks(){
   (m.eaters||[]).forEach(id=>{if(m.date&&onLeave(id,m.date))add('warn',esc(nm(id))+' مسجّل أكل في وجبة '+tag+' وهو في إجازة',{b:'افتح الوجبة',f:"openMeal('"+m.id+"',1)"})})});
  const seen={};S.meals.forEach(m=>{const k=m.date+'|'+m.t+'|'+m.name;if(seen[k])add('warn','وجبة مكررة: '+esc(m.name)+' (\u200e'+esc(m.date||'')+'\u200e)',{b:'افتح الوجبة',f:"openMeal('"+m.id+"')"},null,{note:true,amt:(+m.total||0),
   why:'نفس الاسم في نفس اليوم لنفس النوع، فممكن تكون اتسجلت مرتين.',fix:'راجعها بنفسك. مش هحذف ولا هدمج حاجة من غير ما تقول.'});seen[k]=1});
- [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
+ [['b',K],['i',KI]].forEach(([s,Z])=>Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)add('bad','رصيد '+esc(k)+(s=='i'?' (صرف)':'')+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit)+'): اتصرف أكتر من اللي اتسجل',{b:'راجع المخزون',f:'focusStock('+JSON.stringify(k)+')'})}));
  const un={};S.buys.forEach(b=>{(un[b.item]=un[b.item]||new Set()).add(b.unit)});Object.keys(un).forEach(k=>{{const us=[...un[k]];if(us.some(u=>!canConv(u,us[0])))add('warn','الصنف '+esc(k)+' اتسجل بوحدات مش قابلة للتحويل ('+us.map(esc).join('، ')+'): ده بيلخبط المخزون',{b:'راجع المشتريات',f:'openBuy({item:'+JSON.stringify(k)+'})'})}});
  Object.keys(D).forEach(k=>{if(D[k]<-0.005)add('warn',(k?('سداد زيادة لـ '+esc(k)):'سداد زيادة لاسم مش مكتوب')+' بمقدار '+f(-D[k]),{b:'راجع السداد',f:'go(14)'},null,{note:true,amt:Math.round(-D[k]*100)/100,
   why:(k?'دفعت أكتر من المستحق لـ '+esc(k):'فيه سداد أكتر من المستحق مسجل من غير اسم')+'، والزيادة مش محسوبة في مكانها.',
@@ -3314,7 +3314,7 @@ function gapCauses(){
   rows:(function(){const L=ov.slice(0,8).map(x=>({t:esc(x.k),sub:'دفع زيادة −'+f(x.v)+' جنيه (بينقص من فرق الخزنة)',act:'stmtSup('+x.i+')'}));
    if(ov.length>L.length)L.push({t:'و'+(ov.length-L.length)+' مورد كمان',sub:'افتح الموردين والعهد',act:'go(24)'});return L})()});
  const neg=[];
- [['b',stock()],['i',stockI()]].forEach(function(z){const kk=z[0],Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)neg.push({k:k,i:kk=='i',q:Z[k].q,u:Z[k].unit})})});
+ [['b',stock()],['i',stockI()]].forEach(function(z){const kk=z[0],Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)neg.push({k:k,i:kk=='i',q:Z[k].q,u:Z[k].unit})})});
  if(neg.length)out.push({title:'صرف على مخزون صفر أو أقل ('+neg.length+')',
   rows:(function(){const L=neg.slice(0,8).map(x=>({t:esc(x.k)+(x.i?' (صرف)':''),sub:'الرصيد '+f(x.q)+' '+esc(x.u||''),act:'go(3)'}));
    if(neg.length>L.length)L.push({t:'و'+(neg.length-L.length)+' صنف كمان',sub:'افتح المخزون',act:'go(3)'});return L})()});
@@ -3393,7 +3393,7 @@ function auditFindings(){
   add({sev:'bad',title:'وجبة محسوبة على '+w,day:m.date||'',where:'الوجبات',who:w,amount:m.total+gasCost(m),act:"editMeal('"+m.id+"')",fix:{b:'افتح الوجبة',f:"editMeal('"+m.id+"')"},key:'meal:'+m.id})});
  supList().forEach((k,i)=>{let d=null;try{d=supData(k)}catch(e){}if(d&&d.rem<-0.005)
   add({sev:'bad',title:'مورد اتدفع له أكتر من المستحق',day:'',where:'الموردين',who:k,amount:-d.rem,act:'stmtSup('+i+')',fix:{b:'افتح كشف المورد',f:'stmtSup('+i+')'}})});
- [['b',K,'المخزون'],['i',KI,'الصرف']].forEach(z=>{const Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-1e-6)
+ [['b',K,'المخزون'],['i',KI,'الصرف']].forEach(z=>{const Z=z[1];Object.keys(Z).forEach(k=>{if(Z[k].q<-0.005)
   add({sev:'bad',title:'رصيد '+k+' سالب ('+f(Z[k].q)+' '+esc(Z[k].unit||'')+')',day:'',where:z[2],who:'',amount:Math.abs(Z[k].q)*(Z[k].ppu||0),act:'go(3)',fix:{b:'افتح المخزون',f:'go(3)'}})})});
  custList().forEach((w,i)=>{const d=custData(w);if(d.bal<=0.005)return;
   add({sev:'warn',title:'عهدة مستلمة ومش مرجّع منها باقي',day:(d.adv[d.adv.length-1]||{}).d||'',where:'الموردين والعهد',who:w,amount:d.bal,act:'stmtCust('+i+')',fix:{b:'افتح العهدة',f:'stmtCust('+i+')'}})});
@@ -4722,7 +4722,7 @@ function wizBk(kind){return (kind=='share'?shareBk():Promise.resolve(bkFile())).
 function wizClose(){if(!window.WZC){window.WZC=true;draw();return}window.WZC=false;if(!gasCloseAllowed())return;closeMonth();S.wiz={};save();window.FLASHW='تم قفل الفترة ✓ وبقت في الأرشيف، وبدأت فترة جديدة. اعتمدها بتوقيعين من هنا.';go(12)}
 function vwiz(){
  const W=S.wiz=S.wiz||{},ck=checks(),bad=ck.filter(x=>x.l=='bad'),rc=recon(),K=stock(),I=mInv();
- const neg=Object.keys(K).filter(k=>K[k].q<-1e-6),unent=Object.keys(I).filter(k=>I[k].av>0&&S.mrem[k]===undefined);
+ const neg=Object.keys(K).filter(k=>K[k].q<-0.005),unent=Object.keys(I).filter(k=>I[k].av>0&&S.mrem[k]===undefined);
  const bkOk=!!S.bkAt&&Date.now()-S.bkAt<6*36e5,cashOk=S.count!==''&&S.count!==undefined&&S.count!==null,sentAll=S.officers.length>0&&S.officers.every(o=>(S.sent||{})[o.id]);
  const st=[
   {t:'جرد المخزون والنثريات المتبقية',ok:!!W.s1,b:`${neg.length?`<p class='pay'>أرصدة سالبة: ${neg.map(esc).join('، ')}</p>`:''}${unent.length?`<p class='mu'>نثريات ما اتكتبش متبقيها (هتتحسب اتستهلكت كلها): ${unent.map(k=>esc(I[k].item)).join('، ')}</p>`:''}<p class='mu'>راجع الأرصدة بالعدّ الفعلي واعمل «جرد» للي مختلف، واكتب المتبقي من النثريات.</p><button class='g' onclick='go(3)'>المخزون</button> <button class='g' onclick='go(9)'>النثريات</button><br><label class='chip' style='display:inline-block;margin-top:8px'><input type='checkbox' ${W.s1?'checked':''} onchange='wizSet("s1",this.checked)'>خلّصت الجرد</label>`},
@@ -5278,7 +5278,7 @@ if('serviceWorker' in navigator){
  });
 }
 </script>
-<script src="./app-sync.js?v=243"></script>
-<script src="./updater.js?v=243"></script>
+<script src="./app-sync.js?v=244"></script>
+<script src="./updater.js?v=244"></script>
 </body>
  </html>
